@@ -17,13 +17,16 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     import os
 
+    from agert.core.session import Event
+    from agert.plugins.cli import Approval
 
-def now():
+
+def now() -> str:
     """The current date and time."""
     return datetime.now().isoformat(timespec="seconds")
 
 
-async def approve(approval):
+async def approve(approval: Approval) -> bool:
     """Prompt on stdin to approve or deny a guarded tool invocation."""
     args = json.dumps(approval.args, ensure_ascii=False, indent=2)
     question = f"\nRun {approval.name}? {args}\n[y/N] "
@@ -42,7 +45,7 @@ async def _run(config_path: str | os.PathLike[str], prompts: list[str]) -> None:
                 print(f"\n{error}")
 
 
-def show(event):
+def show(event: Event) -> None:
     """Format and print one streamed SDK event to stdout."""
     if event.kind is EventKind.TEXT:
         print(event.data, end="", flush=True)

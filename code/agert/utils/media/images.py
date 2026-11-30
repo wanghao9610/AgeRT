@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import io
 import math
 import struct
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from .mime import SAFE_INLINE_IMAGE_MIMES, detect_mime
 
@@ -43,7 +43,7 @@ class ImageInfo:
     size: int
 
 
-def _import_pil():
+def _import_pil() -> tuple[Any, Any]:
     """Import ``PIL.Image`` and ``PIL.ImageOps`` lazily.
 
     Returns:
@@ -109,7 +109,7 @@ def _sniff_dimensions(data: bytes, mime: str) -> tuple[int, int]:
     return 0, 0
 
 
-def _open_upright(data: bytes):
+def _open_upright(data: bytes) -> tuple[Any, str, bool]:
     """Open raw image bytes with Pillow and apply EXIF orientation consistently.
 
     Args:
@@ -140,7 +140,7 @@ def _open_upright(data: bytes):
     return transposed, orig_format, changed
 
 
-def _encode_pil(img, preferred_mime: str = "image/jpeg") -> tuple[bytes, str]:
+def _encode_pil(img: Any, preferred_mime: str = "image/jpeg") -> tuple[bytes, str]:
     """Encode a PIL image to PNG (for alpha) or JPEG (for opaque images).
 
     Args:

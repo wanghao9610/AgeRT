@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from agert.core.model.base import Model
     from agert.plugins.cli.base import Command
     from agert.plugins.cli.schema import Mode, Share
+    from agert.plugins.media.schema import IngestedAttachment
     from agert.plugins.tool.schema import ToolResult
 
     from .server import Page
@@ -374,7 +375,10 @@ class Chat(Interface):
     # Agent lifecycle rendering hooks required by Interface / Follower.
 
     def _show_input(
-        self, text: str, shell: bool = False, attachments: Sequence[Any] = ()
+        self,
+        text: str,
+        shell: bool = False,
+        attachments: Sequence[IngestedAttachment] = (),
     ) -> None:
         """Record the user prompt entry and derive a chat title if needed.
 

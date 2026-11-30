@@ -228,7 +228,7 @@ def _compute_targets(
     return start, effective_end, [start + i * step for i in range(count)]
 
 
-def _av_open(source: Path | bytes):
+def _av_open(source: Path | bytes) -> tuple[Any, int]:
     """Open a PyAV container from a filesystem ``Path`` or in-memory ``bytes``.
 
     Args:

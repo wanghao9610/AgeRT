@@ -18,7 +18,7 @@ from .images import _encode_pil
 from .mime import EXT_TO_MIME, detect_mime, is_document_suffix
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterator, Sequence
 
 # Shared installation hint appended when an optional document parser is missing.
 _DOCS_HINT = "Install with: pip install 'agert[docs]'"
@@ -342,7 +342,7 @@ def _extract_docx(data: bytes, name: str) -> ParsedDocument:
     except Exception as error:
         raise ValueError(f"failed to read DOCX {name!r}: {error}") from error
 
-    def _walk_body(elem: Any):
+    def _walk_body(elem: Any) -> Iterator[Any]:
         """Yield top-level paragraphs and tables in XML document order."""
         for child in elem.iterchildren():
             if isinstance(child, (CT_P, CT_Tbl)):
@@ -434,7 +434,7 @@ def _extract_pptx(data: bytes, name: str) -> ParsedDocument:
     except Exception as error:
         raise ValueError(f"failed to read PPTX {name!r}: {error}") from error
 
-    def _iter_shapes(shapes: Any):
+    def _iter_shapes(shapes: Any) -> Iterator[Any]:
         """Recursively yield leaf shapes, flattening nested group shapes."""
         for shape in shapes:
             if hasattr(shape, "shapes"):

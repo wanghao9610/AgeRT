@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 from agert.core.registry import TOOLS
 from agert.utils.process.execution import run_process
 from agert.utils.process.output import clip_output
-from agert.utils.serialization.schema import command_parameters as command_parameters
+from agert.utils.serialization.schema import command_parameters
 
 from .base import Tool
 from .schema import ToolResult

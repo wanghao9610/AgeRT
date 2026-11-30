@@ -9,11 +9,14 @@ alongside optional cryptographic signatures.
 
 from __future__ import annotations
 
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from agert.core.message import Message, TextBlock, ThinkBlock
 from agert.core.model.compat import CompatModel
 from agert.core.registry import MODELS
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
 
 # Metadata key preserving Mistral's thinking chunk signature across turns.
 SIGNATURE: str = "mistral_signature"
@@ -116,7 +119,7 @@ class MistralModel(CompatModel):
             guardrails=guardrails,
         )
 
-    def think_delta(self, delta: dict[str, Any]) -> str:
+    def think_delta(self, delta: Mapping[str, Any]) -> str:
         """Extract streamed reasoning text from Mistral content-chunk deltas.
 
         Args:
@@ -132,7 +135,7 @@ class MistralModel(CompatModel):
             if chunk["type"] == "thinking"
         )
 
-    def add_delta(self, message: dict[str, Any], delta: dict[str, Any]) -> str:
+    def add_delta(self, message: dict[str, Any], delta: Mapping[str, Any]) -> str:
         """Accumulate streamed Mistral chunks onto ``message`` and return text.
 
         Args:
@@ -176,7 +179,7 @@ class MistralModel(CompatModel):
             data["content"] = chunks
         return data
 
-    def decode_message(self, message: dict[str, Any]) -> Message:
+    def decode_message(self, message: Mapping[str, Any]) -> Message:
         """Decode a Mistral response message dictionary into an AgeRT ``Message``.
 
         Args:
@@ -205,7 +208,7 @@ class MistralModel(CompatModel):
         return Message("assistant", (*blocks, *decoded.blocks))
 
 
-def _chunks(content: str | list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+def _chunks(content: str | Sequence[Mapping[str, Any]] | None) -> Sequence[Mapping[str, Any]]:
     """Normalize Mistral ``content`` payloads into a list of typed chunk dicts.
 
     Args:
@@ -219,7 +222,7 @@ def _chunks(content: str | list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     return content or []
 
 
-def _thinking_text(chunk: dict[str, Any]) -> str:
+def _thinking_text(chunk: Mapping[str, Any]) -> str:
     """Concatenate text segments nested inside a Mistral ``"thinking"`` chunk.
 
     Args:

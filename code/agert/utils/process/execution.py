@@ -17,7 +17,7 @@ import os
 import signal
 from typing import Any
 
-from .output import _truncated, clip_output as clip_output
+from .output import _truncated
 
 
 async def run_process(

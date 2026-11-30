@@ -56,6 +56,9 @@ class ResponsesModel(CompatModel):
     # Without it, the API tries to make every tool's schema strict.
     tool_options: ClassVar[dict[str, Any]] = {"strict": False}
 
+    effort: str | None
+    image_detail: str | None
+
     def __init__(
         self,
         model: str,
@@ -112,7 +115,7 @@ class ResponsesModel(CompatModel):
                 ``CompatModel.__init__``.
         """
         super().__init__(model, **kwargs)
-        self.effort = effort
+        self.effort: str | None = effort
         self.image_detail: str | None = image_detail
         reasoning = {
             "effort": effort,

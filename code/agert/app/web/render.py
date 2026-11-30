@@ -41,7 +41,7 @@ from agert.utils.text.diff import diff_lines
 from agert.utils.text.formatting import count, duration, visible_controls as visible
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
 
     from markdown_it.renderer import RendererHTML
     from markdown_it.token import Token
@@ -52,6 +52,7 @@ if TYPE_CHECKING:
     from agert.core.message import ToolResultBlock
     from agert.core.model.schema import Usage
     from agert.plugins.cli.schema import Share
+    from agert.plugins.media.schema import IngestedAttachment
     from agert.plugins.tool.schema import ToolResult
 
 # Character limits for truncated tool results, Pygments highlighting, and live thought previews.
@@ -195,7 +196,11 @@ def prose(text: str) -> str:
     return f'<div class="prose">{_MARKDOWN.render(text)}</div>'
 
 
-def user(text: str, attachments: Sequence[Any] = (), chat_id: str = "") -> str:
+def user(
+    text: str,
+    attachments: Sequence[IngestedAttachment] = (),
+    chat_id: str = "",
+) -> str:
     """Render a submitted user prompt bubble with optional attachment previews.
 
     Args:
@@ -270,7 +275,7 @@ def notice(text: str, style: str = "muted") -> str:
     return f'<div class="branch {style}">{escape(text)}</div>'
 
 
-def tool_call(name: str, args: dict[str, Any]) -> str:
+def tool_call(name: str, args: Mapping[str, Any]) -> str:
     """Render the one-line header describing a tool invocation.
 
     Args:
@@ -322,7 +327,7 @@ def _media_strip(result: ToolResultBlock | ToolResult, chat_id: str) -> str:
 
 def tool_result(
     name: str,
-    args: dict[str, Any],
+    args: Mapping[str, Any],
     result: ToolResultBlock | ToolResult,
     change: Change | None = None,
     chat_id: str = "",
@@ -380,7 +385,7 @@ def tool_result(
 
 def call(
     name: str,
-    args: dict[str, Any],
+    args: Mapping[str, Any],
     result: ToolResultBlock,
     change: Change | None,
     children: Sequence[tuple[str, dict[str, Any]]],
@@ -412,7 +417,7 @@ def call(
     return "".join(parts)
 
 
-def _language(args: dict[str, Any]) -> str:
+def _language(args: Mapping[str, Any]) -> str:
     """Extract the file extension from ``args["path"]`` for Pygments lexer lookup.
 
     Args:
@@ -424,7 +429,7 @@ def _language(args: dict[str, Any]) -> str:
     return Path(str(args.get("path", ""))).suffix.lstrip(".")
 
 
-def _arguments(name: str, args: dict[str, Any]) -> str:
+def _arguments(name: str, args: Mapping[str, Any]) -> str:
     """Render full tool arguments inside a collapsible ``<details>`` element.
 
     Args:
@@ -558,7 +563,7 @@ def _row(kind: str, number: int | str, sign: str, line: str) -> str:
     return f'<span class="{kind}"><i>{number}</i><u>{sign}</u><s>{line}</s></span>'
 
 
-def request(name: str, args: dict[str, Any], change: Change | None) -> str:
+def request(name: str, args: Mapping[str, Any], change: Change | None) -> str:
     """Render the full preview body for a tool call awaiting user approval.
 
     Args:
@@ -578,7 +583,7 @@ def request(name: str, args: dict[str, Any], change: Change | None) -> str:
     return _json(args)
 
 
-def _details(args: dict[str, Any]) -> str:
+def _details(args: Mapping[str, Any]) -> str:
     """Render a collapsible ``Arguments`` drawer containing formatted JSON ``args``.
 
     Args:

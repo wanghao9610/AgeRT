@@ -33,6 +33,7 @@ from .schema import ToolResult
 if TYPE_CHECKING:
     from agert.core.message.base import Block
     from agert.core.session.base import Session
+    from agert.plugins.media.base import Media
 
 
 async def _read_source(
@@ -143,7 +144,7 @@ async def _read_source(
 
 
 def _store_or_inline(
-    store: Any, data: bytes, mime: str, *, name: str, meta: dict[str, Any]
+    store: Media | None, data: bytes, mime: str, *, name: str, meta: dict[str, Any]
 ) -> MediaBlock:
     """Create a ``MediaBlock`` backed by ``store`` when present, else an inline ``data:`` URL.
 

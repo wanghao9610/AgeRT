@@ -627,10 +627,6 @@ header.nav.scrolled {
   color: var(--ink);
 }
 
-.stat-value span {
-  color: var(--accent);
-}
-
 .stat-label {
   display: block;
   margin-top: 4px;
@@ -735,6 +731,7 @@ header.nav.scrolled {
 .traffic-dots i:nth-child(3) { background: var(--good); opacity: 0.85; }
 
 .sandbox-title {
+  margin-right: auto;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -769,10 +766,6 @@ header.nav.scrolled {
 .sandbox-replay .ico {
   width: 12.5px;
   height: 12.5px;
-}
-
-.sandbox-title {
-  margin-right: auto;
 }
 
 .sandbox-replay:hover {
@@ -1137,16 +1130,13 @@ header.nav.scrolled {
   border: 1.5px solid var(--rule);
   border-radius: var(--radius);
   background: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rule) 15%, transparent);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .composer-frame.edits { --rule: var(--iris); }
 .composer-frame.auto { --rule: var(--warn); }
 .composer-frame.shell { --rule: var(--good); }
-
-.composer-frame {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rule) 15%, transparent);
-}
 
 .composer-mark {
   color: var(--accent);
@@ -1331,12 +1321,6 @@ section.band.alt {
   gap: 16px;
 }
 
-.card-grid-2 {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
 .card {
   position: relative;
   display: flex;
@@ -1419,18 +1403,6 @@ section.band.alt {
   border-color: color-mix(in srgb, var(--iris) 35%, var(--line));
   background: color-mix(in srgb, var(--iris) 10%, transparent);
   color: var(--iris);
-}
-
-.badge.good {
-  border-color: color-mix(in srgb, var(--good) 35%, var(--line));
-  background: color-mix(in srgb, var(--good) 10%, transparent);
-  color: var(--good);
-}
-
-.badge.warn {
-  border-color: color-mix(in srgb, var(--warn) 35%, var(--line));
-  background: color-mix(in srgb, var(--warn) 10%, transparent);
-  color: var(--warn);
 }
 
 .card p {
@@ -2197,7 +2169,6 @@ section.band.alt {
 .tok-s { color: var(--good); }
 .tok-n { color: var(--warn); }
 .tok-f { color: var(--accent); }
-.tok-o { color: var(--muted); }
 .tok-p { color: var(--accent); font-weight: 700; user-select: none; }
 
 /* === Section 4: Interactive Module #3 — One Config, Four Front Ends === */
@@ -3005,16 +2976,6 @@ footer.site-footer {
 }
 
 @media (max-width: 760px) {
-  .nav-inner {
-    display: flex;
-    justify-content: space-between;
-  }
-
-  .nav-links,
-  .nav-tag {
-    display: none;
-  }
-
   .sandbox-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -3031,7 +2992,6 @@ footer.site-footer {
   .fe-tabs,
   .commands-grid,
   .card-grid-3,
-  .card-grid-2,
   .docs-grid,
   .mini-web {
     grid-template-columns: minmax(0, 1fr);

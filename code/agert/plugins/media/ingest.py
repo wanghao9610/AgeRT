@@ -36,6 +36,8 @@ if TYPE_CHECKING:
 
     from agert.core.session.base import Session
 
+    from .base import Media
+
 # Accepted attachment payload shapes for SDK, CLI, Web, and MCP entry points.
 AttachmentInput = (
     str
@@ -126,7 +128,7 @@ def _attachment_text(text: str, label: str) -> TextBlock:
 
 
 def _load_stored_media(
-    store: Any, media_id: str, uri: str, fallback_mime: str, max_bytes: int
+    store: Media, media_id: str, uri: str, fallback_mime: str, max_bytes: int
 ) -> tuple[MediaRef, bytes]:
     """Load metadata and raw bytes from ``store`` (invoked in a worker thread).
 
@@ -176,7 +178,7 @@ def _stage_image(
     data: bytes,
     mime: str,
     label: str,
-    store: Any,
+    store: Media | None,
     policy: MediaPolicy,
 ) -> IngestedAttachment:
     """Store an original image and build its staged text + ``MediaBlock`` pair.
@@ -239,7 +241,7 @@ def _stage_document(
     data: bytes,
     mime: str,
     label: str,
-    store: Any,
+    store: Media | None,
     policy: MediaPolicy,
     ref_hint: str,
 ) -> IngestedAttachment:
@@ -401,7 +403,7 @@ def _stage_video(
     data: bytes,
     mime: str,
     label: str,
-    store: Any,
+    store: Media | None,
     policy: MediaPolicy,
     native: bool,
     ref_hint: str,

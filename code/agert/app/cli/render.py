@@ -24,13 +24,12 @@ from rich.text import Text
 
 from agert.core.message import MediaBlock, ThinkBlock, ToolResultBlock
 from agert.plugins.cli import EDITS
-from agert.utils.files.paths import short_path as short_path
+from agert.utils.files.paths import short_path
 from agert.utils.process.output import COMMAND_RESULT as _COMMAND_RESULT
 from agert.utils.serialization.json import display_json
 from agert.utils.text.diff import diff_lines
 from agert.utils.text.formatting import count as count, duration as duration
 from agert.utils.text.formatting import visible_controls as _visible_controls
-from agert.utils.text.markdown import split_stable as split_stable
 from agert.utils.text.terminal import strip_padding
 
 from . import theme

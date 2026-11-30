@@ -17,6 +17,7 @@ from agert.core.registry import MODELS
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+    from typing import Any
 
 
 @MODELS.register("mock")
@@ -29,10 +30,12 @@ class MockModel(Model):
         _next: Zero-based cursor tracking the next scripted reply to consume.
     """
 
-    replies: list[str | Message]
+    replies: list[str | Message | Mapping[str, Any]]
     _next: int
 
-    def __init__(self, replies: Iterable[str | Message] = ()) -> None:
+    def __init__(
+        self, replies: Iterable[str | Message | Mapping[str, Any]] = ()
+    ) -> None:
         """Initialize the mock model with an optional sequence of scripted replies.
 
         Args:

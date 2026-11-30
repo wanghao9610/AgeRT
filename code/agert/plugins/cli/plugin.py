@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from agert.core.session.base import Session
-    from agert.plugins.cli.base import Command, Terminal
+    from agert.plugins.cli.base import Command, Follower, Terminal
     from agert.plugins.cli.schema import Mode
 
 
@@ -52,9 +52,9 @@ class CLIPlugin(Plugin):
         """
         self.permission: Permission = Permission(mode, allow)
         self.commands: dict[str, Command] = {}
-        self.terminal: Terminal | None = None
+        self.terminal: Terminal | Follower | None = None
 
-    def attach(self, terminal: Terminal) -> None:
+    def attach(self, terminal: Terminal | Follower) -> None:
         """Bind an interactive ``Terminal`` and instantiate registered slash commands.
 
         Args:

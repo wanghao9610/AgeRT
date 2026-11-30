@@ -23,7 +23,7 @@ from agert.plugins.media.ingest import ingest_attachment, resolve_at_attachments
 from agert.plugins.tool.bash import command_result
 from agert.plugins.tool.file import read_text
 from agert.utils.process.execution import run_process
-from agert.utils.text.markdown import split_stable as split_stable
+from agert.utils.text.markdown import split_stable
 
 from .schema import SHELL, Change, Live
 
@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from agert.core.session.base import Session
     from agert.plugins.cli.base import Command
     from agert.plugins.cli.schema import Approval
+    from agert.plugins.media.schema import IngestedAttachment
     from agert.plugins.tool.schema import ToolResult
 
 _T = TypeVar("_T")
@@ -89,11 +90,12 @@ class Interface(Terminal):
         """
         self.config: CLIConfig | WebConfig = cfg
         self.agent: Agent = Agent.build(cfg.agent)
-        self.plugin = next(
+        plugin = next(
             (p for p in self.agent.plugins if isinstance(p, CLIPlugin)), None
         )
-        if self.plugin is None:
+        if plugin is None:
             raise ValueError("the agent's plugins must include cli")
+        self.plugin: CLIPlugin = plugin
         self.plugin.attach(self)
         # Tracks whether an occupying prompt, shell run, or idle command is active.
         self.working: bool = False
@@ -124,7 +126,10 @@ class Interface(Terminal):
 
     @abstractmethod
     def _show_input(
-        self, text: str, shell: bool = False, attachments: Sequence[Any] = ()
+        self,
+        text: str,
+        shell: bool = False,
+        attachments: Sequence[IngestedAttachment] = (),
     ) -> None:
         """Display a submitted user prompt or ``!`` shell command.
 
@@ -441,7 +446,7 @@ class Interface(Terminal):
 
         async def _turn() -> None:
             nonlocal aborted_empty
-            ingested = []
+            ingested: list[IngestedAttachment] = []
             seen: set[str] = set()
             warnings: list[str] = []
 

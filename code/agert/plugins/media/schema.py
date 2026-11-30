@@ -100,3 +100,16 @@ class IngestedAttachment:
     label: str
     kind: str
     summary: str = ""
+
+
+__all__ = [
+    "Attachment",
+    "DocumentUnit",
+    "ImageInfo",
+    "IngestedAttachment",
+    "MediaPolicy",
+    "MediaRef",
+    "ParsedDocument",
+    "VideoFrame",
+    "VideoMeta",
+]

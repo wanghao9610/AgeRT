@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from agert.configs import CLIConfig
     from agert.core.message import ToolCallBlock, ToolResultBlock
     from agert.plugins.cli import Share
+    from agert.plugins.media.schema import IngestedAttachment
     from agert.plugins.tool.schema import ToolResult
 
     from .schema import Change
@@ -233,7 +234,10 @@ class CLI(Interface):
             self.live.thought = self.live.thought[-THOUGHT_CHARS:]
 
     def _show_input(
-        self, text: str, shell: bool = False, attachments: Sequence[Any] = ()
+        self,
+        text: str,
+        shell: bool = False,
+        attachments: Sequence[IngestedAttachment] = (),
     ) -> None:
         """Render a submitted user prompt or ``!`` shell command line.
 

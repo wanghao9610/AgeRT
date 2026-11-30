@@ -37,7 +37,7 @@ from prompt_toolkit.output.color_depth import ColorDepth
 from rich.text import Text
 
 from agert.app.schema import SHELL
-from agert.utils.files.paths import PATHS as PATHS, find_paths as find_paths
+from agert.utils.files.paths import find_paths
 
 from . import render, theme
 from .schema import SHORTCUTS, Item
