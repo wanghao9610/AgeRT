@@ -18,7 +18,15 @@ dependencies = [
 [project.optional-dependencies]
 claude = ["anthropic>=2.4"]
 dev = ["pytest"]
+docs = [
+    "openpyxl>=3.1",
+    "pypdf>=4.0",
+    "pypdfium2>=4.0",
+    "python-docx>=1.0",
+    "python-pptx>=0.6",
+]
 mcp = ["mcp>=2.0,<3", "pydantic>=2.0"]
+media = ["av>=12.0", "Pillow>=10.0"]
 web = ["aiohttp>=3.10", "Pygments>=2.13"]
 
 [project.scripts]

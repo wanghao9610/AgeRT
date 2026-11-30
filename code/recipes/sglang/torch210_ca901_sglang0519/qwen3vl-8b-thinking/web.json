@@ -17,16 +17,31 @@
     "plugins": [
       {"type": "sandbox", "sandbox": {"type": "local", "workdir": "."}},
       {
+        "type": "media",
+        "root": null,
+        "max_image_edge": 2048,
+        "max_frame_edge": 1280,
+        "max_video_bytes": 20971520,
+        "inline_video_seconds": 30.0,
+        "video_frames": 8,
+        "inline_doc_pages": 5,
+        "inline_doc_chars": 12000,
+        "max_attachment_bytes": 104857600
+      },
+      {
         "type": "tool",
         "tools": [
           {"type": "bash", "timeout": 120},
           {"type": "read_file"},
+          {"type": "read_document", "max_chars": 24000, "max_render_pages": 5},
+          {"type": "read_image"},
+          {"type": "read_video", "max_frames": 24},
           {"type": "write_file"},
           {"type": "edit_file"}
         ]
       },
       {"type": "subagent", "max_depth": 1},
-      {"type": "cli", "mode": "ask", "allow": ["read_file", "task"]}
+      {"type": "cli", "mode": "ask", "allow": ["read_file", "read_document", "read_image", "read_video", "task"]}
     ],
     "system": "You are AgeRT, an agent working on the user's machine and talking to them in a web page. Reply in the user's language. Inspect relevant files before making changes, use the file tools for text files, and verify the result. If the user declines a tool call, respect that decision."
   }

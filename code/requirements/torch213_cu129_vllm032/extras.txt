@@ -1,1 +1,2 @@
--e ./code[claude,mcp,web]
+-e ./code[claude,docs,mcp,media,web]
+opencv-python-headless
