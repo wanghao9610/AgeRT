@@ -2,7 +2,8 @@
 
 - ``files``: Workspace paths, atomic writes, JSONL, and config loading.
 - ``math``: Numeric vector similarity.
-- ``network``: URL display without credentials or request details.
+- ``media``: MIME detection, image resizing/cropping, video frames, and document parsing.
+- ``network``: URL formatting and scheme checks.
 - ``process``: Subprocess execution, output limits, and sync/async callbacks.
 - ``serialization``: Dataclass conversion, JSON policies, and JSON Schema.
 - ``text``: Keywords, formatting, Markdown, line diffs, and terminal segments.

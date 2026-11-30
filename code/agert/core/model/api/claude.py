@@ -14,6 +14,7 @@ import os
 from typing import TYPE_CHECKING, Any
 
 from agert.core.message import (
+    MediaBlock,
     Message,
     TextBlock,
     ThinkBlock,
@@ -29,7 +30,7 @@ if TYPE_CHECKING:
 
     from anthropic import AsyncAnthropic
 
-    from agert.core.message import Block, MediaBlock
+    from agert.core.message import Block
 
 # Metadata keys stored on ThinkBlock.meta to round-trip Anthropic signatures.
 SIGNATURE: str = "claude_signature"
@@ -327,7 +328,13 @@ class ClaudeModel(Model):
         """
         out: list[dict[str, Any]] = []
         for message in messages:
-            content = [part for block in message.blocks if (part := _encode(block))]
+            content: list[dict[str, Any]] = []
+            for block in message.blocks:
+                # Emit optional media captions immediately before their image/media part.
+                if isinstance(block, MediaBlock) and (caption := block.meta.get("caption")):
+                    content.append({"type": "text", "text": str(caption)})
+                if (part := _encode(block)) is not None:
+                    content.append(part)
             role = "user" if message.role == "tool" else message.role
             if not content:
                 continue
@@ -425,10 +432,17 @@ def _encode(block: Block) -> dict[str, Any] | None:
     if isinstance(block, ToolCallBlock):
         return {"type": "tool_use", "id": block.id, "name": block.name, "input": block.args}
     if isinstance(block, ToolResultBlock):
+        content: list[dict[str, Any]] = []
+        for b in block.blocks:
+            # Preserve per-media labels (e.g., video frame timestamps) ahead of each media item.
+            if isinstance(b, MediaBlock) and (caption := b.meta.get("caption")):
+                content.append({"type": "text", "text": str(caption)})
+            if (part := _encode(b)) is not None:
+                content.append(part)
         return {
             "type": "tool_result",
             "tool_use_id": block.id,
-            "content": [part for b in block.blocks if (part := _encode(b))],
+            "content": content,
             "is_error": block.is_error,
         }
     return _image(block)

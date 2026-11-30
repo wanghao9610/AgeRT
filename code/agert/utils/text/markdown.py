@@ -1,10 +1,14 @@
-"""Build Markdown fences and find complete blocks in streamed text."""
+"""Build Markdown fences and tables, and find complete blocks in streamed text."""
 
 from __future__ import annotations
 
 import re
+from typing import TYPE_CHECKING
 
 from markdown_it import MarkdownIt
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 _PARSER: MarkdownIt = MarkdownIt().enable(["table", "strikethrough"])
 
@@ -45,3 +49,35 @@ def code_fence(text: str, language: str = "") -> str:
     longest = max((len(run) for run in re.findall("`+", text)), default=0)
     fence = "`" * max(3, longest + 1)
     return f"{fence}{language}\n{text}\n{fence}"
+
+
+def markdown_table(rows: Sequence[Sequence[str]]) -> str:
+    """Format rows of cell strings as a compact Markdown table.
+
+    Normalizes embedded newlines into single spaces, escapes pipe characters,
+    drops completely empty rows, and pads ragged rows to the widest column count.
+
+    Args:
+        rows: Two-dimensional sequence of cell strings where the first non-empty
+            row becomes the table header.
+
+    Returns:
+        GitHub-flavored Markdown table string, or ``""`` when all rows are empty.
+    """
+    cleaned = [
+        [
+            cell.replace("\r\n", " ").replace("\r", " ").replace("\n", " ").replace("|", "\\|").strip()
+            for cell in row
+        ]
+        for row in rows
+    ]
+    cleaned = [row for row in cleaned if any(cell for cell in row)]
+    if not cleaned:
+        return ""
+    # Pad shorter rows so every row matches the header's column count.
+    width = max(len(row) for row in cleaned)
+    padded = [row + [""] * (width - len(row)) for row in cleaned]
+    header = "| " + " | ".join(padded[0]) + " |"
+    divider = "| " + " | ".join("---" for _ in range(width)) + " |"
+    body = ["| " + " | ".join(row) + " |" for row in padded[1:]]
+    return "\n".join([header, divider, *body])

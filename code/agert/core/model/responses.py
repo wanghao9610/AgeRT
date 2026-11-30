@@ -298,9 +298,12 @@ class ResponsesModel(CompatModel):
                         out.append(
                             {"type": "function_call_output", "call_id": block.id, "output": text}
                         )
-                        attachments.extend(
-                            self._media(b) for b in block.blocks if isinstance(b, MediaBlock)
-                        )
+                        for b in block.blocks:
+                            if isinstance(b, MediaBlock):
+                                # Keep each media caption paired right ahead of its hoisted attachment.
+                                if caption := b.meta.get("caption"):
+                                    attachments.append({"type": "input_text", "text": str(caption)})
+                                attachments.append(self._media(b))
                 continue
             flush()
             if message.role == "assistant":
@@ -380,10 +383,13 @@ class ResponsesModel(CompatModel):
         Returns:
             List of ``input_text`` and ``input_image`` dictionaries.
         """
-        return [
-            {"type": "input_text", "text": block.text}
-            if isinstance(block, TextBlock)
-            else self._media(block)
-            for block in blocks
-            if isinstance(block, (TextBlock, MediaBlock))
-        ]
+        parts: list[dict[str, Any]] = []
+        for block in blocks:
+            if isinstance(block, TextBlock):
+                parts.append({"type": "input_text", "text": block.text})
+            elif isinstance(block, MediaBlock):
+                # Emit optional media captions immediately before their media payload.
+                if caption := block.meta.get("caption"):
+                    parts.append({"type": "input_text", "text": str(caption)})
+                parts.append(self._media(block))
+        return parts

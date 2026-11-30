@@ -1,4 +1,4 @@
-"""Display formatting for counts, durations, and control characters."""
+"""Display formatting for counts, byte sizes, durations, and control characters."""
 
 from __future__ import annotations
 
@@ -48,3 +48,20 @@ def visible_controls(text: str) -> str:
         char if char.isprintable() or char in "\n\t" else char.encode("unicode_escape").decode()
         for char in text
     )
+
+
+def format_bytes(size: int) -> str:
+    """Format a byte count into a compact human-readable string.
+
+    Args:
+        size: Non-negative payload size in bytes.
+
+    Returns:
+        Size string formatted in bytes (``B``), kibibytes (``KB``), or
+        mebibytes (``MB``).
+    """
+    if size < 1024:
+        return f"{size} B"
+    if size < 1024 * 1024:
+        return f"{size / 1024:.1f} KB"
+    return f"{size / (1024 * 1024):.1f} MB"

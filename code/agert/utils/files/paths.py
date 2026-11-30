@@ -1,11 +1,23 @@
-"""Workspace path completion and display formatting."""
+"""Workspace path completion, ``@path`` extraction, and display formatting."""
 
 from __future__ import annotations
 
 import os
 from pathlib import Path
+import re
+
+from agert.utils.network.urls import is_remote_url
 
 PATHS: int = 50
+# Matches @path or @"path with spaces" without matching email addresses; stops
+# unquoted tokens at whitespace or CJK/fullwidth sentence punctuation.
+_AT_MENTION = re.compile(
+    r'(?<![A-Za-z0-9._%+-])@(?:"([^"]+)"|([^\s，。；：！？（）【】《》〈〉「」『』、]+))'
+)
+# Punctuation stripped on a fallback pass when an @path sits at sentence end.
+TRAILING_PUNCT: str = ".,;:!?)]}>\"'，。；：！？）】》〉」』、"
+# Characters disallowed in sanitized ASCII download filenames.
+_SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
 
 
 def find_paths(prefix: str) -> list[str]:
@@ -62,3 +74,70 @@ def short_path(path: str | Path) -> str:
         return str(path)
     rel = path.relative_to(home)
     return "~" if rel == Path(".") else f"~/{rel}"
+
+
+def extract_at_mentions(text: str) -> list[str]:
+    """Extract unique ``@path`` tokens from prompt text, ignoring emails.
+
+    Supports both unquoted tokens (``@path/to/file.pdf``) and double-quoted
+    paths containing spaces (``@"path with spaces.png"``), preserving first-seen
+    order.
+
+    Args:
+        text: Raw user prompt text to scan.
+
+    Returns:
+        Deduplicated list of extracted path strings without the leading ``@``.
+    """
+    seen: set[str] = set()
+    mentions: list[str] = []
+    for match in _AT_MENTION.finditer(text):
+        raw = match.group(1) or match.group(2) or ""
+        if not raw or raw in seen:
+            continue
+        seen.add(raw)
+        mentions.append(raw)
+    return mentions
+
+
+def resolve_workspace_path(raw: str, root: Path) -> Path | None:
+    """Resolve a relative workspace ``@path`` token safely within ``root``.
+
+    Tries ``raw`` verbatim first, then retries after stripping trailing sentence
+    punctuation so prompts like ``"Check @report.pdf."`` resolve cleanly while
+    still rejecting remote URLs, directories, and traversal outside ``root``.
+
+    Args:
+        raw: Candidate path extracted from an ``@`` mention.
+        root: Resolved workspace root directory that must contain the file.
+
+    Returns:
+        Resolved ``Path`` to an existing file inside ``root``, or ``None``.
+    """
+    if not raw or is_remote_url(raw):
+        return None
+    for candidate in (raw, raw.rstrip(TRAILING_PUNCT)):
+        if not candidate:
+            continue
+        try:
+            target = (root / candidate).resolve()
+        except OSError:
+            continue
+        if target.is_relative_to(root) and target.is_file():
+            return target
+    return None
+
+
+def safe_filename(name: str, fallback: str = "file") -> str:
+    """Sanitize ``name`` into an ASCII download filename without path segments.
+
+    Args:
+        name: Raw filename or path string (POSIX or Windows separators).
+        fallback: Default filename returned when sanitization yields an empty
+            or dot-only string.
+
+    Returns:
+        Safe single-component ASCII filename suitable for ``Content-Disposition``.
+    """
+    base = (name or "").replace("\\", "/").rsplit("/", 1)[-1]
+    return _SAFE_NAME.sub("_", Path(base).name).strip(".") or fallback

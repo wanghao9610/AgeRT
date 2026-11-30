@@ -399,11 +399,12 @@ class ChatModel(Model):
                                 "content": _text(block.blocks),
                             }
                         )
-                        attachments.extend(
-                            self._media(part)
-                            for part in block.blocks
-                            if isinstance(part, MediaBlock)
-                        )
+                        for part in block.blocks:
+                            if isinstance(part, MediaBlock):
+                                # Keep each media caption paired right ahead of its hoisted attachment.
+                                if caption := part.meta.get("caption"):
+                                    attachments.append({"type": "text", "text": str(caption)})
+                                attachments.append(self._media(part))
                 continue
             flush()
             if message.role == "assistant":
@@ -523,13 +524,16 @@ class ChatModel(Model):
         """
         if not any(isinstance(block, MediaBlock) for block in blocks):
             return _text(blocks)
-        return [
-            {"type": "text", "text": block.text}
-            if isinstance(block, TextBlock)
-            else self._media(block)
-            for block in blocks
-            if isinstance(block, (TextBlock, MediaBlock))
-        ]
+        parts: list[dict[str, Any]] = []
+        for block in blocks:
+            if isinstance(block, TextBlock):
+                parts.append({"type": "text", "text": block.text})
+            elif isinstance(block, MediaBlock):
+                # Emit optional media captions immediately before their media payload.
+                if caption := block.meta.get("caption"):
+                    parts.append({"type": "text", "text": str(caption)})
+                parts.append(self._media(block))
+        return parts
 
 
 def _text(blocks: Sequence[Block]) -> str:

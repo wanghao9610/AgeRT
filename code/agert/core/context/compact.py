@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING
+import math
+from typing import TYPE_CHECKING, Any
 
 from agert.core.hook.schema import HookPoint
 from agert.core.message import MediaBlock, Message, TextBlock, ToolResultBlock
+from agert.core.message.block import to_dict as block_to_dict
 from agert.core.model.schema import ModelRequest
 from agert.core.registry import CONTEXTS
 
@@ -186,19 +188,133 @@ class CompactContext(Context):
         return response.message.text
 
 
-def estimate_tokens(messages: Sequence[Message], bytes_per_token: float) -> float:
-    """Estimate token count from the UTF-8 byte length of serialized messages.
+# Heuristic per-modality token budgets (fallback defaults, floor/ceiling clamps,
+# and per-second rates for video/audio) used when provider usage is unavailable.
+_IMAGE_DEFAULT_TOKENS: int = 1024
+_IMAGE_MIN_TOKENS: int = 256
+_IMAGE_MAX_TOKENS: int = 2048
+_VIDEO_DEFAULT_TOKENS: int = 4096
+_VIDEO_MIN_TOKENS: int = 1024
+_VIDEO_MAX_TOKENS: int = 16384
+_VIDEO_TOKENS_PER_SEC: float = 256.0
+_AUDIO_DEFAULT_TOKENS: int = 512
+_AUDIO_MIN_TOKENS: int = 256
+_AUDIO_TOKENS_PER_SEC: float = 32.0
+_OTHER_MEDIA_TOKENS: int = 512
+
+
+def estimate_media_tokens(block: MediaBlock) -> int:
+    """Estimate vision/audio/video token cost for a ``MediaBlock`` by modality.
+
+    Ignores ``block.uri`` length so compact ``media://`` references and large
+    inline ``data:`` base64 URLs receive the same realistic token budget.
 
     Args:
-        messages: Messages whose serialized JSON representation is measured.
-        bytes_per_token: Assumed number of UTF-8 bytes per token.
+        block: ``MediaBlock`` whose MIME type and optional metadata (``width``,
+            ``height``, ``max_edge``, ``duration``) determine the estimate.
 
     Returns:
-        Estimated token count obtained via floor division by ``bytes_per_token``.
+        Heuristic integer token count for ``block``.
     """
-    return sum(
-        len(json.dumps(m.to_dict(), ensure_ascii=False).encode()) for m in messages
-    ) // bytes_per_token
+    kind = block.mime.partition("/")[0]
+    meta = block.meta or {}
+    if kind == "image":
+        width, height = meta.get("width"), meta.get("height")
+        # Exclude bools explicitly because bool subclasses int in Python.
+        if (
+            not isinstance(width, bool)
+            and not isinstance(height, bool)
+            and isinstance(width, (int, float))
+            and isinstance(height, (int, float))
+            and width > 0
+            and height > 0
+        ):
+            # Mirror request-time longest-edge downscaling before estimating
+            # vision tokens (~1 token per 750 px, clamped to [min, max]).
+            edge = meta.get("max_edge")
+            limit = (
+                float(edge)
+                if not isinstance(edge, bool) and isinstance(edge, (int, float)) and edge > 0
+                else 2048.0
+            )
+            longest = max(float(width), float(height))
+            scale = limit / longest if longest > limit else 1.0
+            area = (width * scale) * (height * scale)
+            return max(_IMAGE_MIN_TOKENS, min(_IMAGE_MAX_TOKENS, math.ceil(area / 750.0)))
+        return _IMAGE_DEFAULT_TOKENS
+    if kind == "video":
+        duration = meta.get("duration")
+        if not isinstance(duration, bool) and isinstance(duration, (int, float)) and duration > 0:
+            return max(
+                _VIDEO_MIN_TOKENS,
+                min(_VIDEO_MAX_TOKENS, math.ceil(duration * _VIDEO_TOKENS_PER_SEC)),
+            )
+        return _VIDEO_DEFAULT_TOKENS
+    if kind == "audio":
+        duration = meta.get("duration")
+        if not isinstance(duration, bool) and isinstance(duration, (int, float)) and duration > 0:
+            return max(_AUDIO_MIN_TOKENS, math.ceil(duration * _AUDIO_TOKENS_PER_SEC))
+        return _AUDIO_DEFAULT_TOKENS
+    return _OTHER_MEDIA_TOKENS
+
+
+def _strip_media(block: Block, media: list[MediaBlock]) -> dict[str, Any] | None:
+    """Extract ``MediaBlock`` items while returning a media-free dict for byte counting.
+
+    Recurses into ``ToolResultBlock`` so embedded tool media are charged via
+    ``estimate_media_tokens`` instead of skewing UTF-8 JSON byte counts.
+
+    Args:
+        block: Content block to inspect and serialize.
+        media: Accumulator list receiving every encountered ``MediaBlock``.
+
+    Returns:
+        Media-free dictionary representation of ``block``, or ``None`` when
+        ``block`` itself is a ``MediaBlock``.
+    """
+    if isinstance(block, MediaBlock):
+        media.append(block)
+        return None
+    if isinstance(block, ToolResultBlock):
+        kept = [part for b in block.blocks if (part := _strip_media(b, media)) is not None]
+        return {
+            "type": block.kind,
+            "id": block.id,
+            "blocks": kept,
+            "is_error": block.is_error,
+            "name": block.name,
+        }
+    return block_to_dict(block)
+
+
+def estimate_tokens(messages: Sequence[Message], bytes_per_token: float) -> float:
+    """Estimate token count for ``messages`` combining UTF-8 text and media heuristics.
+
+    Text, thinking, and tool call/result payloads are estimated by UTF-8 JSON
+    byte length divided by ``bytes_per_token``; ``MediaBlock`` entries are
+    charged via ``estimate_media_tokens`` instead of URI or base64 length.
+
+    Args:
+        messages: Messages whose token usage is estimated.
+        bytes_per_token: Assumed number of UTF-8 bytes per text token.
+
+    Returns:
+        Estimated token count combining text byte floor division and media
+        modality heuristics.
+    """
+    text_bytes = 0
+    media_tokens = 0
+    for message in messages:
+        media: list[MediaBlock] = []
+        blocks = [part for b in message.blocks if (part := _strip_media(b, media)) is not None]
+        if media:
+            media_tokens += sum(estimate_media_tokens(block) for block in media)
+            if blocks:
+                payload = {"role": message.role, "blocks": blocks}
+                text_bytes += len(json.dumps(payload, ensure_ascii=False).encode())
+        else:
+            text_bytes += len(json.dumps(message.to_dict(), ensure_ascii=False).encode())
+    return (text_bytes // bytes_per_token) + media_tokens
 
 
 def _render(message: Message) -> str:

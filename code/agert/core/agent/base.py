@@ -8,12 +8,12 @@ end to end while translating ``Stop`` signals into ``RunResult`` metadata.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING, Any
 
 from agert.core.config import AgentConfig
 from agert.core.hook.schema import Stop
-from agert.core.message import Message
+from agert.core.message import Block, Message
 from agert.core.registry import CONTEXTS, HOOKS, LOOPS, MODELS, PLUGINS
 from agert.core.session import RunResult, Session
 
@@ -124,14 +124,24 @@ class Agent:
         """
         return Session(self)
 
-    async def run(self, prompt: str, session: Session | None = None) -> RunResult:
+    async def run(
+        self,
+        prompt: str | Sequence[Block],
+        session: Session | None = None,
+        *,
+        attachments: Sequence[Any] = (),
+    ) -> RunResult:
         """Run one prompt in a new session, or in an unopened ``session``.
 
         Args:
-            prompt: Initial user text appended to the session before starting the
-                loop.
+            prompt: Initial user text or explicit ``Sequence[Block]`` appended
+                to the session before starting the loop.
             session: Optional unopened ``Session`` to execute in; when omitted,
                 a new session is created from ``self.session()``.
+            attachments: Optional sequence of attachments (local file paths,
+                ``MediaBlock`` objects, ``Attachment`` payloads, or
+                ``(bytes, mime[, name])`` tuples) staged through the media
+                ingestion pipeline.
 
         Returns:
             ``RunResult`` summarizing the final assistant reply (if any), full
@@ -141,7 +151,14 @@ class Agent:
         message, stop = None, ""
         try:
             async with session:
-                session.add(Message.of("user", prompt))
+                if attachments:
+                    # Lazy import keeps agert.core decoupled from agert.plugins.
+                    from agert.plugins.media.ingest import build_user_message
+
+                    user = await build_user_message(prompt, session, attachments)
+                else:
+                    user = _prompt_message(prompt)
+                session.add(user)
                 message = await self.loop.run(session)
         except Stop as signal:
             # Hooks raise Stop to terminate the run cleanly; capture the reason
@@ -156,3 +173,26 @@ class Agent:
         return RunResult(
             message, tuple(session.messages), session.usage, session.turn, stop
         )
+
+
+def _prompt_message(prompt: str | Sequence[Block]) -> Message:
+    """Convert a string or ``Sequence[Block]`` prompt into a user ``Message``.
+
+    Args:
+        prompt: Plain user text or an explicit sequence of ``Block`` objects.
+
+    Returns:
+        ``Message`` with role ``"user"`` wrapping ``prompt``.
+
+    Raises:
+        TypeError: If ``prompt`` is raw bytes or contains a non-``Block`` item.
+    """
+    if isinstance(prompt, str):
+        return Message.of("user", prompt)
+    if isinstance(prompt, (bytes, bytearray)):
+        raise TypeError("prompt must be str or Sequence[Block], not bytes")
+    blocks = tuple(prompt)
+    for block in blocks:
+        if not isinstance(block, Block):
+            raise TypeError(f"prompt blocks must be Block instances, got {type(block).__name__}")
+    return Message("user", blocks)
