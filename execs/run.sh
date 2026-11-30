@@ -124,10 +124,8 @@ if [[ -n "${CONDA_HOME:-}" && -d "${PYTHON_ENV}/conda-meta" ]]; then
         fail "conda shell hook failed for CONDA_HOME=${CONDA_HOME}: ${CONDA_MSG:-no error output}"
     fi
     rm -f "${CONDA_HOOK_ERR}"
-    set +u
     eval "${CONDA_HOOK}"
     conda activate "${PYTHON_ENV}"
-    set -u
 else
     PATH="$(dirname -- "${PYTHON_BIN}"):${PATH}"
     export PATH

@@ -276,7 +276,7 @@ Where a skill puts what it writes. Each destination is exclusive — a file belo
 | Cross-run compilations, environment reports, fetch caches | reserved `wkdrs/` subtrees: `reviews/`, `results/`, `digests/`, `release/`, `env_*`, `ideas_*`, `refs_*` — never reuse these, or `dropped/`, as a run name |
 | Plans, notes, method docs | `metds/` |
 | What earlier sessions learned, owned by no other file | `.star/memory/`; the git-ignored `.star/memory/local/` for `machine:` scoped facts and anything kept off the repository (§12) |
-| Project documentation | `docs/mds/<topic>/`, `docs/htmls/`, `docs/srcs/` (`docs/mds/star-workflow/` is upstream-managed) |
+| Project documentation | `docs/mds/<topic>/`, `docs/htmls/`, `docs/srcs/` (`docs/mds/star-workflow/research-workflow-conventions.md` is upstream-managed) |
 | Plan-owned tool scripts, plan-execution scratch | `tasks/<plan-name>/` |
 | Run entrypoint | `execs/run.sh` |
 | Reusable launch scripts | `execs/scpts/<run>.sh` |
@@ -289,7 +289,7 @@ Two rules the table alone does not carry:
 
 ## 10. The skill roster
 
-Fifteen skills, identified as `star-<name>`; use the explicit invocation supported by the current harness, as §13 spells it. What each one does in full is [research-workflow-skills.md](research-workflow-skills.md); what each one writes is §8 (artifacts and ownership).
+Fifteen skills, identified as `star-<name>`; use the explicit invocation supported by the current harness, as §13 spells it. What each one writes is §8 (artifacts and ownership); the worked usage guide lives in the STAR upstream repository (`docs/mds/star-workflow/research-workflow-skills.md`).
 
 | Skill | Tier | Role |
 | --- | --- | --- |

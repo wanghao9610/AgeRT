@@ -491,7 +491,7 @@ Usage: bash execs/update.sh [ref] [--harnesses LIST] [--skill NAME] [--force]
        bash update.sh [ref] [--harnesses LIST] --adopt
 
 Overwrite STAR-managed skills, the Codex $star plugin, session hooks (model-id provenance, project
-memory), the slash commands each harness tree defines, research workflow documentation, the stock
+memory), the slash commands each harness tree defines, the research workflow conventions, the stock
 experiment launcher execs/run.sh, and this script itself with files from upstream. Every
 local-only file, the project's own included, is kept.
 The default ref is main; a branch or tag may be supplied instead. By default all of them are
@@ -515,7 +515,7 @@ dsh, kimi, pi or qwen — or all, which is the default, or none for the shared s
 tree left out is not touched at all: not installed, not updated, and never deleted, so a project
 keeps whatever it already has there. Without the flag the list comes from STAR_HARNESSES
 (environment first, then .env), and from every harness when that is unset too. The shared paths —
-.agents/skills, .agents/scripts, .agents/commands, the workflow documentation and docs/srcs,
+.agents/skills, .agents/scripts, .agents/commands, the workflow conventions,
 execs/run.sh, execs/configure.sh and this script — are updated whichever trees are selected
 (AGENTS.md is installed when missing, never overwritten), and .agents/skills is written first. It is in that list rather
 than behind codex because it is where the AGENTS.md convention puts skills: every agent that
@@ -816,8 +816,6 @@ if [[ "${ADOPT}" == true ]]; then
         ".pi/prompts"
         ".cursor/rules"
         ".devin/rules"
-        "docs/mds/star-workflow"
-        "docs/srcs"
     )
     ADOPT_FILES=(
         "AGENTS.md"
@@ -827,6 +825,7 @@ if [[ "${ADOPT}" == true ]]; then
         ".env.example"
         ".gitignore"
         ".cursorignore"
+        "docs/mds/star-workflow/research-workflow-conventions.md"
         "execs/run.sh"
         "execs/update.sh"
         "execs/configure.sh"
@@ -940,8 +939,10 @@ else
         "${EXTENSION_FILES[@]}"
         "${HOOK_TREES[@]}"
         "${HOOK_FILES[@]}"
-        "docs/mds/star-workflow"
-        "docs/srcs"
+        # Only the conventions file skills read at runtime: the human-facing
+        # skills guides (research-workflow-skills*.md) and STAR's own images
+        # under docs/srcs/ stay in the upstream repository.
+        "docs/mds/star-workflow/research-workflow-conventions.md"
         # The stock experiment launcher. Only this one file: the experiment
         # scripts it launches, under execs/scpts/, are the project's own.
         "execs/run.sh"
@@ -1024,7 +1025,7 @@ if [[ "${ADOPT}" == false ]]; then
         # .codex/skills is listed for the same reason from the other side: it
         # holds the per-skill manifests Codex reads, which .agents/skills links
         # to at the path Codex scans.
-        SPARSE_PATHS=(docs/mds/star-workflow docs/srcs execs .agents .codex/skills)
+        SPARSE_PATHS=(docs/mds/star-workflow execs .agents .codex/skills)
         for harness in ${SELECTED_HARNESSES[@]+"${SELECTED_HARNESSES[@]}"}; do
             read -ra harness_roots <<<"$(harness_dirs "${harness}")"
             SPARSE_PATHS+=("${harness_roots[@]}")
