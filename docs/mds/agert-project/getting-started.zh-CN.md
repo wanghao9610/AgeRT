@@ -32,11 +32,14 @@ ln -sf "$(dirname "$(which python)")/agert" ~/.local/bin/agert
 # 浏览器 Web UI（aiohttp）与 MCP 客户端/服务端（mcp）
 python -m pip install -e 'code[web,mcp]'
 
+# 图像/视频处理（Pillow、PyAV）与 PDF/Office 文档解析（pypdf、pypdfium2、python-docx、python-pptx、openpyxl）
+python -m pip install -e 'code[media,docs]'
+
 # Anthropic Claude 后端
 python -m pip install -e 'code[claude]'
 
 # 全部可选依赖（含 pytest）
-python -m pip install -e 'code[claude,dev,mcp,web]'
+python -m pip install -e 'code[claude,dev,docs,mcp,media,web]'
 ```
 
 如果要在 NVIDIA CUDA 12.9 或 Ascend CANN 9.0.1 上用 **vLLM** 或 **SGLang** 部署本地模型，按场景选用 `code/requirements/` 下对应的环境：

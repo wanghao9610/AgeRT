@@ -197,6 +197,9 @@ Built-in tool configs (`TOOLS`):
 | `ReadFileToolConfig` | `"read_file"` | `encoding: str = "utf-8"` |
 | `WriteFileToolConfig` | `"write_file"` | `encoding: str = "utf-8"` |
 | `EditFileToolConfig` | `"edit_file"` | `encoding: str = "utf-8"` |
+| `ReadDocumentToolConfig` | `"read_document"` | `max_chars: int = 24000`; `max_render_pages: int = 5`; `encoding: str = "utf-8"` |
+| `ReadImageToolConfig` | `"read_image"` | None |
+| `ReadVideoToolConfig` | `"read_video"` | `max_frames: int = 24` |
 
 ### Interaction & Orchestration (`cli`, `subagent`, `mcp`)
 
@@ -205,7 +208,7 @@ Built-in tool configs (`TOOLS`):
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `mode` | `str` | `"ask"` | Approval policy: `"ask"` (only `allow` runs without asking), `"edits"` (`allow` and file edits run without asking), or `"auto"` (all run without asking). |
-| `allow` | `tuple[str, ...]` | `("read_file",)` | Tool names that never ask for approval. |
+| `allow` | `tuple[str, ...]` | `("read_file", "read_document", "read_image", "read_video")` | Tool names that never ask for approval. |
 
 Calls requiring approval prompt interactively in `cli` and `web`, invoke `approve` in the SDK, and are refused in `mcp`.
 
@@ -268,7 +271,7 @@ Store configs (`MEMORIES`): `DictMemoryConfig` (`"dict"`, no fields, in-process 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `paths` | `list[str]` | Required | Files, or directories scanned recursively. |
-| `suffixes` | `tuple[str, ...]` | `(".txt", ".md", ".jsonl")` | File suffixes included when scanning directories (explicit file paths are always indexed). |
+| `suffixes` | `tuple[str, ...]` | `(".txt", ".md", ".jsonl")` | File suffixes included when scanning directories (explicit file paths are always indexed). Adding `.pdf`, `.docx`, `.pptx`, or `.xlsx` extracts document text when `code[docs]` is installed. |
 | `separator` | `str` | `"\n\n"` | Chunk delimiter for splitting files. |
 | `encoding` | `str` | `"utf-8"` | Text encoding of indexed files. |
 
@@ -278,7 +281,15 @@ Store configs (`MEMORIES`): `DictMemoryConfig` (`"dict"`, no fields, in-process 
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `root` | `str` | Required | Directory storing content-hashed media files. |
+| `root` | `str \| None` | `None` | Persistent directory storing content-hashed media files; `None` creates a session-scoped temporary directory removed on close. |
+| `max_image_edge` | `int` | `2048` | Longest-side pixel cap for images sent to models (stored originals stay full-resolution for `read_image` crops). |
+| `max_frame_edge` | `int` | `1280` | Longest-side pixel cap for extracted video frames. |
+| `max_video_bytes` | `int` | `20971520` | Maximum raw video byte size (`20 MiB`) for native `video_url` delivery before falling back to frames. |
+| `inline_video_seconds` | `float` | `30.0` | Maximum video duration in seconds for direct native injection on video-capable models; longer videos inject overview frames plus a `media://` reference. |
+| `video_frames` | `int` | `8` | Default number of evenly sampled overview/fallback frames extracted from a video. |
+| `inline_doc_pages` | `int` | `5` | Maximum page/slide/section count for full direct text expansion of attached documents. |
+| `inline_doc_chars` | `int` | `12000` | Maximum character count for full direct text expansion before switching to outline and preview. |
+| `max_attachment_bytes` | `int` | `104857600` | Maximum accepted byte size (`100 MiB`) for a single uploaded or attached file. |
 
 #### `ParserPluginConfig` (`type = "parser"`)
 

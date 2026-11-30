@@ -11,6 +11,7 @@ AgeRT ships multiple front ends under `agert.app` (`cli`, `web`, `mcp`, and `sdk
 - [Browser Web UI (`agert.app.web`)](#browser-web-ui-agertappweb)
 - [MCP Stdio Server (`agert.app.mcp`)](#mcp-stdio-server-agertappmcp)
 - [Python SDK (`agert.app.sdk`)](#python-sdk-agertappsdk)
+- [Attaching Files, Images, and Videos](#attaching-files-images-and-videos)
 - [Recipes & Launcher (`agert` / `code/recipes/run.sh`)](#recipes--launcher-agert--coderecipesrunsh)
 
 ## Choosing a Front End
@@ -41,7 +42,7 @@ PYTHONPATH=code python -m agert.app.cli --config code/recipes/api/deepseek-v4.1-
 | --- | --- |
 | `enter` | Send the prompt; while the agent works, queue the next one |
 | `!` | Run a shell command and pass its output to the agent |
-| `@` | Complete a file path |
+| `@` | Complete a workspace path; images, videos, and PDF/Office documents are attached automatically |
 | `ctrl+j`, `alt+enter`, `\` then `enter` | Insert a newline |
 | `esc`, `ctrl+c` | Interrupt the current turn |
 | `shift+tab` | Cycle permission mode: `ask` → `edits` → `auto` |
@@ -69,6 +70,7 @@ PYTHONPATH=code python -m agert.app.web \
 - Prints a startup URL containing a random access token; `/ws` accepts only connections presenting that token. Anyone who has the URL and can reach the host has full access over plain HTTP, so keep the default `127.0.0.1` unless the network is trusted.
 - Runs multiple chats concurrently. Each chat uses its own deep copy of the config, so `/model` or `/permissions` changes stay local to that chat.
 - Tool approvals appear as cards with a diff of the file change, and the same slash commands work as in the CLI.
+- Supports attaching images, videos, and PDF/Office files via the composer `+` button, drag-and-drop, clipboard paste (`Ctrl+V` / `Cmd+V`), or `@path` mentions. Raster images preview inline under the strict CSP, and attachments can be submitted with or without text.
 - Shortcuts: `enter`, `!`, `@`, `shift+enter` / `ctrl+j` / `\` then `enter` for a newline, `up` / `down` for earlier prompts, `esc`, `shift+tab`, `ctrl+o`.
 
 ## MCP Stdio Server (`agert.app.mcp`)
@@ -84,8 +86,10 @@ PYTHONPATH=code python -m agert.app.mcp --config code/recipes/api/deepseek-v4.1-
 
 Exposed MCP tools:
 
-- `agert(prompt)`: starts a new session and returns a `Reply` containing `session_id` and the reply text.
-- `agert_reply(session_id, prompt)`: continues an existing session.
+- `agert(prompt, attachments=None)`: starts a new session and returns a `Reply` containing `session_id` and the reply text.
+- `agert_reply(session_id, prompt, attachments=None)`: continues an existing session.
+
+`attachments` accepts an optional list of workspace file paths (images, videos, PDF, or Office documents), read through the session sandbox when configured.
 
 Session and approval behavior:
 
@@ -132,7 +136,7 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-`client.send()` returns a `Run`: `await` it for `RunResult`, or iterate it for events (`EventKind`: `TEXT`, `THOUGHT`, `TOOL_CALL`, `CHILD_CALL`, `TOOL_RESULT`, `END`).
+`client.send()` returns a `Run`: `await` it for `RunResult`, or iterate it for events (`EventKind`: `TEXT`, `THOUGHT`, `TOOL_CALL`, `CHILD_CALL`, `TOOL_RESULT`, `END`). `run()`, `stream()`, `client.send()`, and `Agent.run()` also accept a `Sequence[Block]` prompt and a keyword argument `attachments=[...]` (see [Attaching Files, Images, and Videos](#attaching-files-images-and-videos)).
 
 `Client` keyword arguments:
 
@@ -159,6 +163,54 @@ PYTHONPATH=code python -m agert.app.sdk \
   "Inspect code/pyproject.toml" \
   "Summarize the runtime dependencies"
 ```
+
+## Attaching Files, Images, and Videos
+
+Multimodal and document QA requires the `media` plugin and the `read_document`, `read_image`, and `read_video` tools (all bundled recipes enable them by default). Install optional parsers and decoders as needed:
+
+```bash
+python -m pip install -e 'code[media,docs]'
+```
+
+### Supported Formats
+
+- **Images**: `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.tif`, `.tiff`
+- **Videos**: `.mp4`, `.mov`, `.webm`, `.mkv`, `.avi`, `.m4v`
+- **Rich documents**: `.pdf`, `.docx`, `.pptx`, `.xlsx`
+- **Plain text / source code**: in CLI and Web UI, `@path` mentions stay path references for `read_file`; in Python SDK, any file can also be passed explicitly via `attachments=`.
+
+### How to Attach Across Front Ends
+
+- **Terminal CLI**: reference workspace files inline with `@path` (use `@"path with spaces"` when needed, press `Tab` after `@` for path completion). Mentioning an image, video, or rich document attaches it automatically; you can also ask the agent in plain language to inspect a path via `read_image`, `read_video`, or `read_document`.
+- **Browser Web UI**: click `+` next to the prompt box (multi-file selection), drag and drop files onto the composer, paste images or files from the clipboard (`Ctrl+V` / `Cmd+V`), or type `@path` for workspace files.
+- **MCP Server**: pass optional workspace paths in `attachments`:
+  ```json
+  {"prompt": "Compare the report figures with the chart", "attachments": ["docs/report.pdf", "charts/metrics.png"]}
+  ```
+- **Python SDK / `Agent.run`**: pass `attachments=[...]` to `run()`, `stream()`, `client.send()`, or `Agent.run()`. Each entry may be a local path (`str` / `Path`), a `media://<id>` URI, an `Attachment(data, mime, name)` from `agert`, a `(bytes, mime)` or `(bytes, mime, name)` tuple, or a `MediaBlock` (to forward external `https://` or pre-encoded `data:` URLs):
+  ```python
+  from agert import Attachment, load_config, run
+
+  cfg = load_config("code/recipes/api/gpt-4o/sdk.json")
+  result = await run(
+      "Summarize the report and verify the plotted values.",
+      cfg,
+      attachments=[
+          "docs/report.pdf",
+          "charts/metrics.png",
+          "clips/demo.mp4",
+          Attachment(png_bytes, "image/png", name="snapshot.png"),
+      ],
+  )
+  ```
+
+### Staged Delivery & On-Demand Inspection
+
+Originals are stored in `session.resources["media"]` (`MediaStore`, using a session-scoped temporary directory unless `MediaPluginConfig.root` is set) so conversation history stays compact and full-resolution sources remain available to tools:
+
+- **Images**: downscaled ephemerally to `max_image_edge` on outgoing model requests; `read_image(..., crop=[x1, y1, x2, y2])` crops directly from the lossless original.
+- **Videos**: short clips within `inline_video_seconds` and `max_video_bytes` are sent natively on models that declare video support; longer/larger clips or non-video models receive uniformly sampled timestamped JPEG frames (`video_frames`), and `read_video` can inspect metadata or arbitrary `start`..`end` time windows.
+- **Documents**: small documents (within `inline_doc_pages` and `inline_doc_chars`) expand inline; larger documents inject metadata, outline/TOC, and an opening excerpt so the agent can paginate via `read_document(mode="text" | "outline" | "images")`. Scanned/image-only PDFs automatically render preview pages as images.
 
 ## Recipes & Launcher (`agert` / `code/recipes/run.sh`)
 

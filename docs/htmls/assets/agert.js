@@ -1,7 +1,8 @@
 /* ==========================================================================
    AgeRT Project Landing Page — Native Interactive Controller
-   Zero external dependencies. Handles theme sync, hero Web UI rail sandbox,
-   plugin JSON assembler, front-end tabs, model backend preview, and copy.
+   Zero external dependencies. Handles default-dark theme sync, Hero Canvas 2D
+   network, spotlight & 3D tilt, Web UI rail sandbox, HookPoint & Registry
+   source probes, plugin JSON assembler, sliding front-end tabs, and copy.
    ========================================================================== */
 
 (() => {
@@ -9,7 +10,12 @@
 
   const isZh = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
   const root = document.documentElement;
-  const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const finePointerQuery = window.matchMedia('(pointer: fine)');
+
+  function prefersReducedMotion() {
+    return reducedQuery.matches;
+  }
 
   /* ---------- Utilities ---------- */
 
@@ -58,13 +64,14 @@
         document.execCommand('copy');
         ta.remove();
       }
-      const prev = btn.dataset.label || btn.textContent;
+      const labelEl = btn.querySelector('.copy-label') || btn;
+      const prev = btn.dataset.label || labelEl.textContent;
       btn.dataset.label = prev;
-      btn.textContent = isZh ? '已复制' : 'Copied';
+      labelEl.textContent = isZh ? '已复制' : 'Copied';
       btn.classList.add('copied');
       clearTimeout(btn._timer);
       btn._timer = setTimeout(() => {
-        btn.textContent = prev;
+        labelEl.textContent = prev;
         btn.classList.remove('copied');
       }, 1600);
     } catch (_) {
@@ -75,10 +82,7 @@
   /* ---------- Theme & Architecture SVG Sync ---------- */
 
   function currentTheme() {
-    if (root.dataset.theme === 'dark' || root.dataset.theme === 'light') {
-      return root.dataset.theme;
-    }
-    return darkQuery.matches ? 'dark' : 'light';
+    return root.dataset.theme === 'light' ? 'light' : 'dark';
   }
 
   function syncThemeAssets() {
@@ -99,7 +103,10 @@
     }
   }
 
-  function initTheme() {
+  function initTheme(onThemeChange) {
+    if (root.dataset.theme !== 'light' && root.dataset.theme !== 'dark') {
+      root.dataset.theme = 'dark';
+    }
     syncThemeAssets();
     const toggle = document.getElementById('theme-toggle');
     if (toggle) {
@@ -108,10 +115,8 @@
         root.dataset.theme = next;
         try { localStorage.setItem('agert-theme', next); } catch (_) {}
         syncThemeAssets();
+        if (typeof onThemeChange === 'function') onThemeChange();
       });
-    }
-    if (darkQuery.addEventListener) {
-      darkQuery.addEventListener('change', syncThemeAssets);
     }
   }
 
@@ -217,6 +222,324 @@
     });
   }
 
+  /* ---------- Hero Ambient Canvas Network ---------- */
+
+  function initHeroCanvas() {
+    const hero = document.getElementById('hero');
+    const canvas = document.getElementById('hero-canvas');
+    if (!hero || !canvas || !canvas.getContext) return () => {};
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return () => {};
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let nodes = [];
+    let pulses = [];
+    let rafId = 0;
+    let inView = true;
+    let pointer = { x: -9999, y: -9999, active: false };
+    let palette = { accent: '#35c2b1', iris: '#9d96f5', isLight: false };
+
+    function readPalette() {
+      const styles = getComputedStyle(root);
+      palette = {
+        accent: styles.getPropertyValue('--accent').trim() || '#35c2b1',
+        iris: styles.getPropertyValue('--iris').trim() || '#9d96f5',
+        isLight: currentTheme() === 'light'
+      };
+    }
+
+    function seedNodes() {
+      const count = width < 680 ? 22 : (width < 1040 ? 32 : 42);
+      nodes = Array.from({ length: count }, (_, idx) => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.34,
+        vy: (Math.random() - 0.5) * 0.34,
+        r: idx % 5 === 0 ? 2.3 : 1.5,
+        iris: idx % 3 === 0
+      }));
+      pulses = [];
+    }
+
+    function resize() {
+      const rect = hero.getBoundingClientRect();
+      width = Math.max(1, Math.floor(rect.width));
+      height = Math.max(1, Math.floor(rect.height));
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!nodes.length) {
+        seedNodes();
+      } else {
+        nodes.forEach((n) => {
+          if (n.x > width) n.x = Math.random() * width;
+          if (n.y > height) n.y = Math.random() * height;
+        });
+      }
+      drawFrame(false);
+    }
+
+    function drawFrame(stepPhysics) {
+      ctx.clearRect(0, 0, width, height);
+      const maxDist = width < 680 ? 120 : 155;
+      const lineAlphaBase = palette.isLight ? 0.14 : 0.2;
+      const nodeAlpha = palette.isLight ? 0.52 : 0.72;
+
+      if (stepPhysics) {
+        for (let i = 0; i < nodes.length; i += 1) {
+          const n = nodes[i];
+          if (pointer.active) {
+            const dx = pointer.x - n.x;
+            const dy = pointer.y - n.y;
+            const distSq = dx * dx + dy * dy;
+            if (distSq > 25 && distSq < 28000) {
+              const force = 0.00055 * (1 - distSq / 28000);
+              n.vx += dx * force;
+              n.vy += dy * force;
+            }
+          }
+          n.vx *= 0.992;
+          n.vy *= 0.992;
+          const speed = Math.hypot(n.vx, n.vy);
+          if (speed > 0.72) {
+            n.vx = (n.vx / speed) * 0.72;
+            n.vy = (n.vy / speed) * 0.72;
+          } else if (speed < 0.12) {
+            n.vx += (Math.random() - 0.5) * 0.04;
+            n.vy += (Math.random() - 0.5) * 0.04;
+          }
+          n.x += n.vx;
+          n.y += n.vy;
+          if (n.x < 12 || n.x > width - 12) n.vx *= -1;
+          if (n.y < 12 || n.y > height - 12) n.vy *= -1;
+          n.x = Math.max(8, Math.min(width - 8, n.x));
+          n.y = Math.max(8, Math.min(height - 8, n.y));
+        }
+      }
+
+      const activeEdges = [];
+      for (let i = 0; i < nodes.length; i += 1) {
+        const a = nodes[i];
+        for (let j = i + 1; j < nodes.length; j += 1) {
+          const b = nodes[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < maxDist) {
+            const alpha = (1 - dist / maxDist) * lineAlphaBase;
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = (a.iris || b.iris) ? palette.iris : palette.accent;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+            ctx.restore();
+            if (stepPhysics && pulses.length < 10 && Math.random() < 0.0025) {
+              activeEdges.push([a, b]);
+            }
+          }
+        }
+      }
+
+      if (stepPhysics && activeEdges.length) {
+        const pair = activeEdges[Math.floor(Math.random() * activeEdges.length)];
+        pulses.push({ a: pair[0], b: pair[1], t: 0, iris: pair[0].iris || pair[1].iris });
+      }
+
+      if (stepPhysics && pulses.length) {
+        for (let i = pulses.length - 1; i >= 0; i -= 1) {
+          const p = pulses[i];
+          p.t += 0.024;
+          if (p.t >= 1) {
+            pulses.splice(i, 1);
+            continue;
+          }
+          const px = p.a.x + (p.b.x - p.a.x) * p.t;
+          const py = p.a.y + (p.b.y - p.a.y) * p.t;
+          ctx.save();
+          ctx.globalAlpha = Math.sin(p.t * Math.PI) * 0.9;
+          ctx.fillStyle = p.iris ? palette.iris : palette.accent;
+          ctx.beginPath();
+          ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      for (let i = 0; i < nodes.length; i += 1) {
+        const n = nodes[i];
+        ctx.save();
+        ctx.globalAlpha = nodeAlpha;
+        ctx.fillStyle = n.iris ? palette.iris : palette.accent;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function stopLoop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function tick() {
+      if (!inView || document.hidden || prefersReducedMotion()) {
+        rafId = 0;
+        return;
+      }
+      drawFrame(true);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function startLoop() {
+      if (prefersReducedMotion()) {
+        stopLoop();
+        drawFrame(false);
+        return;
+      }
+      if (!rafId && inView && !document.hidden) {
+        rafId = requestAnimationFrame(tick);
+      }
+    }
+
+    hero.addEventListener('pointermove', (e) => {
+      if (prefersReducedMotion()) return;
+      const rect = hero.getBoundingClientRect();
+      pointer.x = e.clientX - rect.left;
+      pointer.y = e.clientY - rect.top;
+      pointer.active = true;
+    }, { passive: true });
+
+    hero.addEventListener('pointerleave', () => {
+      pointer.active = false;
+    });
+
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          inView = entry.isIntersecting;
+          if (inView) startLoop();
+          else stopLoop();
+        });
+      }, { threshold: 0.02 });
+      io.observe(hero);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    });
+
+    if ('ResizeObserver' in window) {
+      const ro = new ResizeObserver(resize);
+      ro.observe(hero);
+    } else {
+      window.addEventListener('resize', resize, { passive: true });
+    }
+
+    if (reducedQuery.addEventListener) {
+      reducedQuery.addEventListener('change', () => {
+        if (prefersReducedMotion()) {
+          stopLoop();
+          drawFrame(false);
+        } else {
+          startLoop();
+        }
+      });
+    }
+
+    readPalette();
+    resize();
+    startLoop();
+
+    return () => {
+      readPalette();
+      drawFrame(false);
+    };
+  }
+
+  /* ---------- Pointer Spotlight & 3D Perspective Tilt ---------- */
+
+  function initSpotlightAndTilt() {
+    if (!finePointerQuery.matches) return;
+
+    const spotTargets = Array.from(document.querySelectorAll(
+      '.card, .plugin-tile, .fe-tab, .fe-stage, .doc-card, .flow-step, .hooks-ribbon, .registry-strip'
+    ));
+    const tiltTargets = new Set(document.querySelectorAll('.sandbox-window, .diagram-frame, .doc-card'));
+
+    spotTargets.forEach((el) => {
+      let frameId = 0;
+      let lastX = 0;
+      let lastY = 0;
+      el.addEventListener('pointermove', (e) => {
+        if (prefersReducedMotion()) return;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        if (frameId) return;
+        frameId = requestAnimationFrame(() => {
+          frameId = 0;
+          const rect = el.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const x = lastX - rect.left;
+          const y = lastY - rect.top;
+          el.style.setProperty('--mx', `${x.toFixed(1)}px`);
+          el.style.setProperty('--my', `${y.toFixed(1)}px`);
+          el.style.setProperty('--spot-on', '1');
+        });
+      }, { passive: true });
+      el.addEventListener('pointerleave', () => {
+        el.style.setProperty('--spot-on', '0');
+      });
+    });
+
+    tiltTargets.forEach((el) => {
+      const maxDeg = el.classList.contains('doc-card') ? 1.8 : 1.1;
+      let frameId = 0;
+      let lastX = 0;
+      let lastY = 0;
+      el.addEventListener('pointermove', (e) => {
+        if (prefersReducedMotion()) return;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        if (frameId) return;
+        frameId = requestAnimationFrame(() => {
+          frameId = 0;
+          const rect = el.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const nx = ((lastX - rect.left) / rect.width - 0.5) * 2;
+          const ny = ((lastY - rect.top) / rect.height - 0.5) * 2;
+          el.style.setProperty('--rx', `${(-ny * maxDeg).toFixed(2)}deg`);
+          el.style.setProperty('--ry', `${(nx * maxDeg).toFixed(2)}deg`);
+        });
+      }, { passive: true });
+      el.addEventListener('pointerleave', () => {
+        el.style.setProperty('--rx', '0deg');
+        el.style.setProperty('--ry', '0deg');
+      });
+    });
+
+    if (reducedQuery.addEventListener) {
+      reducedQuery.addEventListener('change', () => {
+        if (prefersReducedMotion()) {
+          spotTargets.forEach((el) => el.style.setProperty('--spot-on', '0'));
+          tiltTargets.forEach((el) => {
+            el.style.setProperty('--rx', '0deg');
+            el.style.setProperty('--ry', '0deg');
+          });
+        }
+      });
+    }
+  }
+
   /* ---------- Interactive Module #1: Hero Web UI Rail Sandbox ---------- */
 
   function initSandbox() {
@@ -249,6 +572,8 @@
     let currentMode = 'ask';
     let diffDecision = null; // null | 'allow' | 'always' | 'decline'
     let replayTimer = [];
+    let autoPlayed = false;
+    let userInteracted = false;
 
     function clearTimers() {
       replayTimer.forEach((id) => clearTimeout(id));
@@ -451,6 +776,7 @@
           diffDecision = btn.dataset.decide;
           if (diffDecision === 'always') setMode('edits');
           renderScenario(currentScenario, false);
+          body.scrollTop = body.scrollHeight;
         });
       });
     }
@@ -468,7 +794,7 @@
       }
 
       const blocks = getScenarioBlocks(name);
-      if (!animate) {
+      if (!animate || prefersReducedMotion()) {
         body.innerHTML = blocks.join('');
         bindDecisionButtons();
         return;
@@ -500,12 +826,15 @@
 
     tabs.forEach((tab) => {
       tab.addEventListener('click', () => {
+        userInteracted = true;
         if (tab.dataset.scenario === 'diff') diffDecision = null;
         renderScenario(tab.dataset.scenario, false);
+        body.scrollTop = 0;
       });
     });
 
     function triggerReplay() {
+      userInteracted = true;
       if (currentScenario === 'diff') diffDecision = null;
       renderScenario(currentScenario, true);
     }
@@ -515,6 +844,7 @@
 
     modeBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
+        userInteracted = true;
         setMode(btn.dataset.mode);
         if (btn.dataset.mode === 'auto' && currentScenario === 'diff' && !diffDecision) {
           diffDecision = 'allow';
@@ -525,6 +855,148 @@
 
     setMode('ask');
     renderScenario('diff', false);
+
+    const sandboxWindow = body.closest('.sandbox-window');
+    if (sandboxWindow && 'IntersectionObserver' in window && !prefersReducedMotion()) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && !autoPlayed && !userInteracted && !prefersReducedMotion()) {
+            autoPlayed = true;
+            io.disconnect();
+            renderScenario('diff', true);
+          }
+        });
+      }, { threshold: 0.25 });
+      io.observe(sandboxWindow);
+    }
+  }
+
+  /* ---------- Interactive Source Probe #1: 9 HookPoints ---------- */
+
+  function initHookProbes() {
+    const pills = Array.from(document.querySelectorAll('.hook-pill[data-hook]'));
+    const panel = document.getElementById('hook-probe');
+    if (!pills.length || !panel) return;
+
+    const HOOK_PROBES = {
+      START: {
+        value: 'start',
+        replaceable: false,
+        payload: 'None',
+        callsite: 'Session.__aenter__ (agert/core/session/base.py)',
+        en: 'Fires once on session entry after agent.hooks are added and all plugin.setup(session) calls finish. Return value is ignored, though hooks may mutate session (e.g., TerminalHook wraps session.tools with GuardedTool).',
+        zh: '在 Session.__aenter__ 中添加内置钩子并完成全部 plugin.setup(session) 后触发一次。载荷为 None（不可替换，返回值忽略），但钩子可直接修改 session（如 TerminalHook 在此为工具包裹审批守卫）。'
+      },
+      BEFORE_SUMMARY: {
+        value: 'before_summary',
+        replaceable: true,
+        payload: 'ModelRequest',
+        callsite: 'CompactContext._summarise (agert/core/context/compact.py)',
+        en: 'Fires when CompactContext triggers compaction before calling model.generate(request) to summarize older turns. Non-None return replaces the ModelRequest; used by BudgetHook and MediaHook.',
+        zh: '当 CompactContext 触发摘要压缩时，在调用 model.generate(request) 总结旧轮次前触发。返回非 None 即替换摘要请求 ModelRequest；内置 BudgetHook 与 MediaHook 均在此介入。'
+      },
+      BEFORE_MODEL: {
+        value: 'before_model',
+        replaceable: true,
+        payload: 'ModelRequest',
+        callsite: 'Session.step (agert/core/session/base.py)',
+        en: 'Fires before every model.generate(request) call after Context.compile(session). Non-None return replaces the ModelRequest (system, messages, tools, or stream callbacks on_delta/on_think_delta). Used by BudgetHook, MediaHook, Parser, and TerminalHook.',
+        zh: '在每轮 Context.compile(session) 之后、调用 model.generate(request) 前触发。返回非 None 可替换 ModelRequest（system、messages、tools 或流式回调）。BudgetHook、MediaHook、Parser 与 TerminalHook 均订阅此点。'
+      },
+      AFTER_MODEL: {
+        value: 'after_model',
+        replaceable: true,
+        payload: 'ModelResponse',
+        callsite: 'Session.step (agert/core/session/base.py)',
+        en: 'Fires immediately after model.generate(request) returns, inside try...finally before session.usage accumulation and tool extraction. Non-None return replaces ModelResponse (e.g., Parser extracts <tool_call> text into ToolCallBlock).',
+        zh: '在 model.generate(request) 返回后、累计 session.usage 与提取工具调用前触发。返回非 None 可替换 ModelResponse（例如 Parser 在此将纯文本 <tool_call> 解析为 ToolCallBlock）。'
+      },
+      BEFORE_TOOL: {
+        value: 'before_tool',
+        replaceable: true,
+        payload: 'ToolCallBlock',
+        callsite: 'Session._call (agert/core/session/base.py)',
+        en: 'Fires prior to dispatching tool.execute(call.args, session) for each ToolCallBlock. Non-None return replaces the ToolCallBlock (rewriting name/args before execution). Used by BudgetHook and TerminalHook.',
+        zh: '在 Session._call 分发 tool.execute(call.args, session) 前对每个工具调用块触发。返回非 None 可改写待执行的工具名或参数；BudgetHook 与 TerminalHook 均订阅此点。'
+      },
+      AFTER_TOOL: {
+        value: 'after_tool',
+        replaceable: true,
+        payload: 'ToolResultBlock',
+        callsite: 'Session._call (agert/core/session/base.py)',
+        en: 'Fires after tool execution completes or after an uncaught tool exception is wrapped into ToolResultBlock(is_error=True). Non-None return replaces result blocks/is_error (anchored to original block.id and block.name).',
+        zh: '在工具执行完成或未捕获异常封装为 ToolResultBlock(is_error=True) 后触发。返回非 None 可替换结果块与 is_error 标记（仍绑定原 block.id 与 block.name 写入工具消息）。'
+      },
+      TURN_END: {
+        value: 'turn_end',
+        replaceable: false,
+        payload: 'Message',
+        callsite: 'Session.step (agert/core/session/base.py)',
+        en: 'Fires at the end of each Session.step() after all tool calls finish and session.turn increments. Payload is the final assistant Message (non-replaceable). TraceHook writes full session checkpoints here for ReplayPlugin.',
+        zh: '在每轮 Session.step() 所有工具调用完成且 session.turn 递增后触发。载荷为本轮助手 Message（不可替换）。TraceHook 在此写入完整会话快照供 ReplayPlugin 恢复。'
+      },
+      ERROR: {
+        value: 'error',
+        replaceable: false,
+        payload: 'Exception',
+        callsite: 'Session.__aexit__ (agert/core/session/base.py)',
+        en: 'Fires in Session.__aexit__ when a non-Stop Exception escapes the session context. Payload is the escaping Exception instance (non-replaceable). Normal Stop(reason) signals never emit ERROR.',
+        zh: '当非 Stop 的 Exception 逃逸出 Session 上下文时在 __aexit__ 触发。载荷为异常实例 Exception（不可替换）；正常的 Stop(reason) 信号不会触发此点。'
+      },
+      END: {
+        value: 'end',
+        replaceable: false,
+        payload: 'None',
+        callsite: 'Session.__aexit__ (agert/core/session/base.py)',
+        en: 'Fires unconditionally in finally on every session exit (even after Stop, ERROR, or partial setup failure), always running before AsyncExitStack.aclose() tears down plugins in LIFO order. Payload: None (non-replaceable).',
+        zh: '在 Session.__aexit__ 的 finally 块中无条件触发，即使发生 Stop、ERROR 或部分插件初始化失败也必执行，且早于 AsyncExitStack 逆序关闭插件。载荷：None（不可替换）。'
+      }
+    };
+
+    const ribbon = panel.closest('.hooks-ribbon');
+    let pinnedKey = 'BEFORE_MODEL';
+
+    function render(key) {
+      const item = HOOK_PROBES[key] || HOOK_PROBES.BEFORE_MODEL;
+      pills.forEach((pill) => {
+        pill.setAttribute('aria-pressed', String(pill.dataset.hook === key));
+      });
+      const badgeCls = item.replaceable ? 'iris' : 'teal';
+      const badgeText = item.replaceable
+        ? (isZh ? 'REPLACEABLE · 可替换载荷' : 'REPLACEABLE · payload mutable')
+        : (isZh ? 'OBSERVE ONLY · 不可替换' : 'OBSERVE ONLY · non-replaceable');
+      const payloadLbl = isZh ? '载荷' : 'Payload';
+      const callsiteLbl = isZh ? '触发点' : 'Callsite';
+      const valueLbl = isZh ? '枚举值' : 'Value';
+
+      panel.innerHTML = `
+        <div class="probe-head">
+          <span class="probe-title">HookPoint.${esc(key)}</span>
+          <span class="badge ${badgeCls}">${esc(badgeText)}</span>
+        </div>
+        <div class="probe-meta">
+          <span>${esc(valueLbl)}: <code class="inline-code">"${esc(item.value)}"</code></span>
+          <span>${esc(payloadLbl)}: <code class="inline-code">${esc(item.payload)}</code></span>
+          <span>${esc(callsiteLbl)}: <code class="inline-code">${esc(item.callsite)}</code></span>
+        </div>
+        <p class="probe-desc">${esc(isZh ? item.zh : item.en)}</p>`;
+    }
+
+    pills.forEach((pill) => {
+      const key = pill.dataset.hook;
+      pill.addEventListener('click', () => {
+        pinnedKey = key;
+        render(pinnedKey);
+      });
+      pill.addEventListener('mouseenter', () => render(key));
+      pill.addEventListener('focus', () => render(key));
+    });
+
+    if (ribbon) {
+      ribbon.addEventListener('mouseleave', () => render(pinnedKey));
+    }
+
+    render(pinnedKey);
   }
 
   /* ---------- Interactive Module #2: Plugin Assembler ---------- */
@@ -533,6 +1005,7 @@
     const tiles = Array.from(document.querySelectorAll('.plugin-tile'));
     const presets = Array.from(document.querySelectorAll('.preset-btn'));
     const jsonEl = document.getElementById('assembler-json');
+    const countEl = document.getElementById('assembler-count');
     const copyBtn = document.getElementById('assembler-copy');
     const toolsEl = document.getElementById('attach-tools');
     const hooksEl = document.getElementById('attach-hooks');
@@ -632,6 +1105,15 @@
 
     let selected = new Set(PRESETS.minimal);
     let lastRawJson = '';
+    let hasRendered = false;
+    const codeFrame = jsonEl.closest('.code-frame');
+
+    function pulseJson() {
+      if (!codeFrame || prefersReducedMotion()) return;
+      codeFrame.classList.remove('pulse-shimmer');
+      void codeFrame.offsetWidth;
+      codeFrame.classList.add('pulse-shimmer');
+    }
 
     function renderChips(el, items, cls, emptyText) {
       if (!el) return;
@@ -688,8 +1170,18 @@
         plugins: pluginConfigs
       };
 
-      lastRawJson = JSON.stringify(fullConfig, null, 2);
+      const nextRaw = JSON.stringify(fullConfig, null, 2);
+      const changed = hasRendered && nextRaw !== lastRawJson;
+      lastRawJson = nextRaw;
+      hasRendered = true;
       jsonEl.innerHTML = highlightJson(fullConfig);
+
+      if (countEl) {
+        countEl.textContent = isZh
+          ? `已选 ${ordered.length} / ${ORDER.length}`
+          : `${ordered.length} / ${ORDER.length} active`;
+      }
+      if (changed) pulseJson();
 
       const noneLabel = isZh ? '无（仅核心循环）' : 'None (core loop only)';
       renderChips(toolsEl, tools, 'teal', noneLabel);
@@ -723,9 +1215,21 @@
   /* ---------- Interactive Module #3: Front Ends Tabs ---------- */
 
   function initFrontEnds() {
+    const tablist = document.querySelector('.fe-tabs');
+    const indicator = tablist ? tablist.querySelector('.fe-tab-indicator') : null;
     const tabs = Array.from(document.querySelectorAll('.fe-tab'));
     const panels = Array.from(document.querySelectorAll('.fe-panel'));
     if (!tabs.length || !panels.length) return;
+
+    function positionIndicator() {
+      if (!indicator) return;
+      const active = tabs.find((t) => t.getAttribute('aria-selected') === 'true') || tabs[0];
+      if (!active) return;
+      indicator.style.width = `${active.offsetWidth}px`;
+      indicator.style.height = `${active.offsetHeight}px`;
+      indicator.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
+      indicator.classList.add('ready');
+    }
 
     function activate(id, focusTab) {
       tabs.forEach((tab) => {
@@ -737,6 +1241,7 @@
       panels.forEach((panel) => {
         panel.hidden = panel.dataset.fePanel !== id;
       });
+      positionIndicator();
     }
 
     tabs.forEach((tab, idx) => {
@@ -751,6 +1256,14 @@
         }
       });
     });
+
+    if (tablist && 'ResizeObserver' in window) {
+      const ro = new ResizeObserver(positionIndicator);
+      ro.observe(tablist);
+    } else {
+      window.addEventListener('resize', positionIndicator, { passive: true });
+    }
+    requestAnimationFrame(positionIndicator);
   }
 
   /* ---------- Interactive Model Provider Preview ---------- */
@@ -819,9 +1332,9 @@
         zh: '读取 reasoning_content · 密钥：MINIMAX_API_KEY · 默认端点：https://api.minimax.io/v1'
       },
       mistral: {
-        cfg: { type: 'mistral', model: 'mistral-large-4' },
-        en: 'Mistral API · env: MISTRAL_API_KEY · base_url: https://api.mistral.ai/v1',
-        zh: 'Mistral API · 密钥：MISTRAL_API_KEY · 默认端点：https://api.mistral.ai/v1'
+        cfg: { type: 'mistral', model: 'mistral-large-4', effort: 'high' },
+        en: 'Parses structured "thinking" content chunks + mistral_signature · env: MISTRAL_API_KEY · base_url: https://api.mistral.ai/v1',
+        zh: '解析 content 中的结构化 "thinking" 块并保留签名 · 密钥：MISTRAL_API_KEY · 默认端点：https://api.mistral.ai/v1'
       },
       hunyuan: {
         cfg: { type: 'hunyuan', model: 'hunyuan-turbos-latest' },
@@ -856,6 +1369,172 @@
     select('deepseek');
   }
 
+  /* ---------- Interactive Source Probe #2: 16 Lazy Registries ---------- */
+
+  function initRegistryProbes() {
+    const pills = Array.from(document.querySelectorAll('.reg-pill[data-registry]'));
+    const panel = document.getElementById('registry-probe');
+    if (!pills.length || !panel) return;
+
+    const REGISTRY_PROBES = {
+      MODELS: {
+        build: 'build_flat',
+        locations: 'agert.core.model',
+        keys: '14 cloud/mock + sglang/* (10) + vllm/* (10) = 34 keys',
+        en: 'Model backends (Model subclasses). Uses build_flat (shallow copy + pop("type") + new()) so nested model dicts such as response_format pass through untouched instead of recursive build.',
+        zh: '模型后端（Model 子类）。采用 build_flat（浅拷贝后弹出 "type" 直接调用 new()），确保 response_format 等普通嵌套字典原样透传而不被递归构建。'
+      },
+      PLUGINS: {
+        build: 'build_flat',
+        locations: '11 agert.plugins.* packages',
+        keys: 'cli, mcp, media, memory, parser, replay, sandbox, search, skill, subagent, tool (11)',
+        en: 'Top-level session plugins. Uses build_flat because nested sub-configs (sandbox, tools, store, search, parser) belong to child registries (SANDBOXES, TOOLS, MEMORIES, SEARCHES, PARSERS), not PLUGINS.',
+        zh: '顶层会话插件。采用 build_flat，因为插件内嵌的 sandbox、tools、store、search、parser 等子配置归属于其他注册表而非 PLUGINS 自身。'
+      },
+      LOOPS: {
+        build: 'build_from_cfg',
+        locations: 'agert.core.loop',
+        keys: 'react, plan (2)',
+        en: 'Execution loop drivers (Loop subclasses) orchestrating Session.step() turns. Built recursively via build_from_cfg (supporting nested {"type": ...} dicts, dataclasses, and dotted paths).',
+        zh: '轮次执行循环驱动（Loop 子类），负责编排 Session.step() 流转。采用默认递归 build_from_cfg（支持嵌套 {"type": ...} 字典、dataclass 与点分路径）。'
+      },
+      CONTEXTS: {
+        build: 'build_from_cfg',
+        locations: 'agert.core.context',
+        keys: 'full, window, compact (3)',
+        en: 'Context compilation and compaction policies (Context subclasses) that never split tool-call/result pairs. Built via build_from_cfg.',
+        zh: '上下文视图编译与压缩策略（Context 子类），裁剪或摘要时绝不拆开成对工具调用。采用默认 build_from_cfg。'
+      },
+      HOOKS: {
+        build: 'build_from_cfg',
+        locations: 'agert.core.hook, agert.plugins.media',
+        keys: 'budget, trace, media (3)',
+        en: 'Lifecycle hook implementations (Hook subclasses) instantiated into Agent.hooks via build_from_cfg.',
+        zh: '生命周期钩子实现（Hook 子类），在 Agent.build 时通过 build_from_cfg 递归构建并挂载到 Agent.hooks。'
+      },
+      TOOLS: {
+        build: 'build_from_cfg',
+        locations: 'agert.plugins.tool',
+        keys: 'bash, python, read_file, write_file, edit_file, read_document, read_image, read_video (8)',
+        en: 'Built-in and custom Tool implementations resolved by ToolPlugin.setup() via build_from_cfg.',
+        zh: '内置与自定义 Tool 实现，由 ToolPlugin.setup() 通过 build_from_cfg 实例化注册。'
+      },
+      SANDBOXES: {
+        build: 'build_from_cfg',
+        locations: 'agert.plugins.sandbox',
+        keys: 'local, docker (2)',
+        en: 'Execution isolation backends (LocalSandbox, DockerSandbox) resolved by SandboxPlugin into session.resources["sandbox"] via build_from_cfg.',
+        zh: '执行隔离后端（宿主机 local / 容器 docker），由 SandboxPlugin 通过 build_from_cfg 构建并挂载到 session.resources["sandbox"]。'
+      },
+      PARSERS: {
+        build: 'build_from_cfg',
+        locations: 'agert.plugins.parser',
+        keys: 'hermes, qwen (2)',
+        en: 'Plain-text <tool_call> parsers resolved by ParserPlugin via build_from_cfg to render schemas and extract tool calls from text.',
+        zh: '纯文本 <tool_call> 解析器，由 ParserPlugin 通过 build_from_cfg 构建，用于注入工具提示词与解析文本调用块。'
+      },
+      SEARCHES: {
+        build: 'build_from_cfg',
+        locations: 'agert.plugins.search',
+        keys: 'local (1)',
+        en: 'Full-text chunked index backends resolved by SearchPlugin via build_from_cfg to power the search tool.',
+        zh: '本地全文分块检索后端，由 SearchPlugin 通过 build_from_cfg 构建以驱动 search 工具。'
+      },
+      MEMORIES: {
+        build: 'build_from_cfg',
+        locations: 'agert.plugins.memory',
+        keys: 'dict, vector (2)',
+        en: 'Session memory store backends resolved by MemoryPlugin via build_from_cfg into session.resources["memory"] for remember/recall.',
+        zh: '长期记忆存储后端（字典 / 向量），由 MemoryPlugin 通过 build_from_cfg 构建并支持 remember / recall 与自动召回。'
+      },
+      COMMANDS: {
+        build: 'build_from_cfg',
+        locations: 'agert.plugins.cli',
+        keys: '19 slash commands (help, clear, status, config, export, exit, context, compact, rewind, model, effort, think, plan, tools, permissions, skills, mcp, memory, diff)',
+        en: 'Shared CLI & Web UI slash commands. Uses default build_from_cfg; CLIPlugin.attach() instantiates commands via COMMANDS.new(name).',
+        zh: 'CLI 与 Web UI 共用的斜杠命令注册表。采用默认 build_from_cfg；CLIPlugin.attach() 中通过 COMMANDS.new(name) 按需实例化。'
+      },
+      SKILLS: {
+        build: 'build_from_cfg',
+        locations: 'agert.plugins.skill',
+        keys: 'extension slot (0 built-in keys)',
+        en: 'Reserved extension registry under agert.plugins.skill (build_from_cfg). Built-in SkillPlugin uses DirectoryLoader directly.',
+        zh: '预留扩展注册表（无内置键，locations 指向 agert.plugins.skill，规则为 build_from_cfg）。内置 SkillPlugin 直接使用 DirectoryLoader。'
+      },
+      MEDIAS: {
+        build: 'build_from_cfg',
+        locations: 'agert.plugins.media',
+        keys: 'extension slot (0 built-in keys)',
+        en: 'Reserved extension registry under agert.plugins.media (build_from_cfg). Built-in MediaPlugin instantiates MediaStore directly.',
+        zh: '预留扩展注册表（无内置键，locations 指向 agert.plugins.media，规则为 build_from_cfg）。内置 MediaPlugin 直接创建 MediaStore。'
+      },
+      MCPS: {
+        build: 'build_from_cfg',
+        locations: 'agert.plugins.mcp',
+        keys: 'extension slot (0 built-in keys)',
+        en: 'Reserved extension registry under agert.plugins.mcp (build_from_cfg). Built-in MCPPlugin manages MCPClient connections directly.',
+        zh: '预留扩展注册表（无内置键，locations 指向 agert.plugins.mcp，规则为 build_from_cfg）。内置 MCPPlugin 直接管理 MCPClient。'
+      },
+      AGENTS: {
+        build: 'build_from_cfg',
+        locations: '[] (none)',
+        keys: 'extension slot (0 built-in keys)',
+        en: 'Core extension slot with no lazy locations (build_from_cfg). Register custom Agent builders or resolve dotted paths ("pkg.mod.Cls").',
+        zh: '内核空扩展槽（无延迟导入路径，规则为 build_from_cfg），用于注册自定义 Agent 构建器或解析点分路径。'
+      },
+      MESSAGES: {
+        build: 'build_from_cfg',
+        locations: '[] (none)',
+        keys: 'extension slot (0 built-in keys)',
+        en: 'Core extension slot with no lazy locations (build_from_cfg). Reserved for custom Message / block factories.',
+        zh: '内核空扩展槽（无延迟导入路径，规则为 build_from_cfg），预留用于自定义 Message 或消息块工厂。'
+      }
+    };
+
+    const strip = panel.closest('.registry-strip');
+    let pinnedKey = 'MODELS';
+
+    function render(key) {
+      const item = REGISTRY_PROBES[key] || REGISTRY_PROBES.MODELS;
+      pills.forEach((pill) => {
+        pill.setAttribute('aria-pressed', String(pill.dataset.registry === key));
+      });
+      const isFlat = item.build === 'build_flat';
+      const buildLabel = isFlat
+        ? (isZh ? 'build_flat · 非递归（保留嵌套字典）' : 'build_flat · non-recursive (preserves nested dicts)')
+        : (isZh ? 'build_from_cfg · 递归构建嵌套 {"type"}' : 'build_from_cfg · recursive nested {"type"}');
+      const locLbl = isZh ? '延迟导入路径' : 'Lazy locations';
+      const keysLbl = isZh ? '内置键' : 'Built-in keys';
+
+      panel.innerHTML = `
+        <div class="probe-head">
+          <span class="probe-title">${esc(key)}</span>
+          <span class="badge ${isFlat ? 'teal' : 'iris'}">${esc(buildLabel)}</span>
+        </div>
+        <div class="probe-meta">
+          <span>${esc(locLbl)}: <code class="inline-code">${esc(item.locations)}</code></span>
+          <span>${esc(keysLbl)}: <code class="inline-code">${esc(item.keys)}</code></span>
+        </div>
+        <p class="probe-desc">${esc(isZh ? item.zh : item.en)}</p>`;
+    }
+
+    pills.forEach((pill) => {
+      const key = pill.dataset.registry;
+      pill.addEventListener('click', () => {
+        pinnedKey = key;
+        render(pinnedKey);
+      });
+      pill.addEventListener('mouseenter', () => render(key));
+      pill.addEventListener('focus', () => render(key));
+    });
+
+    if (strip) {
+      strip.addEventListener('mouseleave', () => render(pinnedKey));
+    }
+
+    render(pinnedKey);
+  }
+
   /* ---------- Generic Code Copy Buttons ---------- */
 
   function initCopyButtons() {
@@ -873,14 +1552,18 @@
   /* ---------- Boot ---------- */
 
   document.addEventListener('DOMContentLoaded', () => {
-    initTheme();
+    const refreshCanvasTheme = initHeroCanvas();
+    initTheme(refreshCanvasTheme);
     initLangLinks();
     initChrome();
+    initSpotlightAndTilt();
     initLightbox();
     initSandbox();
+    initHookProbes();
     initPluginAssembler();
     initFrontEnds();
     initModelProviders();
+    initRegistryProbes();
     initCopyButtons();
   });
 })();

@@ -40,7 +40,7 @@ AgeRT 在 `agert.core.registry.PLUGINS` 中提供内置插件，在 `COMMANDS` �
 | `type` | 配置类 | 后端 | 作用 |
 | --- | --- | --- | --- |
 | `"sandbox"` | `SandboxPluginConfig` | `SANDBOXES`：`local`、`docker` | 在 `session.resources["sandbox"]` 中提供执行环境：宿主机子进程（`LocalSandbox`），或每个会话一个后台容器（`DockerSandbox`）。 |
-| `"tool"` | `ToolPluginConfig` | `TOOLS`：`bash`、`python`、`read_file`、`write_file`、`edit_file` | 向会话注册内置命令行、Python、文件工具以及 `@tool` 自定义函数。 |
+| `"tool"` | `ToolPluginConfig` | `TOOLS`：`bash`、`python`、`read_file`、`write_file`、`edit_file`、`read_document`、`read_image`、`read_video` | 向会话注册内置命令行、Python、文件与多模态读取工具（文档目录/分页文本/PDF 页面渲染、原图无损裁剪、视频元信息与按时间段抽帧）以及 `@tool` 自定义函数。 |
 
 - **沙箱行为**：`LocalSandbox` 把文件工具限制在 `workdir` 内，shell 与 Python 命令以宿主机用户权限运行；`DockerSandbox` 为每个会话启动一个容器，命令被中断时先终止该命令的进程组，仅在命令停不下来时重启容器。各类工具在执行时从 `session.resources["sandbox"]` 读取沙箱实例。
 
@@ -58,13 +58,13 @@ AgeRT 在 `agert.core.registry.PLUGINS` 中提供内置插件，在 `COMMANDS` �
 | --- | --- | --- | --- |
 | `"skill"` | `SkillPluginConfig` | `paths` 下的 `*/SKILL.md` | 把各技能的 `name` 和 `description` 写入系统提示词，并提供 `skill(name)` 按需加载完整说明。 |
 | `"memory"` | `MemoryPluginConfig` | `MEMORIES`：`dict`、`vector` | 提供 `remember(text)` 和 `recall(query)`，并在每次模型调用前把最多 `k` 条召回结果加入系统提示词。 |
-| `"search"` | `SearchPluginConfig` | `SEARCHES`：`local` | 提供本地文本检索工具 `search(query)`，默认索引 `.txt`、`.md` 和 `.jsonl`。 |
+| `"search"` | `SearchPluginConfig` | `SEARCHES`：`local` | 提供本地检索工具 `search(query)`，默认索引 `.txt`、`.md` 和 `.jsonl`（在 `suffixes` 中加入 `.pdf`/`.docx`/`.pptx`/`.xlsx` 并安装 `code[docs]` 时可索引富文档）。 |
 
 ### 运行时增强与多模态
 
 | `type` | 配置类 | 后端 | 作用 |
 | --- | --- | --- | --- |
-| `"media"` | `MediaPluginConfig` | `MediaStore`、`HOOKS["media"]` | 把媒体文件存到 `root` 下并以短引用 `media://` 保存在历史里，自动挂载 `MediaHook`，发送模型或摘要请求前才展开为 base64 `data:` URL。 |
+| `"media"` | `MediaPluginConfig` | `MediaStore`、`MediaPolicy`、`HOOKS["media"]` | 将附件以短引用 `media://` 存入会话临时目录（或持久化到 `root`），并挂载 `MediaHook` 在发往模型前按策略缩放图像、按模型能力在原生 `video_url` 与带时间戳抽帧间自适应切换。用法见[插入文件、图像与视频](apps-and-recipes.zh-CN.md#插入文件图像与视频)。 |
 | `"parser"` | `ParserPluginConfig` | `PARSERS`：`hermes`、`qwen` | 对不返回结构化工具调用的模型，从纯文本输出中解析工具调用。 |
 | `"replay"` | `ReplayPluginConfig` | `TraceHook` 的 JSONL 文件 | 从 `path` 指定的追踪文件把主会话对话恢复到第 `turn` 轮。 |
 

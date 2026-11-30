@@ -10,20 +10,52 @@
   <script>
     try {
       var saved = localStorage.getItem('agert-theme');
-      if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
-    } catch (_) {}
+      document.documentElement.dataset.theme = (saved === 'light' || saved === 'dark') ? saved : 'dark';
+    } catch (_) {
+      document.documentElement.dataset.theme = 'dark';
+    }
   </script>
   <link rel="stylesheet" href="./assets/agert.css">
   <script defer src="./assets/agert.js"></script>
 </head>
 <body>
-  <!-- Shared crisp pixel-grid A logo sprite and brand gradient -->
+  <!-- Shared crisp pixel-grid A logo sprite, brand gradient, and inline UI icons -->
   <svg id="defs" width="0" height="0" aria-hidden="true">
     <defs>
       <linearGradient id="blend" x1="0" x2="12" gradientUnits="userSpaceOnUse">
         <stop class="from"/><stop class="to" offset="1"/>
       </linearGradient>
       <path id="logo" fill="url(#blend)" d="M5 0h2v2H5zM4 2h4v2H4zM3 4h2v2H3zM7 4h2v2H7zM2 6h2v2H2zM8 6h2v2H8zM1 8h10v2H1zM0 10h3v2H0zM9 10h3v2H9z"/>
+      <symbol id="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+      </symbol>
+      <symbol id="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </symbol>
+      <symbol id="ico-replay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+      </symbol>
+      <symbol id="ico-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/>
+      </symbol>
+      <symbol id="ico-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+      </symbol>
+      <symbol id="ico-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </symbol>
+      <symbol id="ico-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"/>
+      </symbol>
+      <symbol id="ico-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+      </symbol>
+      <symbol id="ico-arrow-up-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>
+      </symbol>
+      <symbol id="ico-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 12 15 18 9"/>
+      </symbol>
     </defs>
   </svg>
 
@@ -48,7 +80,10 @@
       </nav>
 
       <div class="nav-actions">
-        <button type="button" class="nav-icon-btn" id="theme-toggle" title="Switch light / dark theme" aria-label="Switch light / dark theme">◐</button>
+        <button type="button" class="nav-icon-btn" id="theme-toggle" title="Switch light / dark theme" aria-label="Switch light / dark theme">
+          <svg class="ico ico-sun" aria-hidden="true"><use href="#ico-sun"/></svg>
+          <svg class="ico ico-moon" aria-hidden="true"><use href="#ico-moon"/></svg>
+        </button>
         <a class="nav-pill" href="./index_zh.html" hreflang="zh-CN" data-lang-link="zh">中文</a>
         <a class="nav-pill" href="https://github.com/wanghao9610/AgeRT" target="_blank" rel="noopener">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
@@ -64,6 +99,8 @@
          HERO + LIVE WEB UI RAIL SANDBOX
          ================================================================ -->
     <section id="hero" class="hero">
+      <canvas id="hero-canvas" class="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero-aurora-grid" aria-hidden="true"></div>
       <div class="container hero-grid">
         <div class="hero-copy">
           <div class="eyebrow">
@@ -72,7 +109,9 @@
           </div>
 
           <div class="hero-brand-line">
-            <svg class="logo" viewBox="0 0 12 12" aria-hidden="true"><use href="#logo"/></svg>
+            <span class="hero-logo-badge" aria-hidden="true">
+              <svg class="logo" viewBox="0 0 12 12"><use href="#logo"/></svg>
+            </span>
             <h1>AgeRT</h1>
           </div>
 
@@ -87,7 +126,7 @@
           <div class="btn-row">
             <a class="btn btn-primary" href="#quickstart"><span class="sym">❯</span> Quick Start</a>
             <a class="btn btn-secondary" href="#plugins">Explore Plugins</a>
-            <a class="btn btn-ghost" href="https://github.com/wanghao9610/AgeRT" target="_blank" rel="noopener">GitHub ↗</a>
+            <a class="btn btn-ghost" href="https://github.com/wanghao9610/AgeRT" target="_blank" rel="noopener"><span>GitHub</span><svg class="ico" aria-hidden="true"><use href="#ico-arrow-up-right"/></svg></a>
           </div>
 
           <div class="hero-stats" aria-label="Runtime overview">
@@ -118,7 +157,8 @@
               <svg class="logo" viewBox="0 0 12 12" aria-hidden="true"><use href="#logo"/></svg>
               <span>AgeRT Web UI · ~/AgeRT</span>
             </span>
-            <button type="button" class="sandbox-replay" id="sandbox-replay">↻ Replay</button>
+            <span class="sandbox-live" aria-hidden="true"><i class="live-dot"></i><span>LIVE</span></span>
+            <button type="button" class="sandbox-replay" id="sandbox-replay"><svg class="ico" aria-hidden="true"><use href="#ico-replay"/></svg><span>Replay</span></button>
           </div>
 
           <div class="sandbox-tabs" role="tablist" aria-label="Demo scenarios">
@@ -134,7 +174,7 @@
             <div class="composer-frame" id="sandbox-composer">
               <span class="composer-mark" id="sandbox-mark" aria-hidden="true">❯</span>
               <span class="composer-hint" id="sandbox-hint">Ask anything, or / for commands</span>
-              <button type="button" class="composer-send" id="sandbox-send" aria-label="Replay current scenario">↵</button>
+              <button type="button" class="composer-send" id="sandbox-send" aria-label="Replay current scenario"><svg class="ico" aria-hidden="true"><use href="#ico-send"/></svg></button>
             </div>
             <div class="composer-foot">
               <div class="mode-group" role="group" aria-label="Permission modes">
@@ -206,16 +246,17 @@
             </span>
           </div>
           <div class="hooks-pills">
-            <span class="hook-pill">START</span>
-            <span class="hook-pill mut">BEFORE_SUMMARY</span>
-            <span class="hook-pill mut">BEFORE_MODEL</span>
-            <span class="hook-pill mut">AFTER_MODEL</span>
-            <span class="hook-pill mut">BEFORE_TOOL</span>
-            <span class="hook-pill mut">AFTER_TOOL</span>
-            <span class="hook-pill">TURN_END</span>
-            <span class="hook-pill">ERROR</span>
-            <span class="hook-pill">END</span>
+            <button type="button" class="hook-pill" data-hook="START" aria-pressed="false">START</button>
+            <button type="button" class="hook-pill mut" data-hook="BEFORE_SUMMARY" aria-pressed="false">BEFORE_SUMMARY</button>
+            <button type="button" class="hook-pill mut" data-hook="BEFORE_MODEL" aria-pressed="true">BEFORE_MODEL</button>
+            <button type="button" class="hook-pill mut" data-hook="AFTER_MODEL" aria-pressed="false">AFTER_MODEL</button>
+            <button type="button" class="hook-pill mut" data-hook="BEFORE_TOOL" aria-pressed="false">BEFORE_TOOL</button>
+            <button type="button" class="hook-pill mut" data-hook="AFTER_TOOL" aria-pressed="false">AFTER_TOOL</button>
+            <button type="button" class="hook-pill" data-hook="TURN_END" aria-pressed="false">TURN_END</button>
+            <button type="button" class="hook-pill" data-hook="ERROR" aria-pressed="false">ERROR</button>
+            <button type="button" class="hook-pill" data-hook="END" aria-pressed="false">END</button>
           </div>
+          <div class="probe-panel" id="hook-probe" role="region" aria-live="polite" aria-label="HookPoint source details"></div>
         </div>
 
         <!-- 3 architectural pillars -->
@@ -253,10 +294,7 @@
 
         <!-- Official Light/Dark Vector Architecture Diagram -->
         <figure class="diagram-frame reveal">
-          <div class="diagram-bar">
-            <span>docs/srcs/agert-architecture-{light,dark}.svg · synced with theme</span>
-            <button type="button" class="diagram-expand" id="arch-expand">⤢ Expand SVG</button>
-          </div>
+          <button type="button" class="diagram-expand" id="arch-expand" aria-label="Expand architecture diagram"><svg class="ico" aria-hidden="true"><use href="#ico-expand"/></svg><span>Expand SVG</span></button>
           <div class="diagram-stage" id="arch-stage" role="button" tabindex="0" aria-label="Expand architecture diagram">
             <img class="arch-img" src="./srcs/agert-architecture-light.svg" alt="AgeRT four-layer microkernel architecture: Front Ends, Minimal Core Runtime, Lazy Registry Bus, and Pluggable Ecosystem (Plugins and Model Backends)">
           </div>
@@ -295,7 +333,7 @@
               <div class="plugin-list">
                 <button type="button" class="plugin-tile" data-plugin="sandbox" aria-pressed="true">
                   <span class="plugin-tile-top">
-                    <span class="plugin-name"><span class="plugin-check">✓</span>sandbox</span>
+                    <span class="plugin-name"><span class="plugin-check"><svg class="ico" aria-hidden="true"><use href="#ico-check"/></svg></span>sandbox</span>
                     <span class="plugin-reg">SANDBOXES</span>
                   </span>
                   <span class="plugin-desc">Local host workdir or per-session Docker container (<code class="inline-code">local</code> / <code class="inline-code">docker</code>).</span>
@@ -303,7 +341,7 @@
 
                 <button type="button" class="plugin-tile" data-plugin="tool" aria-pressed="true">
                   <span class="plugin-tile-top">
-                    <span class="plugin-name"><span class="plugin-check">✓</span>tool</span>
+                    <span class="plugin-name"><span class="plugin-check"><svg class="ico" aria-hidden="true"><use href="#ico-check"/></svg></span>tool</span>
                     <span class="plugin-reg">TOOLS</span>
                   </span>
                   <span class="plugin-desc">Registers <code class="inline-code">bash</code>, <code class="inline-code">python</code>, file tools, and custom <code class="inline-code">@tool</code> functions.</span>
@@ -317,7 +355,7 @@
               <div class="plugin-list cols-3">
                 <button type="button" class="plugin-tile" data-plugin="cli" aria-pressed="true">
                   <span class="plugin-tile-top">
-                    <span class="plugin-name"><span class="plugin-check">✓</span>cli</span>
+                    <span class="plugin-name"><span class="plugin-check"><svg class="ico" aria-hidden="true"><use href="#ico-check"/></svg></span>cli</span>
                     <span class="plugin-reg">COMMANDS</span>
                   </span>
                   <span class="plugin-desc">Approval policy (<code class="inline-code">ask</code> / <code class="inline-code">edits</code> / <code class="inline-code">auto</code>), OS/cwd prompt, built-in slash commands.</span>
@@ -325,7 +363,7 @@
 
                 <button type="button" class="plugin-tile" data-plugin="subagent" aria-pressed="false">
                   <span class="plugin-tile-top">
-                    <span class="plugin-name"><span class="plugin-check">✓</span>subagent</span>
+                    <span class="plugin-name"><span class="plugin-check"><svg class="ico" aria-hidden="true"><use href="#ico-check"/></svg></span>subagent</span>
                     <span class="plugin-reg">max_depth</span>
                   </span>
                   <span class="plugin-desc">Adds <code class="inline-code">task(prompt)</code> to delegate scoped work into isolated child sessions.</span>
@@ -333,7 +371,7 @@
 
                 <button type="button" class="plugin-tile" data-plugin="mcp" aria-pressed="false">
                   <span class="plugin-tile-top">
-                    <span class="plugin-name"><span class="plugin-check">✓</span>mcp</span>
+                    <span class="plugin-name"><span class="plugin-check"><svg class="ico" aria-hidden="true"><use href="#ico-check"/></svg></span>mcp</span>
                     <span class="plugin-reg">code[mcp]</span>
                   </span>
                   <span class="plugin-desc">Connects stdio or streamable HTTP MCP servers as <code class="inline-code">&lt;server&gt;__&lt;tool&gt;</code>.</span>
@@ -347,7 +385,7 @@
               <div class="plugin-list cols-3">
                 <button type="button" class="plugin-tile" data-plugin="skill" aria-pressed="false">
                   <span class="plugin-tile-top">
-                    <span class="plugin-name"><span class="plugin-check">✓</span>skill</span>
+                    <span class="plugin-name"><span class="plugin-check"><svg class="ico" aria-hidden="true"><use href="#ico-check"/></svg></span>skill</span>
                     <span class="plugin-reg">*/SKILL.md</span>
                   </span>
                   <span class="plugin-desc">Indexes skill metadata in system prompt and loads instructions on demand via <code class="inline-code">skill(name)</code>.</span>
@@ -355,7 +393,7 @@
 
                 <button type="button" class="plugin-tile" data-plugin="memory" aria-pressed="false">
                   <span class="plugin-tile-top">
-                    <span class="plugin-name"><span class="plugin-check">✓</span>memory</span>
+                    <span class="plugin-name"><span class="plugin-check"><svg class="ico" aria-hidden="true"><use href="#ico-check"/></svg></span>memory</span>
                     <span class="plugin-reg">MEMORIES</span>
                   </span>
                   <span class="plugin-desc"><code class="inline-code">dict</code> or <code class="inline-code">vector</code> store with <code class="inline-code">remember</code> / <code class="inline-code">recall</code> and top-k prompt injection.</span>
@@ -363,7 +401,7 @@
 
                 <button type="button" class="plugin-tile" data-plugin="search" aria-pressed="false">
                   <span class="plugin-tile-top">
-                    <span class="plugin-name"><span class="plugin-check">✓</span>search</span>
+                    <span class="plugin-name"><span class="plugin-check"><svg class="ico" aria-hidden="true"><use href="#ico-check"/></svg></span>search</span>
                     <span class="plugin-reg">SEARCHES</span>
                   </span>
                   <span class="plugin-desc">Local full-text chunk index over <code class="inline-code">.txt</code>, <code class="inline-code">.md</code>, and <code class="inline-code">.jsonl</code> files.</span>
@@ -377,7 +415,7 @@
               <div class="plugin-list cols-3">
                 <button type="button" class="plugin-tile" data-plugin="media" aria-pressed="false">
                   <span class="plugin-tile-top">
-                    <span class="plugin-name"><span class="plugin-check">✓</span>media</span>
+                    <span class="plugin-name"><span class="plugin-check"><svg class="ico" aria-hidden="true"><use href="#ico-check"/></svg></span>media</span>
                     <span class="plugin-reg">MediaHook</span>
                   </span>
                   <span class="plugin-desc">Stores hashed files as lightweight <code class="inline-code">media://</code> URIs; expands base64 right before model calls.</span>
@@ -385,7 +423,7 @@
 
                 <button type="button" class="plugin-tile" data-plugin="parser" aria-pressed="false">
                   <span class="plugin-tile-top">
-                    <span class="plugin-name"><span class="plugin-check">✓</span>parser</span>
+                    <span class="plugin-name"><span class="plugin-check"><svg class="ico" aria-hidden="true"><use href="#ico-check"/></svg></span>parser</span>
                     <span class="plugin-reg">PARSERS</span>
                   </span>
                   <span class="plugin-desc">Extracts <code class="inline-code">&lt;tool_call&gt;</code> blocks (<code class="inline-code">hermes</code> / <code class="inline-code">qwen</code>) from plain-text outputs.</span>
@@ -393,7 +431,7 @@
 
                 <button type="button" class="plugin-tile" data-plugin="replay" aria-pressed="false">
                   <span class="plugin-tile-top">
-                    <span class="plugin-name"><span class="plugin-check">✓</span>replay</span>
+                    <span class="plugin-name"><span class="plugin-check"><svg class="ico" aria-hidden="true"><use href="#ico-check"/></svg></span>replay</span>
                     <span class="plugin-reg">TraceHook</span>
                   </span>
                   <span class="plugin-desc">Resumes a session at any recorded <code class="inline-code">turn</code> directly from a <code class="inline-code">TraceHook</code> JSONL log.</span>
@@ -405,7 +443,10 @@
           <!-- Height-locked live attached resources & JSON preview -->
           <div class="assembler-output">
             <div class="assembler-output-inner">
-              <div class="plugin-group-title">Session Setup &amp; Live Config</div>
+              <div class="plugin-group-title assembler-head-row">
+                <span>Session Setup &amp; Live Config</span>
+                <span class="assembler-count" id="assembler-count">3 / 11 active</span>
+              </div>
               <div class="attach-panel">
                 <div class="attach-row">
                   <span class="attach-key">Tools</span>
@@ -424,7 +465,7 @@
               <div class="code-frame">
                 <div class="code-bar">
                   <span>agent.json · live generated AgentConfig</span>
-                  <button type="button" class="copy-btn" id="assembler-copy">Copy JSON</button>
+                  <button type="button" class="copy-btn" id="assembler-copy"><svg class="ico ico-copy" aria-hidden="true"><use href="#ico-copy"/></svg><svg class="ico ico-check" aria-hidden="true"><use href="#ico-check"/></svg><span class="copy-label">Copy JSON</span></button>
                 </div>
                 <pre id="assembler-json"></pre>
               </div>
@@ -436,7 +477,7 @@
         <details class="commands-panel reveal" open>
           <summary>
             <span>Built-in Slash Commands (<code class="inline-code">COMMANDS</code>) — shared by CLI &amp; Web UI when <code class="inline-code">cli</code> plugin is enabled</span>
-            <span class="toggle-mark" aria-hidden="true"></span>
+            <span class="toggle-mark" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#ico-chevron"/></svg></span>
           </summary>
           <div class="commands-grid">
             <div class="cmd-col">
@@ -498,6 +539,7 @@
 
         <!-- Signature Interactive Module #3: Front Ends Switcher -->
         <div class="fe-tabs reveal" role="tablist" aria-label="AgeRT front ends">
+          <span class="fe-tab-indicator" aria-hidden="true"></span>
           <button type="button" class="fe-tab" role="tab" aria-selected="true" tabindex="0" data-fe="cli">
             <span class="fe-tab-top"><strong>Terminal CLI</strong><code>agert.app.cli</code></span>
             <span>Rich + prompt_toolkit, shortcuts &amp; ! shell</span>
@@ -532,7 +574,7 @@
             <div class="code-frame">
               <div class="code-bar">
                 <span>Launch CLI recipe</span>
-                <button type="button" class="copy-btn" data-copy-target="cmd-cli">Copy</button>
+                <button type="button" class="copy-btn" data-copy-target="cmd-cli"><svg class="ico ico-copy" aria-hidden="true"><use href="#ico-copy"/></svg><svg class="ico ico-check" aria-hidden="true"><use href="#ico-check"/></svg><span class="copy-label">Copy</span></button>
               </div>
               <pre id="cmd-cli"><span class="tok-p">$</span> <span class="tok-f">agert</span> <span class="tok-s">api/deepseek-v4.1-flash</span>
 <span class="tok-c"># Target another project directory, or pass a standalone JSON config:</span>
@@ -574,7 +616,7 @@
             <div class="code-frame">
               <div class="code-bar">
                 <span>Launch Web UI recipe</span>
-                <button type="button" class="copy-btn" data-copy-target="cmd-web">Copy</button>
+                <button type="button" class="copy-btn" data-copy-target="cmd-web"><svg class="ico ico-copy" aria-hidden="true"><use href="#ico-copy"/></svg><svg class="ico ico-check" aria-hidden="true"><use href="#ico-check"/></svg><span class="copy-label">Copy</span></button>
               </div>
               <pre id="cmd-web"><span class="tok-p">$</span> <span class="tok-f">agert</span> <span class="tok-k">web</span> <span class="tok-s">api/gemini-3.5-flash</span> <span class="tok-n">--host</span> <span class="tok-s">127.0.0.1</span> <span class="tok-n">--port</span> <span class="tok-n">8765</span>
 <span class="tok-c"># Add -C /path/to/project to bind the workspace; prints a tokenized localhost URL</span></pre>
@@ -622,7 +664,7 @@
             <div class="code-frame">
               <div class="code-bar">
                 <span>Launch MCP stdio server</span>
-                <button type="button" class="copy-btn" data-copy-target="cmd-mcp">Copy</button>
+                <button type="button" class="copy-btn" data-copy-target="cmd-mcp"><svg class="ico ico-copy" aria-hidden="true"><use href="#ico-copy"/></svg><svg class="ico ico-check" aria-hidden="true"><use href="#ico-check"/></svg><span class="copy-label">Copy</span></button>
               </div>
               <pre id="cmd-mcp"><span class="tok-p">$</span> <span class="tok-f">agert</span> <span class="tok-k">mcp</span> <span class="tok-s">api/deepseek-v4.1-flash</span>
 <span class="tok-c"># Or target a project directory inside an MCP client:</span>
@@ -661,7 +703,7 @@
             <div class="code-frame">
               <div class="code-bar">
                 <span>Run scripted SDK prompt</span>
-                <button type="button" class="copy-btn" data-copy-target="cmd-sdk">Copy</button>
+                <button type="button" class="copy-btn" data-copy-target="cmd-sdk"><svg class="ico ico-copy" aria-hidden="true"><use href="#ico-copy"/></svg><svg class="ico ico-check" aria-hidden="true"><use href="#ico-check"/></svg><span class="copy-label">Copy</span></button>
               </div>
               <pre id="cmd-sdk"><span class="tok-p">$</span> <span class="tok-f">agert</span> <span class="tok-n">-C</span> <span class="tok-s">/path/to/project</span> <span class="tok-k">sdk</span> <span class="tok-s">api/deepseek-v4.1-flash</span> <span class="tok-s">"Summarize the architecture"</span></pre>
             </div>
@@ -722,7 +764,7 @@ cfg = load_config(<span class="tok-s">"code/recipes/api/deepseek-v4.1-flash/sdk.
               <button type="button" class="provider-pill has-think" data-provider="doubao" aria-pressed="false"><span>doubao</span><i class="provider-tag"></i></button>
               <button type="button" class="provider-pill has-think" data-provider="grok" aria-pressed="false"><span>grok</span><i class="provider-tag"></i></button>
               <button type="button" class="provider-pill has-think" data-provider="minimax" aria-pressed="false"><span>minimax</span><i class="provider-tag"></i></button>
-              <button type="button" class="provider-pill" data-provider="mistral" aria-pressed="false"><span>mistral</span><i class="provider-tag"></i></button>
+              <button type="button" class="provider-pill has-think" data-provider="mistral" aria-pressed="false"><span>mistral</span><i class="provider-tag"></i></button>
               <button type="button" class="provider-pill" data-provider="hunyuan" aria-pressed="false"><span>hunyuan</span><i class="provider-tag"></i></button>
               <button type="button" class="provider-pill offline" data-provider="mock" aria-pressed="false"><span>mock</span><i class="provider-tag"></i></button>
               <div class="provider-legend" aria-hidden="true">
@@ -734,7 +776,7 @@ cfg = load_config(<span class="tok-s">"code/recipes/api/deepseek-v4.1-flash/sdk.
             <div class="code-frame">
               <div class="code-bar">
                 <span id="provider-note">Reads reasoning_content into ThinkBlock</span>
-                <button type="button" class="copy-btn" id="provider-copy">Copy</button>
+                <button type="button" class="copy-btn" id="provider-copy"><svg class="ico ico-copy" aria-hidden="true"><use href="#ico-copy"/></svg><svg class="ico ico-check" aria-hidden="true"><use href="#ico-check"/></svg><span class="copy-label">Copy</span></button>
               </div>
               <pre id="provider-snippet"></pre>
             </div>
@@ -802,23 +844,24 @@ cfg = load_config(<span class="tok-s">"code/recipes/api/deepseek-v4.1-flash/sdk.
             <span class="mono muted" style="font-size:12px;">Teal: <code class="inline-code">build_flat</code> (preserves nested dicts) · Others: recursive <code class="inline-code">build_from_cfg</code></span>
           </div>
           <div class="registry-pills">
-            <span class="reg-pill flat">MODELS</span>
-            <span class="reg-pill flat">PLUGINS</span>
-            <span class="reg-pill">LOOPS</span>
-            <span class="reg-pill">CONTEXTS</span>
-            <span class="reg-pill">HOOKS</span>
-            <span class="reg-pill">TOOLS</span>
-            <span class="reg-pill">SANDBOXES</span>
-            <span class="reg-pill">PARSERS</span>
-            <span class="reg-pill">SEARCHES</span>
-            <span class="reg-pill">MEMORIES</span>
-            <span class="reg-pill">COMMANDS</span>
-            <span class="reg-pill">SKILLS</span>
-            <span class="reg-pill">MEDIAS</span>
-            <span class="reg-pill">MCPS</span>
-            <span class="reg-pill">AGENTS</span>
-            <span class="reg-pill">MESSAGES</span>
+            <button type="button" class="reg-pill flat" data-registry="MODELS" aria-pressed="true">MODELS</button>
+            <button type="button" class="reg-pill flat" data-registry="PLUGINS" aria-pressed="false">PLUGINS</button>
+            <button type="button" class="reg-pill" data-registry="LOOPS" aria-pressed="false">LOOPS</button>
+            <button type="button" class="reg-pill" data-registry="CONTEXTS" aria-pressed="false">CONTEXTS</button>
+            <button type="button" class="reg-pill" data-registry="HOOKS" aria-pressed="false">HOOKS</button>
+            <button type="button" class="reg-pill" data-registry="TOOLS" aria-pressed="false">TOOLS</button>
+            <button type="button" class="reg-pill" data-registry="SANDBOXES" aria-pressed="false">SANDBOXES</button>
+            <button type="button" class="reg-pill" data-registry="PARSERS" aria-pressed="false">PARSERS</button>
+            <button type="button" class="reg-pill" data-registry="SEARCHES" aria-pressed="false">SEARCHES</button>
+            <button type="button" class="reg-pill" data-registry="MEMORIES" aria-pressed="false">MEMORIES</button>
+            <button type="button" class="reg-pill" data-registry="COMMANDS" aria-pressed="false">COMMANDS</button>
+            <button type="button" class="reg-pill" data-registry="SKILLS" aria-pressed="false">SKILLS</button>
+            <button type="button" class="reg-pill" data-registry="MEDIAS" aria-pressed="false">MEDIAS</button>
+            <button type="button" class="reg-pill" data-registry="MCPS" aria-pressed="false">MCPS</button>
+            <button type="button" class="reg-pill" data-registry="AGENTS" aria-pressed="false">AGENTS</button>
+            <button type="button" class="reg-pill" data-registry="MESSAGES" aria-pressed="false">MESSAGES</button>
           </div>
+          <div class="probe-panel" id="registry-probe" role="region" aria-live="polite" aria-label="Lazy registry details"></div>
         </div>
       </div>
     </section>
@@ -843,7 +886,7 @@ cfg = load_config(<span class="tok-s">"code/recipes/api/deepseek-v4.1-flash/sdk.
               <div class="code-frame">
                 <div class="code-bar">
                   <span>bash</span>
-                  <button type="button" class="copy-btn" data-copy-target="qs-install">Copy</button>
+                  <button type="button" class="copy-btn" data-copy-target="qs-install"><svg class="ico ico-copy" aria-hidden="true"><use href="#ico-copy"/></svg><svg class="ico ico-check" aria-hidden="true"><use href="#ico-check"/></svg><span class="copy-label">Copy</span></button>
                 </div>
                 <pre id="qs-install"><span class="tok-f">git</span> <span class="tok-k">clone</span> <span class="tok-s">https://github.com/wanghao9610/AgeRT</span> <span class="tok-k">&amp;&amp;</span> <span class="tok-f">cd</span> AgeRT
 <span class="tok-f">python</span> <span class="tok-n">-m</span> pip <span class="tok-k">install</span> <span class="tok-n">-e</span> <span class="tok-s">code</span>
@@ -857,7 +900,7 @@ cfg = load_config(<span class="tok-s">"code/recipes/api/deepseek-v4.1-flash/sdk.
               <div class="code-frame">
                 <div class="code-bar">
                   <span>agert · code/recipes/run.sh</span>
-                  <button type="button" class="copy-btn" data-copy-target="qs-run">Copy</button>
+                  <button type="button" class="copy-btn" data-copy-target="qs-run"><svg class="ico ico-copy" aria-hidden="true"><use href="#ico-copy"/></svg><svg class="ico ico-check" aria-hidden="true"><use href="#ico-check"/></svg><span class="copy-label">Copy</span></button>
                 </div>
                 <pre id="qs-run"><span class="tok-c"># Terminal CLI (set AGERT_RECIPE in .env to run bare `agert` anywhere)</span>
 <span class="tok-f">agert</span> <span class="tok-s">api/deepseek-v4.1-flash</span>
@@ -878,7 +921,7 @@ cfg = load_config(<span class="tok-s">"code/recipes/api/deepseek-v4.1-flash/sdk.
             <div class="code-frame">
               <div class="code-bar">
                 <span>example.py · single-shot &amp; multi-turn streaming</span>
-                <button type="button" class="copy-btn" data-copy-target="qs-sdk">Copy</button>
+                <button type="button" class="copy-btn" data-copy-target="qs-sdk"><svg class="ico ico-copy" aria-hidden="true"><use href="#ico-copy"/></svg><svg class="ico ico-check" aria-hidden="true"><use href="#ico-check"/></svg><span class="copy-label">Copy</span></button>
               </div>
               <pre id="qs-sdk"><span class="tok-k">import</span> asyncio
 <span class="tok-k">from</span> agert <span class="tok-k">import</span> Client, EventKind, load_config, run, tool
@@ -915,37 +958,37 @@ asyncio.run(main())</pre>
 
           <div class="docs-grid reveal">
             <a class="doc-card" href="https://github.com/wanghao9610/AgeRT/blob/main/docs/mds/agert-project/getting-started.md" target="_blank" rel="noopener">
-              <div class="doc-card-top"><span>01 · GUIDE</span><span class="doc-arrow">↗</span></div>
+              <div class="doc-card-top"><span>01 · GUIDE</span><svg class="ico doc-arrow" aria-hidden="true"><use href="#ico-arrow-up-right"/></svg></div>
               <h3>Getting Started</h3>
               <p>Install optional extras, configure <code class="inline-code">.env</code>, run every front end, and write a minimal plugin config from scratch.</p>
             </a>
 
             <a class="doc-card" href="https://github.com/wanghao9610/AgeRT/blob/main/docs/mds/agert-project/architecture.md" target="_blank" rel="noopener">
-              <div class="doc-card-top"><span>02 · CORE</span><span class="doc-arrow">↗</span></div>
+              <div class="doc-card-top"><span>02 · CORE</span><svg class="ico doc-arrow" aria-hidden="true"><use href="#ico-arrow-up-right"/></svg></div>
               <h3>Architecture &amp; Core Runtime</h3>
               <p>Microkernel boundaries, single-turn execution flow, core primitives, hook points, and all lazy registries.</p>
             </a>
 
             <a class="doc-card" href="https://github.com/wanghao9610/AgeRT/blob/main/docs/mds/agert-project/plugins-and-extension.md" target="_blank" rel="noopener">
-              <div class="doc-card-top"><span>03 · PLUGINS</span><span class="doc-arrow">↗</span></div>
+              <div class="doc-card-top"><span>03 · PLUGINS</span><svg class="ico doc-arrow" aria-hidden="true"><use href="#ico-arrow-up-right"/></svg></div>
               <h3>Plugins &amp; Extension Guide</h3>
               <p>Plugin lifecycle, built-in plugins by category, slash commands, and authoring custom <code class="inline-code">Tool</code>, <code class="inline-code">Plugin</code>, <code class="inline-code">Hook</code>, and <code class="inline-code">Model</code> classes.</p>
             </a>
 
             <a class="doc-card" href="https://github.com/wanghao9610/AgeRT/blob/main/docs/mds/agert-project/apps-and-recipes.md" target="_blank" rel="noopener">
-              <div class="doc-card-top"><span>04 · APPS</span><span class="doc-arrow">↗</span></div>
+              <div class="doc-card-top"><span>04 · APPS</span><svg class="ico doc-arrow" aria-hidden="true"><use href="#ico-arrow-up-right"/></svg></div>
               <h3>Applications &amp; Recipes</h3>
               <p>Comparing CLI, Web UI, MCP, and Python SDK, keyboard shortcuts, WebSocket auth, and <code class="inline-code">agert</code> / <code class="inline-code">run.sh</code> recipes.</p>
             </a>
 
             <a class="doc-card" href="https://github.com/wanghao9610/AgeRT/blob/main/docs/mds/agert-project/models-and-serving.md" target="_blank" rel="noopener">
-              <div class="doc-card-top"><span>05 · MODELS</span><span class="doc-arrow">↗</span></div>
+              <div class="doc-card-top"><span>05 · MODELS</span><svg class="ico doc-arrow" aria-hidden="true"><use href="#ico-arrow-up-right"/></svg></div>
               <h3>Models &amp; Local Serving</h3>
               <p>Switching model backends, cloud APIs, and serving SGLang or vLLM on NVIDIA CUDA 12.9 and Ascend CANN 9.0.1.</p>
             </a>
 
             <a class="doc-card" href="https://github.com/wanghao9610/AgeRT/blob/main/docs/mds/agert-project/configuration.md" target="_blank" rel="noopener">
-              <div class="doc-card-top"><span>06 · SCHEMA</span><span class="doc-arrow">↗</span></div>
+              <div class="doc-card-top"><span>06 · SCHEMA</span><svg class="ico doc-arrow" aria-hidden="true"><use href="#ico-arrow-up-right"/></svg></div>
               <h3>Configuration Reference</h3>
               <p>Matching JSON and Python dataclass examples, <code class="inline-code">${VAR}</code> substitution rules, and the complete field reference.</p>
             </a>
@@ -954,8 +997,8 @@ asyncio.run(main())</pre>
           <div class="doc-extras reveal">
             <span>Serving environment manifests:</span>
             <div class="doc-extras-links">
-              <a href="https://github.com/wanghao9610/AgeRT/blob/main/code/requirements/README.md" target="_blank" rel="noopener">Runtime Dependencies (CUDA 12.9 &amp; Ascend CANN 9.0.1) ↗</a>
-              <a href="https://github.com/wanghao9610/AgeRT/blob/main/code/requirements/torch210_ca901_sglang0519/README.md" target="_blank" rel="noopener">SGLang on Ascend CANN 9.0.1 ↗</a>
+              <a href="https://github.com/wanghao9610/AgeRT/blob/main/code/requirements/README.md" target="_blank" rel="noopener"><span>Runtime Dependencies (CUDA 12.9 &amp; Ascend CANN 9.0.1)</span><svg class="ico" aria-hidden="true"><use href="#ico-arrow-up-right"/></svg></a>
+              <a href="https://github.com/wanghao9610/AgeRT/blob/main/code/requirements/torch210_ca901_sglang0519/README.md" target="_blank" rel="noopener"><span>SGLang on Ascend CANN 9.0.1</span><svg class="ico" aria-hidden="true"><use href="#ico-arrow-up-right"/></svg></a>
             </div>
           </div>
         </div>
@@ -966,7 +1009,7 @@ asyncio.run(main())</pre>
   <!-- Architecture SVG Full-Screen Lightbox -->
   <div class="lightbox" id="arch-lightbox" role="dialog" aria-modal="true" aria-label="AgeRT Architecture Diagram" hidden>
     <div class="lightbox-inner">
-      <button type="button" class="lightbox-close" id="arch-close">✕ Close (Esc)</button>
+      <button type="button" class="lightbox-close" id="arch-close"><svg class="ico" aria-hidden="true"><use href="#ico-close"/></svg><span>Close (Esc)</span></button>
       <img class="arch-img" src="./srcs/agert-architecture-light.svg" alt="AgeRT four-layer microkernel architecture diagram">
     </div>
   </div>

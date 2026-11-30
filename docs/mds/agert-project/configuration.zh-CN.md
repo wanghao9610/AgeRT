@@ -197,6 +197,9 @@ agent = Agent.build(cfg)
 | `ReadFileToolConfig` | `"read_file"` | `encoding: str = "utf-8"` |
 | `WriteFileToolConfig` | `"write_file"` | `encoding: str = "utf-8"` |
 | `EditFileToolConfig` | `"edit_file"` | `encoding: str = "utf-8"` |
+| `ReadDocumentToolConfig` | `"read_document"` | `max_chars: int = 24000`；`max_render_pages: int = 5`；`encoding: str = "utf-8"` |
+| `ReadImageToolConfig` | `"read_image"` | 无 |
+| `ReadVideoToolConfig` | `"read_video"` | `max_frames: int = 24` |
 
 ### 交互与多智能体编排（`cli`、`subagent`、`mcp`）
 
@@ -205,7 +208,7 @@ agent = Agent.build(cfg)
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `mode` | `str` | `"ask"` | 审批策略：`"ask"`（仅 `allow` 无需询问）、`"edits"`（`allow` 与文件编辑无需询问）、`"auto"`（全部无需询问）。 |
-| `allow` | `tuple[str, ...]` | `("read_file",)` | 从不询问的工具名。 |
+| `allow` | `tuple[str, ...]` | `("read_file", "read_document", "read_image", "read_video")` | 从不询问的工具名。 |
 
 需要审批的调用在 `cli` 和 `web` 中向用户展示确认，在 SDK 中交给 `approve` 回调，在 `mcp` 中被拒绝。
 
@@ -268,7 +271,7 @@ agent = Agent.build(cfg)
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `paths` | `list[str]` | 必填 | 单个文件，或递归扫描的目录。 |
-| `suffixes` | `tuple[str, ...]` | `(".txt", ".md", ".jsonl")` | 扫描目录时纳入的后缀（直接指定的文件不受此限制）。 |
+| `suffixes` | `tuple[str, ...]` | `(".txt", ".md", ".jsonl")` | 扫描目录时纳入的后缀（直接指定的文件不受此限制）。加入 `.pdf`、`.docx`、`.pptx` 或 `.xlsx` 后，安装 `code[docs]` 即可抽取文档文本。 |
 | `separator` | `str` | `"\n\n"` | 把文件切分成可检索片段的分隔符。 |
 | `encoding` | `str` | `"utf-8"` | 被索引文件的编码。 |
 
@@ -278,7 +281,15 @@ agent = Agent.build(cfg)
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `root` | `str` | 必填 | 存放以内容哈希命名的媒体文件的目录。 |
+| `root` | `str \| None` | `None` | 持久化存放以内容哈希命名的媒体文件的目录；为 `None` 时使用会话级临时目录并在关闭时自动清理。 |
+| `max_image_edge` | `int` | `2048` | 发送给模型时的图像最长边像素上限（存储原件保持原分辨率，供 `read_image` 无损裁剪）。 |
+| `max_frame_edge` | `int` | `1280` | 抽取视频帧的最长边像素上限。 |
+| `max_video_bytes` | `int` | `20971520` | 原生 `video_url` 发送的视频字节上限（`20 MiB`），超出时自动回退为抽帧。 |
+| `inline_video_seconds` | `float` | `30.0` | 支持原生视频的模型直接内联视频的时长上限（秒）；更长视频改为注入概览帧与 `media://` 引用。 |
+| `video_frames` | `int` | `8` | 概览/回退模式默认均匀抽取的视频帧数。 |
+| `inline_doc_pages` | `int` | `5` | 附件文档全文直接展开的页数/幻灯片/章节上限。 |
+| `inline_doc_chars` | `int` | `12000` | 附件文档全文直接展开的字符上限，超出时改为注入目录与预览。 |
+| `max_attachment_bytes` | `int` | `104857600` | 单个上传或附加文件的最大字节数限制（`100 MiB`）。 |
 
 #### `ParserPluginConfig`（`type = "parser"`）
 

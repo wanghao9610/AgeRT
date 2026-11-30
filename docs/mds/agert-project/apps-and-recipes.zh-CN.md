@@ -11,6 +11,7 @@ AgeRT 在 `agert.app` 下提供多个前端（`cli`、`web`、`mcp`、`sdk`）�
 - [浏览器 Web UI（`agert.app.web`）](#浏览器-web-uiagertappweb)
 - [MCP stdio 服务端（`agert.app.mcp`）](#mcp-stdio-服务端agertappmcp)
 - [Python SDK（`agert.app.sdk`）](#python-sdkagertappsdk)
+- [插入文件、图像与视频](#插入文件图像与视频)
 - [配方与启动器（`agert` / `code/recipes/run.sh`）](#配方与启动器agert--coderecipesrunsh)
 
 ## 如何选择前端
@@ -41,7 +42,7 @@ PYTHONPATH=code python -m agert.app.cli --config code/recipes/api/deepseek-v4.1-
 | --- | --- |
 | `enter` | 发送提示词；智能体工作期间按下，把下一条排入队列 |
 | `!` | 执行一条 shell 命令，把输出交给智能体 |
-| `@` | 补全文件路径 |
+| `@` | 补全工作区路径；图像、视频与 PDF/Office 富文档自动作为附件注入 |
 | `ctrl+j`、`alt+enter`、`\` 后接 `enter` | 换行 |
 | `esc`、`ctrl+c` | 中断当前轮次 |
 | `shift+tab` | 切换权限模式：`ask` → `edits` → `auto` |
@@ -69,6 +70,7 @@ PYTHONPATH=code python -m agert.app.web \
 - 启动时打印带随机访问令牌的 URL，`/ws` 只接受出示该令牌的连接。拿到该 URL 且能访问该主机的人都能通过明文 HTTP 控制智能体，除非网络可信，否则保持默认的 `127.0.0.1`。
 - 支持同时进行多个对话。每个对话使用配置的独立深拷贝，在一个对话里执行 `/model` 或 `/permissions` 不会影响其他对话。
 - 工具审批以带文件改动 diff 的卡片出现，内置斜杠命令的用法与 CLI 相同。
+- 支持通过输入区右侧 `+` 按钮、拖拽文件到输入区、剪贴板粘贴（`Ctrl+V` / `Cmd+V`）或 `@路径` 附加图像、视频及 PDF/Office 文档；位图图像在严格 CSP 下同源预览，支持仅发附件不填文字。
 - 快捷键：`enter`、`!`、`@`、换行用 `shift+enter` / `ctrl+j` / `\` 后接 `enter`、`up` / `down` 翻看之前的提示词、`esc`、`shift+tab`、`ctrl+o`。
 
 ## MCP stdio 服务端（`agert.app.mcp`）
@@ -84,8 +86,10 @@ PYTHONPATH=code python -m agert.app.mcp --config code/recipes/api/deepseek-v4.1-
 
 暴露的 MCP 工具：
 
-- `agert(prompt)`：开启新会话，返回包含 `session_id` 和回复文本的 `Reply`。
-- `agert_reply(session_id, prompt)`：继续已有会话。
+- `agert(prompt, attachments=None)`：开启新会话，返回包含 `session_id` 和回复文本的 `Reply`。
+- `agert_reply(session_id, prompt, attachments=None)`：继续已有会话。
+
+`attachments` 为可选的工作区文件路径列表（图像、视频、PDF 或 Office 文档），配置沙箱时按沙箱路径约束读取。
 
 会话与审批行为：
 
@@ -132,7 +136,7 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-`client.send()` 返回 `Run`：对其 `await` 得到 `RunResult`，对其迭代得到事件（`EventKind`：`TEXT`、`THOUGHT`、`TOOL_CALL`、`CHILD_CALL`、`TOOL_RESULT`、`END`）。
+`client.send()` 返回 `Run`：对其 `await` 得到 `RunResult`，对其迭代得到事件（`EventKind`：`TEXT`、`THOUGHT`、`TOOL_CALL`、`CHILD_CALL`、`TOOL_RESULT`、`END`）。`run()`、`stream()`、`client.send()` 和 `Agent.run()` 均支持传入 `Sequence[Block]` 提示词以及关键字参数 `attachments=[...]`（见[插入文件、图像与视频](#插入文件图像与视频)）。
 
 `Client` 关键字参数：
 
@@ -159,6 +163,54 @@ PYTHONPATH=code python -m agert.app.sdk \
   "检查 code/pyproject.toml" \
   "总结运行时依赖"
 ```
+
+## 插入文件、图像与视频
+
+文档与多模态问答依赖 `media` 插件以及 `read_document`、`read_image`、`read_video` 工具（内置配方默认已启用）。按需安装可选依赖：
+
+```bash
+python -m pip install -e 'code[media,docs]'
+```
+
+### 支持的格式
+
+- **图像**：`.png`、`.jpg`、`.jpeg`、`.webp`、`.gif`、`.bmp`、`.tif`、`.tiff`
+- **视频**：`.mp4`、`.mov`、`.webm`、`.mkv`、`.avi`、`.m4v`
+- **富文档**：`.pdf`、`.docx`、`.pptx`、`.xlsx`
+- **普通文本 / 代码文件**：CLI 和 Web UI 中的 `@路径` 保持路径引用，由智能体通过 `read_file` 读取；在 Python SDK 中也可通过 `attachments=` 显式传入任意文件。
+
+### 各前端插入方式
+
+- **终端 CLI**：在提示词中写 `@路径`（含空格的路径用 `@"dir/my file.pdf"`，输入 `@` 后按 `Tab` 补全工作区路径）。引用图像、视频或富文档时会自动注入当前轮对话；也可以直接用自然语言指定路径，让智能体调用 `read_image`、`read_video` 或 `read_document`。
+- **浏览器 Web UI**：点击输入框右侧 `+` 按钮（支持多选）、直接拖拽文件到输入区、剪贴板粘贴（`Ctrl+V` / `Cmd+V`），或在输入中写 `@路径` 引用工作区文件。
+- **MCP 服务端**：调用 `agert` 或 `agert_reply` 时传入可选字段 `attachments`（工作区路径列表）：
+  ```json
+  {"prompt": "对照文档内容核对图表中的指标", "attachments": ["docs/report.pdf", "charts/metrics.png"]}
+  ```
+- **Python SDK / `Agent.run`**：向 `run()`、`stream()`、`client.send()` 或 `Agent.run()` 传入 `attachments=[...]`，元素支持本地路径（`str` / `Path`）、已有 `media://<id>` 引用、从 `agert` 导入的 `Attachment(data, mime, name)`、`(bytes, mime)` / `(bytes, mime, name)` 元组，或 `MediaBlock`（用于直接转发外部 `https://` 或已编码的 `data:` URL）：
+  ```python
+  from agert import Attachment, load_config, run
+
+  cfg = load_config("code/recipes/api/gpt-4o/sdk.json")
+  result = await run(
+      "总结文档核心结论并核对图中的数据。",
+      cfg,
+      attachments=[
+          "docs/report.pdf",
+          "charts/metrics.png",
+          "clips/demo.mp4",
+          Attachment(png_bytes, "image/png", name="snapshot.png"),
+      ],
+  )
+  ```
+
+### 分级注入与按需精读
+
+原始文件统一保存在 `session.resources["media"]`（`MediaStore`，未设置 `MediaPluginConfig.root` 时使用会话级临时目录并在退出时自动清理），既保持对话历史精简，又保留原件供工具按需重读：
+
+- **图像**：发送模型请求前按 `max_image_edge` 临时缩放，不修改原件；`read_image(..., crop=[x1, y1, x2, y2])` 直接从原始高分辨率图像无损裁剪细节。
+- **视频**：时长与大小均在 `inline_video_seconds` 和 `max_video_bytes` 以内且模型声明支持原生视频时，直接以 `video_url` 发送；超长/超限视频或不支持原生视频的模型自动均匀抽取带时间戳的 JPEG 帧（`video_frames`），并可通过 `read_video` 查询元信息或按 `start`..`end` 时间段精细抽帧。
+- **文档**：页数和字符数在 `inline_doc_pages`、`inline_doc_chars` 以内时全文展开；大文档先注入元信息、目录大纲与首页预览，由智能体调用 `read_document(mode="text" | "outline" | "images")` 分页读取。无文本层的扫描件 PDF 会自动将前几页渲染为图像预览。
 
 ## 配方与启动器（`agert` / `code/recipes/run.sh`）
 

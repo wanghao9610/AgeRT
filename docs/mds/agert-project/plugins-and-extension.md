@@ -40,7 +40,7 @@ Built-in plugins are grouped below by role. Full field lists are in [Configurati
 | `type` | Config class | Backends | What it does |
 | --- | --- | --- | --- |
 | `"sandbox"` | `SandboxPluginConfig` | `SANDBOXES`: `local`, `docker` | Provisions `session.resources["sandbox"]`: host subprocesses (`LocalSandbox`) or one detached container per session (`DockerSandbox`). |
-| `"tool"` | `ToolPluginConfig` | `TOOLS`: `bash`, `python`, `read_file`, `write_file`, `edit_file` | Registers built-in shell, Python, and file tools, as well as custom `@tool` callables, on the session. |
+| `"tool"` | `ToolPluginConfig` | `TOOLS`: `bash`, `python`, `read_file`, `write_file`, `edit_file`, `read_document`, `read_image`, `read_video` | Registers built-in shell, Python, file, and multimodal inspection tools (document outline/paginated text/PDF page rendering, lossless image cropping, video metadata and frame sampling), as well as custom `@tool` callables, on the session. |
 
 - **Sandbox behavior**: `LocalSandbox` confines file tools to `workdir` and runs shell and Python commands with host user permissions. `DockerSandbox` starts one container per session; when a command is interrupted, it terminates the command's process group first and restarts the container only if the command does not stop. Tools read `session.resources["sandbox"]` when executed.
 
@@ -58,13 +58,13 @@ Built-in plugins are grouped below by role. Full field lists are in [Configurati
 | --- | --- | --- | --- |
 | `"skill"` | `SkillPluginConfig` | `*/SKILL.md` under `paths` | Lists each skill's `name` and `description` in the system prompt and adds `skill(name)` to load full instructions on demand. |
 | `"memory"` | `MemoryPluginConfig` | `MEMORIES`: `dict`, `vector` | Adds `remember(text)` and `recall(query)` and injects up to `k` recalled entries into the system prompt before each model call. |
-| `"search"` | `SearchPluginConfig` | `SEARCHES`: `local` | Adds `search(query)` over local text files (`.txt`, `.md`, and `.jsonl` by default). |
+| `"search"` | `SearchPluginConfig` | `SEARCHES`: `local` | Adds `search(query)` over local text files (`.txt`, `.md`, and `.jsonl` by default; supports `.pdf`/`.docx`/`.pptx`/`.xlsx` when added to `suffixes` with `code[docs]`). |
 
 ### Runtime & Multimodality
 
 | `type` | Config class | Backends | What it does |
 | --- | --- | --- | --- |
-| `"media"` | `MediaPluginConfig` | `MediaStore`, `HOOKS["media"]` | Stores media under `root` as compact `media://` references and attaches `MediaHook` automatically so base64 `data:` payloads exist only in outgoing model or summary requests. |
+| `"media"` | `MediaPluginConfig` | `MediaStore`, `MediaPolicy`, `HOOKS["media"]` | Stores attachments as compact `media://` references (in a session temp dir by default, or persisted under `root`) and attaches `MediaHook` to downscale images on send and adapt videos between native `video_url` and timestamped frames per model capability. See [Attaching Files, Images, and Videos](apps-and-recipes.md#attaching-files-images-and-videos). |
 | `"parser"` | `ParserPluginConfig` | `PARSERS`: `hermes`, `qwen` | Extracts tool calls from text output for models that do not return structured tool calls. |
 | `"replay"` | `ReplayPluginConfig` | `TraceHook` JSONL file | Restores the main session conversation from `path` up to `turn`. |
 

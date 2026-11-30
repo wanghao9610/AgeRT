@@ -32,11 +32,14 @@ Lazy registries import optional SDKs only on code paths that use them, so instal
 # Browser Web UI (aiohttp) and MCP client/server (mcp)
 python -m pip install -e 'code[web,mcp]'
 
+# Image/video processing (Pillow, PyAV) and PDF/Office parsing (pypdf, pypdfium2, python-docx, python-pptx, openpyxl)
+python -m pip install -e 'code[media,docs]'
+
 # Anthropic Claude backend
 python -m pip install -e 'code[claude]'
 
 # Every extra, including pytest
-python -m pip install -e 'code[claude,dev,mcp,web]'
+python -m pip install -e 'code[claude,dev,docs,mcp,media,web]'
 ```
 
 To serve models locally with **vLLM** or **SGLang** on NVIDIA CUDA 12.9 or Ascend CANN 9.0.1, set up a device-specific environment from `code/requirements/`:
