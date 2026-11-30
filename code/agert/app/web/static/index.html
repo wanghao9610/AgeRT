@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- Document metadata & viewport settings -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>AgeRT</title>
+  <!-- Static assets: favicon, design-token stylesheet, and ES module client controller -->
+  <link rel="icon" href="static/icon.svg">
+  <link rel="stylesheet" href="static/style.css">
+  <script type="module" src="static/app.js"></script>
+</head>
+<body>
+  <!-- Sidebar navigation drawer: branding, theme toggle, chat list, and cwd footer -->
+  <aside id="side" aria-label="Chats">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 12 12" aria-hidden="true"><use href="#logo"/></svg>
+      <span>AgeRT</span>
+      <button type="button" class="icon" id="theme" title="Switch between light and dark">◐</button>
+    </div>
+    <button type="button" id="new"><span aria-hidden="true">+</span> New chat</button>
+    <nav id="chats"></nav>
+    <p title="Working directory"><bdi id="place"></bdi></p>
+  </aside>
+  <!-- Mobile backdrop button that dismisses the slide-over chat drawer -->
+  <button type="button" id="veil" aria-label="Close the list of chats"></button>
+
+  <!-- Primary workspace: top bar, scrollable conversation feed, and bottom dock -->
+  <main>
+    <!-- Top header bar: mobile drawer trigger, active chat title, and offline status -->
+    <header id="bar">
+      <button type="button" class="icon" id="open-side" aria-label="Chats">☰</button>
+      <h1 id="title"></h1>
+      <!-- ARIA live status badge shown when the WebSocket disconnects -->
+      <span id="offline" role="status" hidden>Reconnecting…</span>
+    </header>
+
+    <!-- Scrollable conversation container -->
+    <div id="scroll">
+      <div id="content">
+        <!-- Empty-state welcome screen shown before the first entry arrives -->
+        <section id="welcome" hidden>
+          <svg class="logo" viewBox="0 0 12 12" aria-hidden="true"><use href="#logo"/></svg>
+          <div>
+            <h2>AgeRT <small>agent runtime</small></h2>
+            <p id="about"></p>
+            <p id="where"></p>
+          </div>
+          <dl id="hints">
+            <dt><button type="button" data-start="/">/</button></dt><dd>commands</dd>
+            <dt><button type="button" data-start="!">!</button></dt><dd>run a shell command and show its output to the agent</dd>
+            <dt><button type="button" data-start="@">@</button></dt><dd>complete the path of a file</dd>
+            <dt><button type="button" data-start="?">?</button></dt><dd>shortcuts</dd>
+          </dl>
+        </section>
+        <!-- Committed conversation transcript log (ARIA log region) -->
+        <div id="log" role="log" aria-label="Conversation"></div>
+        <!-- Live turn progress region: transient thought, streaming reply, active tool call, spinner -->
+        <div id="live" hidden>
+          <article class="entry thought" id="live-thought" hidden><p></p></article>
+          <article class="entry" id="live-text" hidden></article>
+          <article class="entry call" id="live-call" hidden></article>
+          <div id="spinner"><i aria-hidden="true"></i><b id="phase" role="status"></b><span id="elapsed"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sticky bottom dock: scroll jump, queued inputs, approval/question overlay, and composer -->
+    <div id="dock">
+      <button type="button" id="jump" hidden>↓ Latest</button>
+      <ul id="queue" aria-label="Waiting prompts"></ul>
+      <!-- Interactive tool-approval or command choice panel -->
+      <section id="ask" aria-label="Question" hidden>
+        <h2 id="ask-title"></h2>
+        <div id="ask-body"></div>
+        <p id="ask-question"></p>
+        <ol id="ask-options"></ol>
+      </section>
+      <!-- Prompt composer form with autocomplete popup and footer status controls -->
+      <form id="composer">
+        <!-- Floating autocomplete listbox for slash commands, file paths, and shortcuts -->
+        <div id="menu" role="listbox" aria-label="Suggestions" hidden></div>
+        <div id="field">
+          <span id="mark" aria-hidden="true">❯</span>
+          <textarea id="prompt" rows="1" aria-label="Prompt" placeholder="Ask anything, or / for commands"
+            autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+          <button type="submit" id="send" aria-label="Send">↵</button>
+        </div>
+        <!-- Composer footer: permission mode group, active model label, and context meter -->
+        <div id="foot">
+          <div id="modes" role="group" aria-label="Permissions">
+            <button type="button" data-mode="ask" title="Ask before tool calls that are not allowed yet">ask</button>
+            <button type="button" data-mode="edits" title="Accept edits of files, and ask about the rest">accept edits</button>
+            <button type="button" data-mode="auto" title="Approve every tool call without asking">approve all</button>
+          </div>
+          <span id="model"></span>
+          <span id="meter" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><circle id="arc" cx="10" cy="10" r="7" pathLength="100"/></svg><span><span>context </span><b id="context"></b></span></span>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- Transient error notification banner (ARIA alert region) -->
+  <div id="toast" role="alert" hidden></div>
+
+  <!-- Full-screen token authentication gate shown until a valid session token is provided -->
+  <div id="gate" hidden>
+    <form id="unlock">
+      <svg class="logo" viewBox="0 0 12 12" aria-hidden="true"><use href="#logo"/></svg>
+      <h2>This page needs the link from the terminal</h2>
+      <p>AgeRT printed it when it started, and prints a new one each time. Open that link, or paste it here.</p>
+      <label for="link">Link or token</label>
+      <div><input id="link" autocomplete="off" spellcheck="false"><button type="submit">Open</button></div>
+      <p id="gate-error" role="alert"></p>
+    </form>
+  </div>
+
+  <!-- Shared hidden SVG sprite defining the brand gradient and pixel logo path -->
+  <svg id="defs" width="0" height="0" aria-hidden="true">
+    <defs>
+      <linearGradient id="blend" x1="0" x2="12" gradientUnits="userSpaceOnUse">
+        <stop class="from"/><stop class="to" offset="1"/>
+      </linearGradient>
+      <!-- The blocks of the terminal's logo. -->
+      <path id="logo" fill="url(#blend)" d="M5 0h2v2H5zM4 2h4v2H4zM3 4h2v2H3zM7 4h2v2H7zM2 6h2v2H2zM8 6h2v2H8zM1 8h10v2H1zM0 10h3v2H0zM9 10h3v2H9z"/>
+    </defs>
+  </svg>
+</body>
+</html>

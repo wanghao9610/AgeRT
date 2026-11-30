@@ -1,0 +1,14 @@
+"""Python SDK package for running and streaming AgeRT agents programmatically.
+
+Re-exports ``Client`` and ``Run`` for multi-turn sessions, ``run`` and
+``stream`` for single-shot convenience calls, ``load_config`` for reading
+JSON configurations, and ``EventKind`` and ``RunError`` for event/error
+handling.
+"""
+
+from __future__ import annotations
+
+from .client import Client, Run, load_config, run, stream
+from .schema import EventKind, RunError
+
+__all__ = ["Client", "EventKind", "Run", "RunError", "load_config", "run", "stream"]
