@@ -77,14 +77,17 @@ def _block(item: Any, session: Session) -> Block:
 
     Returns:
         ``TextBlock`` for text or unsupported content types, or ``MediaBlock``
-        for image/audio items when a media store is configured on the session.
+        for image/audio items (stored in ``MediaStore`` when mounted, else
+        preserved as an inline ``data:`` URL).
     """
     if item.type == "text":
         return TextBlock(item.text)
-    media = session.resources.get("media")
-    # Persist binary media out-of-band when MediaPlugin is active; otherwise
-    # degrade gracefully to a placeholder text marker.
-    if item.type in ("image", "audio") and media is not None:
-        ref = media.put(base64.b64decode(item.data), item.mime_type)
-        return MediaBlock(ref.id, ref.uri, ref.mime)
+    if item.type in ("image", "audio"):
+        mime = getattr(item, "mime_type", None) or getattr(item, "mimeType", "application/octet-stream")
+        media = session.resources.get("media")
+        if media is not None:
+            ref = media.put(base64.b64decode(item.data), mime)
+            return MediaBlock(ref.id, ref.uri, ref.mime)
+        # Preserve image/audio media blocks inline when MediaPlugin is not mounted.
+        return MediaBlock("", f"data:{mime};base64,{item.data}", mime)
     return TextBlock(f"[{item.type} content]")

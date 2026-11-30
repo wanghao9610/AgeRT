@@ -10,6 +10,7 @@ from .base import Tool
 from .bash import BashTool
 from .file import EditFileTool, ReadFileTool, WriteFileTool
 from .func import FuncTool, tool
+from .media import ReadDocumentTool, ReadImageTool, ReadVideoTool
 from .plugin import ToolPlugin
 from .python import PythonTool
 from .schema import ToolCall, ToolResult
@@ -19,7 +20,10 @@ __all__ = [
     "EditFileTool",
     "FuncTool",
     "PythonTool",
+    "ReadDocumentTool",
     "ReadFileTool",
+    "ReadImageTool",
+    "ReadVideoTool",
     "Tool",
     "ToolCall",
     "ToolPlugin",

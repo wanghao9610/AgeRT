@@ -37,6 +37,11 @@ class SessionSubagent(Subagent):
         # Set depth before entering the session so plugins (e.g., CLI/Replay)
         # can distinguish child sessions from the root session during setup.
         child.resources[DEPTH] = task.depth
+        # Share the parent's media store and policy so media:// references work in subagents.
+        if "media" in session.resources:
+            child.resources["media"] = session.resources["media"]
+        if "media_policy" in session.resources:
+            child.resources["media_policy"] = session.resources["media_policy"]
         try:
             return await session.agent.run(task.prompt, child)
         finally:

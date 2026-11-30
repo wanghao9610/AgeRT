@@ -40,7 +40,9 @@ class CLIPlugin(Plugin):
     """
 
     def __init__(
-        self, mode: Mode | str = "ask", allow: Iterable[str] = ("read_file",)
+        self,
+        mode: Mode | str = "ask",
+        allow: Iterable[str] = ("read_file", "read_document", "read_image", "read_video"),
     ) -> None:
         """Initialize the CLI plugin with default permission policy and allowed tools.
 

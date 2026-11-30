@@ -6,6 +6,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from agert.core.registry import SEARCHES
+from agert.utils.media.documents import extract_document_text
+from agert.utils.media.mime import is_document_suffix
 from agert.utils.text.keywords import terms
 
 from .base import Search
@@ -48,14 +50,25 @@ class LocalSearch(Search):
             encoding: Text encoding used to decode indexed files.
         """
         self.paragraphs: list[tuple[SearchHit, Counter[str]]] = []
+        allowed = {s.lower() for s in suffixes}
         for root in map(Path, paths):
             files = [root]
             if root.is_dir():
-                files = sorted(p for p in root.rglob("*") if p.suffix in suffixes and p.is_file())
+                files = sorted(
+                    p for p in root.rglob("*") if p.suffix.lower() in allowed and p.is_file()
+                )
             for path in files:
-                for text in path.read_text(encoding=encoding).split(separator):
-                    if text.strip():
-                        self.paragraphs.append((SearchHit(str(path), text), terms(text)))
+                # Parse rich document formats into labeled units; read other files as plain text.
+                sections = (
+                    extract_document_text(path, encoding=encoding)
+                    if is_document_suffix(path.suffix)
+                    else [("", path.read_text(encoding=encoding))]
+                )
+                for label, body in sections:
+                    source = f"{path} ({label})" if label else str(path)
+                    for text in body.split(separator):
+                        if text.strip():
+                            self.paragraphs.append((SearchHit(source, text), terms(text)))
 
     async def search(self, query: str, k: int) -> list[SearchHit]:
         """Rank indexed passages by term-overlap frequency with ``query``.

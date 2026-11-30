@@ -28,6 +28,7 @@ _MODULES: dict[str, str] = {
     "AgentConfig": "agert.core",
     "Answer": "agert.plugins.cli",
     "Approval": "agert.plugins.cli",
+    "Attachment": "agert.plugins.media",
     "Client": "agert.app.sdk",
     "Event": "agert.core.session",
     "EventKind": "agert.app.sdk",

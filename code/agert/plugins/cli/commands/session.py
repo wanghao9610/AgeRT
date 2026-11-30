@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from agert.core.message import TextBlock, ThinkBlock, ToolCallBlock, ToolResultBlock
+from agert.core.message import MediaBlock, TextBlock, ThinkBlock, ToolCallBlock, ToolResultBlock
 from agert.core.registry import COMMANDS
 from agert.plugins.cli.base import Command
 from agert.utils.network.urls import url_origin as mcp_origin
@@ -202,6 +202,9 @@ def to_markdown(messages: Sequence[Message]) -> str:
             elif isinstance(block, ToolCallBlock):
                 args = json.dumps(block.args, ensure_ascii=False, indent=2)
                 parts.append(f"**{block.name}**\n\n{code_fence(args, 'json')}")
+            elif isinstance(block, MediaBlock):
+                label = block.meta.get("name") or block.uri
+                parts.append(f"[{block.mime}: {label}]")
             elif isinstance(block, ToolResultBlock):
                 text = "".join(getattr(b, "text", f"[{b.kind}]") for b in block.blocks)
                 parts.append(code_fence(text))

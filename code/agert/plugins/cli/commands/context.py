@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from agert.core.context import CompactContext
 from agert.core.context.compact import estimate_tokens
 from agert.core.hook import Stop
-from agert.core.message import Message, TextBlock, ThinkBlock, ToolCallBlock, ToolResultBlock
+from agert.core.message import MediaBlock, Message, TextBlock, ThinkBlock, ToolCallBlock, ToolResultBlock
 from agert.core.registry import COMMANDS
 from agert.plugins.cli.base import Command
 from agert.plugins.cli.schema import Share
@@ -162,14 +162,11 @@ class RewindCommand(Command):
         if not starts:
             terminal.say("there is nothing to go back to")
             return
-        # What the user typed is the last text block; shell output or media may accompany it.
-        prompts = [
-            next((b.text for b in reversed(messages[start].blocks) if isinstance(b, TextBlock)), "")
-            for start in starts
-        ]
+        # What the user typed is the last non-synthetic text block; shell output or attachments may precede it.
+        entries = [_rewind_entry(messages[start]) for start in starts]
         chosen = await terminal.choose(
             "Go back to before which prompt? Files stay as they are.",
-            [prompt.strip().split("\n")[0] for prompt in prompts],
+            [label for label, _ in entries],
         )
         if chosen is None:
             return
@@ -180,5 +177,58 @@ class RewindCommand(Command):
             # Drop the cached summary because it describes messages that were
             # just removed from history.
             del session.resources["compact"]
-        terminal.fill(prompts[chosen])
+        terminal.fill(entries[chosen][1])
         terminal.say(f"went back; {len(messages)} messages remain")
+
+
+def _rewind_entry(message: Message) -> tuple[str, str]:
+    """Extract the ``(choice_label, fill_text)`` pair for a user ``message``.
+
+    Ignores synthetic attachment and shell-output ``TextBlock``s so
+    attachment-only turns show a concise attachment summary in ``/rewind`` and
+    refill ``""`` into the prompt editor instead of internal staged text.
+
+    Args:
+        message: User ``Message`` candidate representing the start of a turn.
+
+    Returns:
+        Two-tuple ``(choice_label, fill_text)`` where ``choice_label`` is shown
+        in the ``/rewind`` picker and ``fill_text`` is restored into the editor.
+    """
+    # Prefer the last user-authored text block, skipping synthetic shell/attachment blocks.
+    prompt = next(
+        (
+            b.text
+            for b in reversed(message.blocks)
+            if isinstance(b, TextBlock)
+            and "attachment" not in b.meta
+            and "shell" not in b.meta
+            and b.text.strip()
+        ),
+        "",
+    )
+    if prompt:
+        return prompt.strip().split("\n")[0], prompt
+
+    # Fall back to summarizing staged attachment names when the turn had no typed prompt.
+    names: list[str] = []
+    attached = False
+    for block in message.blocks:
+        if isinstance(block, TextBlock) and "attachment" in block.meta:
+            attached = True
+            name = " ".join(str(block.meta["attachment"]).split())
+            if name and name not in names:
+                names.append(name)
+        elif isinstance(block, MediaBlock):
+            attached = True
+            name = " ".join(str(block.meta.get("name") or "").split())
+            if name and name not in names:
+                names.append(name)
+
+    if not attached:
+        return "", ""
+    if not names:
+        return "[attachment]", ""
+    if len(names) <= 2:
+        return f"[attachment: {', '.join(names)}]", ""
+    return f"[attachment: {', '.join(names[:2])}, +{len(names) - 2} more]", ""
