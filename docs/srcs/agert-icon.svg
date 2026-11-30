@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 14 14" width="128" height="128">
+  <title>AgeRT Icon</title>
+  <defs>
+    <linearGradient id="brand" x1="0" y1="0" x2="12" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2bb3a3"/>
+      <stop offset="100%" stop-color="#8b83f0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#brand)" d="M5 0h2v2H5zM4 2h4v2H4zM3 4h2v2H3zM7 4h2v2H7zM2 6h2v2H2zM8 6h2v2H8zM1 8h10v2H1zM0 10h3v2H0zM9 10h3v2H9z"/>
+</svg>

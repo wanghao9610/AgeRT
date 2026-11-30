@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 744" width="1120" height="744" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>AgeRT Architecture — Minimal Core, Everything Is a Plugin, Lazy Registry Bus, Multiple Front Ends</title>
+  <defs>
+    <style>
+      .title { font-size: 20px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-size: 12px; fill: #64748b; }
+      .sec-label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; }
+      .sec-note { font-size: 11px; fill: #64748b; }
+      .mono-badge { font-family: Menlo, ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10.5px; font-weight: 600; }
+      .card-title { font-size: 13.5px; font-weight: 700; fill: #0f172a; }
+      .card-sub { font-size: 11px; fill: #475569; }
+      .card-mono { font-family: Menlo, ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10px; fill: #475569; }
+      .group-title { font-size: 11.5px; font-weight: 700; fill: #065f46; }
+      .pill-text { font-family: Menlo, ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10.5px; font-weight: 600; text-anchor: middle; }
+      .edge { fill: none; stroke: #94a3b8; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+      .edge-dash { fill: none; stroke: #94a3b8; stroke-width: 1.5; stroke-dasharray: 4 3; stroke-linejoin: round; }
+      .edge-label { font-family: Menlo, ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10px; fill: #64748b; text-anchor: middle; }
+      .ah { fill: #94a3b8; }
+      .ah-indigo { fill: #4f46e5; }
+      .edge-indigo { fill: none; stroke: #6366f1; stroke-width: 1.6; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <!-- Canvas background -->
+  <rect x="0.75" y="0.75" width="1118.5" height="742.5" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text class="title" x="36" y="42">AgeRT Architecture</text>
+  <text class="subtitle" x="36" y="63">Minimal Core  ·  Everything Is a Plugin  ·  Lazy Registry Bus  ·  Multiple Front Ends</text>
+
+  <!-- ===================================================================== -->
+  <!-- BAND 1: FRONT ENDS (agert.app)                                        -->
+  <!-- ===================================================================== -->
+  <rect x="32" y="84" width="1056" height="94" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+  <text class="sec-label" x="50" y="106" fill="#334155">FRONT ENDS</text>
+  <rect x="136" y="93" width="76" height="18" rx="9" fill="#e2e8f0"/>
+  <text class="mono-badge" x="174" y="105.5" fill="#334155" text-anchor="middle">agert.app</text>
+  <text class="sec-note" x="1070" y="106" text-anchor="end">One agent config runs behind every front end</text>
+
+  <!-- CLI -->
+  <rect x="50" y="118" width="243" height="48" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text class="card-title" x="64" y="138">CLI</text>
+  <text class="mono-badge" x="281" y="137" fill="#64748b" text-anchor="end">cli</text>
+  <text class="card-sub" x="64" y="156">Terminal UI · prompt_toolkit + rich</text>
+
+  <!-- Web UI -->
+  <rect x="309" y="118" width="243" height="48" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text class="card-title" x="323" y="138">Web UI</text>
+  <text class="mono-badge" x="540" y="137" fill="#64748b" text-anchor="end">web</text>
+  <text class="card-sub" x="323" y="156">Browser SPA · aiohttp + WebSocket</text>
+
+  <!-- MCP Server -->
+  <rect x="568" y="118" width="243" height="48" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text class="card-title" x="582" y="138">MCP Server</text>
+  <text class="mono-badge" x="799" y="137" fill="#64748b" text-anchor="end">mcp</text>
+  <text class="card-sub" x="582" y="156">Stdio server · built on Python SDK</text>
+
+  <!-- Python SDK -->
+  <rect x="827" y="118" width="243" height="48" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text class="card-title" x="841" y="138">Python SDK</text>
+  <text class="mono-badge" x="1058" y="137" fill="#64748b" text-anchor="end">sdk</text>
+  <text class="card-sub" x="841" y="156">Client · run() · stream() · @tool</text>
+
+  <!-- Subtle MCP -> SDK arrow -->
+  <path class="edge" d="M811,142 L825,142"/>
+  <path class="ah" d="M827,142 L821,138.5 L821,145.5 Z"/>
+
+  <!-- Connector: Front Ends -> Minimal Core -->
+  <path class="edge" d="M171,166 L171,191 M430,166 L430,191 M948,166 L948,191 M171,191 L948,191 M560,191 L560,206"/>
+  <path class="ah" d="M560,209 L555.5,201 L564.5,201 Z"/>
+  <rect x="424" y="182" width="272" height="17" rx="4" fill="#ffffff"/>
+  <text class="edge-label" x="560" y="194">Agent.build(cfg)  /  agent.session()</text>
+
+  <!-- ===================================================================== -->
+  <!-- BAND 2: MINIMAL CORE RUNTIME (agert.core)                             -->
+  <!-- ===================================================================== -->
+  <rect x="32" y="210" width="1056" height="148" rx="12" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1.5"/>
+  <text class="sec-label" x="50" y="232" fill="#3730a3">MINIMAL CORE RUNTIME</text>
+  <rect x="208" y="219" width="84" height="18" rx="9" fill="#e0e7ff"/>
+  <text class="mono-badge" x="250" y="231.5" fill="#3730a3" text-anchor="middle">agert.core</text>
+  <text class="sec-note" x="1070" y="232" text-anchor="end">Stateless Agent · Isolated per-run Session · Pluggable execution primitives</text>
+
+  <!-- Agent -->
+  <rect x="50" y="246" width="184" height="96" rx="9" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.3"/>
+  <text class="card-title" x="64" y="268">Agent</text>
+  <text class="card-sub" x="64" y="286">Immutable Spec</text>
+  <text class="card-mono" x="64" y="308">model · loop · context</text>
+  <text class="card-mono" x="64" y="326">hooks · plugins · system</text>
+
+  <!-- Agent -> Session -->
+  <path class="edge-indigo" d="M234,294 L264,294"/>
+  <path class="ah-indigo" d="M267,294 L259,289.5 L259,298.5 Z"/>
+
+  <!-- Session -->
+  <rect x="268" y="246" width="214" height="96" rx="9" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.3"/>
+  <text class="card-title" x="282" y="268">Session</text>
+  <text class="card-sub" x="282" y="286">Per-run isolated state</text>
+  <text class="card-mono" x="282" y="308">shallow-copy plugins</text>
+  <text class="card-mono" x="282" y="326">setup() → LIFO close()</text>
+
+  <!-- Session -> Primitives -->
+  <path class="edge-indigo" d="M482,294 L512,294"/>
+  <path class="ah-indigo" d="M515,294 L507,289.5 L507,298.5 Z"/>
+
+  <!-- Execution Primitives container -->
+  <rect x="516" y="246" width="554" height="96" rx="9" fill="#f8faff" stroke="#c7d2fe" stroke-width="1.2"/>
+
+  <!-- Loop -->
+  <rect x="528" y="256" width="170" height="76" rx="7" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.2"/>
+  <text class="card-title" x="540" y="277">Loop</text>
+  <text class="card-sub" x="540" y="295">Turn driver</text>
+  <text class="card-mono" x="540" y="317">react · plan</text>
+
+  <!-- Context -->
+  <rect x="708" y="256" width="170" height="76" rx="7" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.2"/>
+  <text class="card-title" x="720" y="277">Context</text>
+  <text class="card-sub" x="720" y="295">Request compiler</text>
+  <text class="card-mono" x="720" y="317">full · window · compact</text>
+
+  <!-- Hooks -->
+  <rect x="888" y="256" width="170" height="76" rx="7" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.2"/>
+  <text class="card-title" x="900" y="277">Hooks</text>
+  <text class="card-sub" x="900" y="295">HookPoints · Stop</text>
+  <text class="card-mono" x="900" y="317">budget · trace · media</text>
+
+  <!-- Connector: Core <-> Lazy Registry Bus -->
+  <path class="edge-dash" d="M142,358 L142,382"/>
+  <path class="ah" d="M142,385 L137.5,377 L146.5,377 Z"/>
+  <text class="edge-label" x="230" y="375">resolve {"type": ...}</text>
+
+  <path class="edge" d="M793,385 L793,361"/>
+  <path class="ah" d="M793,358 L788.5,366 L797.5,366 Z"/>
+  <text class="edge-label" x="904" y="375">LOOPS · CONTEXTS · HOOKS</text>
+
+  <!-- ===================================================================== -->
+  <!-- BAND 3: LAZY REGISTRY BUS (agert.core.registry)                       -->
+  <!-- ===================================================================== -->
+  <rect x="32" y="386" width="1056" height="72" rx="12" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
+  <text class="sec-label" x="50" y="410" fill="#92400e">LAZY REGISTRY BUS</text>
+  <rect x="184" y="397" width="142" height="18" rx="9" fill="#fef3c7"/>
+  <text class="mono-badge" x="255" y="409.5" fill="#92400e" text-anchor="middle">agert.core.registry</text>
+  <text class="card-sub" x="50" y="437">Imports on first lookup · Dotted paths ("pkg.mod.Cls") · Isolates optional SDKs</text>
+
+  <!-- Registry pills on right -->
+  <rect x="614" y="397" width="84" height="22" rx="6" fill="#ffffff" stroke="#f59e0b" stroke-width="1.1"/>
+  <text class="pill-text" x="656" y="411.5" fill="#92400e">PLUGINS</text>
+  <rect x="706" y="397" width="84" height="22" rx="6" fill="#ffffff" stroke="#f59e0b" stroke-width="1.1"/>
+  <text class="pill-text" x="748" y="411.5" fill="#92400e">MODELS</text>
+  <rect x="798" y="397" width="84" height="22" rx="6" fill="#ffffff" stroke="#fcd34d" stroke-width="1.1"/>
+  <text class="pill-text" x="840" y="411.5" fill="#92400e">LOOPS</text>
+  <rect x="890" y="397" width="84" height="22" rx="6" fill="#ffffff" stroke="#fcd34d" stroke-width="1.1"/>
+  <text class="pill-text" x="932" y="411.5" fill="#92400e">CONTEXTS</text>
+  <rect x="982" y="397" width="86" height="22" rx="6" fill="#ffffff" stroke="#fcd34d" stroke-width="1.1"/>
+  <text class="pill-text" x="1025" y="411.5" fill="#92400e">HOOKS</text>
+
+  <rect x="614" y="425" width="84" height="22" rx="6" fill="#ffffff" stroke="#fcd34d" stroke-width="1.1"/>
+  <text class="pill-text" x="656" y="439.5" fill="#b45309">TOOLS</text>
+  <rect x="706" y="425" width="84" height="22" rx="6" fill="#ffffff" stroke="#fcd34d" stroke-width="1.1"/>
+  <text class="pill-text" x="748" y="439.5" fill="#b45309">SANDBOXES</text>
+  <rect x="798" y="425" width="84" height="22" rx="6" fill="#ffffff" stroke="#fcd34d" stroke-width="1.1"/>
+  <text class="pill-text" x="840" y="439.5" fill="#b45309">MEMORIES</text>
+  <rect x="890" y="425" width="84" height="22" rx="6" fill="#ffffff" stroke="#fcd34d" stroke-width="1.1"/>
+  <text class="pill-text" x="932" y="439.5" fill="#b45309">COMMANDS</text>
+  <rect x="982" y="425" width="86" height="22" rx="6" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.1"/>
+  <text class="pill-text" x="1025" y="439.5" fill="#92400e">+ more</text>
+
+  <!-- Connectors: Registry Bus -> Plugins & Models -->
+  <path class="edge" d="M376,458 L376,482"/>
+  <path class="ah" d="M376,485 L371.5,477 L380.5,477 Z"/>
+  <text class="edge-label" x="498" y="475">PLUGINS.build() → session.setup()</text>
+
+  <path class="edge" d="M913,458 L913,482"/>
+  <path class="ah" d="M913,485 L908.5,477 L917.5,477 Z"/>
+  <text class="edge-label" x="980" y="475">MODELS.build()</text>
+
+  <!-- ===================================================================== -->
+  <!-- BAND 4: PLUGGABLE ECOSYSTEM (Plugins 65% | Models 35%)                -->
+  <!-- ===================================================================== -->
+
+  <!-- Left Panel: Everything Is a Plugin -->
+  <rect x="32" y="486" width="688" height="226" rx="12" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5"/>
+  <text class="sec-label" x="50" y="509" fill="#065f46">EVERYTHING IS A PLUGIN  ·  BUILT-IN PLUGINS</text>
+  <rect x="598" y="496" width="104" height="18" rx="9" fill="#d1fae5"/>
+  <text class="mono-badge" x="650" y="508.5" fill="#065f46" text-anchor="middle">agert.plugins</text>
+  <text class="sec-note" x="50" y="527">Each plugin registers tools, hooks, prompt contributors, or shared resources on the active Session</text>
+
+  <!-- Plugin Group 1: Execution & Isolation -->
+  <rect x="50" y="540" width="318" height="74" rx="9" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.2"/>
+  <text class="group-title" x="64" y="560">Execution &amp; Isolation</text>
+  <rect x="64" y="570" width="46" height="19" rx="5" fill="#d1fae5"/>
+  <text class="pill-text" x="87" y="583" fill="#065f46">tool</text>
+  <text class="card-sub" x="118" y="583.5">bash · python · read / write / edit</text>
+  <rect x="64" y="593" width="64" height="16" rx="4" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="0.9"/>
+  <text class="mono-badge" x="96" y="604.5" fill="#047857" text-anchor="middle" font-size="9.5">sandbox</text>
+  <text class="card-sub" x="136" y="605" font-size="10.5">local host · per-session Docker</text>
+
+  <!-- Plugin Group 2: Interaction & Orchestration -->
+  <rect x="384" y="540" width="318" height="74" rx="9" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.2"/>
+  <text class="group-title" x="398" y="560">Interaction &amp; Orchestration</text>
+  <rect x="398" y="570" width="38" height="19" rx="5" fill="#d1fae5"/>
+  <text class="pill-text" x="417" y="583" fill="#065f46">cli</text>
+  <text class="card-sub" x="444" y="583.5">approval policy · slash commands</text>
+  <rect x="398" y="593" width="68" height="16" rx="4" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="0.9"/>
+  <text class="mono-badge" x="432" y="604.5" fill="#047857" text-anchor="middle" font-size="9.5">subagent</text>
+  <rect x="472" y="593" width="38" height="16" rx="4" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="0.9"/>
+  <text class="mono-badge" x="491" y="604.5" fill="#047857" text-anchor="middle" font-size="9.5">mcp</text>
+  <text class="card-sub" x="518" y="605" font-size="10.5">child tasks · stdio / HTTP</text>
+
+  <!-- Plugin Group 3: Knowledge & Retrieval -->
+  <rect x="50" y="624" width="318" height="74" rx="9" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.2"/>
+  <text class="group-title" x="64" y="644">Knowledge &amp; Retrieval</text>
+  <rect x="64" y="654" width="52" height="19" rx="5" fill="#d1fae5"/>
+  <text class="pill-text" x="90" y="667" fill="#065f46">skill</text>
+  <rect x="122" y="654" width="58" height="19" rx="5" fill="#d1fae5"/>
+  <text class="pill-text" x="151" y="667" fill="#065f46">memory</text>
+  <rect x="186" y="654" width="58" height="19" rx="5" fill="#d1fae5"/>
+  <text class="pill-text" x="215" y="667" fill="#065f46">search</text>
+  <text class="card-sub" x="64" y="689" font-size="10.5">SKILL.md · dict / vector · local index</text>
+
+  <!-- Plugin Group 4: Runtime & Multimodality -->
+  <rect x="384" y="624" width="318" height="74" rx="9" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.2"/>
+  <text class="group-title" x="398" y="644">Runtime &amp; Multimodality</text>
+  <rect x="398" y="654" width="52" height="19" rx="5" fill="#d1fae5"/>
+  <text class="pill-text" x="424" y="667" fill="#065f46">media</text>
+  <rect x="456" y="654" width="58" height="19" rx="5" fill="#d1fae5"/>
+  <text class="pill-text" x="485" y="667" fill="#065f46">parser</text>
+  <rect x="520" y="654" width="58" height="19" rx="5" fill="#d1fae5"/>
+  <text class="pill-text" x="549" y="667" fill="#065f46">replay</text>
+  <text class="card-sub" x="398" y="689" font-size="10.5">media:// · hermes / qwen · JSONL resume</text>
+
+  <!-- Right Panel: Model Backends -->
+  <rect x="738" y="486" width="350" height="226" rx="12" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.5"/>
+  <text class="sec-label" x="756" y="509" fill="#5b21b6">MODEL BACKENDS</text>
+  <rect x="1008" y="496" width="64" height="18" rx="9" fill="#ede9fe"/>
+  <text class="mono-badge" x="1040" y="508.5" fill="#5b21b6" text-anchor="middle">MODELS</text>
+  <text class="sec-note" x="756" y="527">Unified Message / Block model · Swap by config</text>
+
+  <!-- Cloud APIs -->
+  <rect x="756" y="540" width="314" height="74" rx="9" fill="#ffffff" stroke="#ddd6fe" stroke-width="1.2"/>
+  <text class="card-title" x="770" y="561">Cloud APIs</text>
+  <text class="card-sub" x="770" y="582">OpenAI · Responses · Claude · Gemini · DeepSeek</text>
+  <text class="card-sub" x="770" y="601">Qwen · GLM · Kimi · Doubao · Grok · ... · mock</text>
+
+  <!-- Local Serving -->
+  <rect x="756" y="624" width="314" height="74" rx="9" fill="#ffffff" stroke="#ddd6fe" stroke-width="1.2"/>
+  <text class="card-title" x="770" y="645">Local Serving (SGLang / vLLM)</text>
+  <text class="card-sub" x="770" y="666">model-family variants · image / video / audio</text>
+  <text class="card-mono" x="770" y="685">NVIDIA CUDA 12.9  ·  Ascend CANN 9.0.1</text>
+</svg>

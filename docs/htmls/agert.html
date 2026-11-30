@@ -1,0 +1,997 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="AgeRT — Minimal-Core, Pluggable, Modular Python Agent Runtime. Everything is a plugin; one config drives CLI, Web UI, MCP, and Python SDK.">
+  <title>AgeRT — Minimal-Core, Pluggable Python Agent Runtime</title>
+  <link rel="icon" href="./srcs/agert-icon.svg">
+  <script>
+    try {
+      var saved = localStorage.getItem('agert-theme');
+      if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
+    } catch (_) {}
+  </script>
+  <link rel="stylesheet" href="./assets/agert.css">
+  <script defer src="./assets/agert.js"></script>
+</head>
+<body>
+  <!-- Shared crisp pixel-grid A logo sprite and brand gradient -->
+  <svg id="defs" width="0" height="0" aria-hidden="true">
+    <defs>
+      <linearGradient id="blend" x1="0" x2="12" gradientUnits="userSpaceOnUse">
+        <stop class="from"/><stop class="to" offset="1"/>
+      </linearGradient>
+      <path id="logo" fill="url(#blend)" d="M5 0h2v2H5zM4 2h4v2H4zM3 4h2v2H3zM7 4h2v2H7zM2 6h2v2H2zM8 6h2v2H8zM1 8h10v2H1zM0 10h3v2H0zM9 10h3v2H9z"/>
+    </defs>
+  </svg>
+
+  <div class="page-bg" aria-hidden="true"></div>
+
+  <!-- Sticky top navigation -->
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="nav-brand" href="#hero">
+        <svg class="logo" viewBox="0 0 12 12" aria-hidden="true"><use href="#logo"/></svg>
+        <span>AgeRT</span>
+        <span class="nav-tag">Python 3.11+ · MIT</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#architecture">Architecture</a>
+        <a href="#plugins">Plugins</a>
+        <a href="#frontends">Front Ends</a>
+        <a href="#models">Models</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="#docs">Docs</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="nav-icon-btn" id="theme-toggle" title="Switch light / dark theme" aria-label="Switch light / dark theme">◐</button>
+        <a class="nav-pill" href="./index_zh.html" hreflang="zh-CN" data-lang-link="zh">中文</a>
+        <a class="nav-pill" href="https://github.com/wanghao9610/AgeRT" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </div>
+    <div class="nav-progress" aria-hidden="true"></div>
+  </header>
+
+  <main>
+    <!-- ================================================================
+         HERO + LIVE WEB UI RAIL SANDBOX
+         ================================================================ -->
+    <section id="hero" class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>agert · modular python agent runtime</span>
+          </div>
+
+          <div class="hero-brand-line">
+            <svg class="logo" viewBox="0 0 12 12" aria-hidden="true"><use href="#logo"/></svg>
+            <h1>AgeRT</h1>
+          </div>
+
+          <p class="hero-tagline">
+            Minimal core. <em>Everything is a plugin.</em>
+          </p>
+
+          <p class="hero-lead">
+            The core owns stateless agent specs, isolated sessions, and pluggable execution primitives (<code class="inline-code">Loop</code>, <code class="inline-code">Context</code>, <code class="inline-code">Hooks</code>). Tools, sandboxes, approvals, subagents, MCP, skills, memory, media, and replay compose through lazy registries — so one config runs behind CLI, Web UI, MCP, and Python SDK across cloud APIs or local SGLang and vLLM servers.
+          </p>
+
+          <div class="btn-row">
+            <a class="btn btn-primary" href="#quickstart"><span class="sym">❯</span> Quick Start</a>
+            <a class="btn btn-secondary" href="#plugins">Explore Plugins</a>
+            <a class="btn btn-ghost" href="https://github.com/wanghao9610/AgeRT" target="_blank" rel="noopener">GitHub ↗</a>
+          </div>
+
+          <div class="hero-stats" aria-label="Runtime overview">
+            <div class="stat-item">
+              <span class="stat-value">Pluggable</span>
+              <span class="stat-label">Built-in plugins &amp; slash commands</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value">Lazy</span>
+              <span class="stat-label">Component registries on demand</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value">Unified</span>
+              <span class="stat-label">One config for CLI, Web, MCP &amp; SDK</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value">Hybrid</span>
+              <span class="stat-label">Cloud APIs, SGLang &amp; vLLM</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Signature Interactive Module #1: Web UI Rail Sandbox -->
+        <div class="sandbox-window" aria-label="Interactive AgeRT Web UI rail preview">
+          <div class="sandbox-bar">
+            <span class="traffic-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="sandbox-title">
+              <svg class="logo" viewBox="0 0 12 12" aria-hidden="true"><use href="#logo"/></svg>
+              <span>AgeRT Web UI · ~/AgeRT</span>
+            </span>
+            <button type="button" class="sandbox-replay" id="sandbox-replay">↻ Replay</button>
+          </div>
+
+          <div class="sandbox-tabs" role="tablist" aria-label="Demo scenarios">
+            <button type="button" class="sandbox-tab" role="tab" aria-selected="true" data-scenario="diff">edit_file + Diff</button>
+            <button type="button" class="sandbox-tab" role="tab" aria-selected="false" data-scenario="plan">/plan + Subagent</button>
+            <button type="button" class="sandbox-tab" role="tab" aria-selected="false" data-scenario="context">/context Meter</button>
+            <button type="button" class="sandbox-tab" role="tab" aria-selected="false" data-scenario="shell">! Shell</button>
+          </div>
+
+          <div class="sandbox-body" id="sandbox-body" role="log" aria-live="polite"></div>
+
+          <div class="sandbox-dock">
+            <div class="composer-frame" id="sandbox-composer">
+              <span class="composer-mark" id="sandbox-mark" aria-hidden="true">❯</span>
+              <span class="composer-hint" id="sandbox-hint">Ask anything, or / for commands</span>
+              <button type="button" class="composer-send" id="sandbox-send" aria-label="Replay current scenario">↵</button>
+            </div>
+            <div class="composer-foot">
+              <div class="mode-group" role="group" aria-label="Permission modes">
+                <button type="button" class="mode-btn" data-mode="ask" aria-pressed="true">ask</button>
+                <button type="button" class="mode-btn" data-mode="edits" aria-pressed="false">accept edits</button>
+                <button type="button" class="mode-btn" data-mode="auto" aria-pressed="false">approve all</button>
+                <button type="button" class="mode-btn" data-mode="shell" aria-pressed="false">! shell</button>
+              </div>
+              <div class="foot-meta">
+                <span class="muted">deepseek-v4.1-flash</span>
+                <span class="meter-box" id="sandbox-meter" title="Context window usage">
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <circle cx="10" cy="10" r="7"/>
+                    <circle class="meter-arc" id="sandbox-arc" cx="10" cy="10" r="7" pathLength="100" stroke-dasharray="19 100"/>
+                  </svg>
+                  <span>ctx <b id="sandbox-ctx-val">19%</b></span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         01 · ARCHITECTURE & MINIMAL CORE
+         ================================================================ -->
+    <section id="architecture" class="band alt">
+      <div class="container">
+        <div class="sec-head mark-dot reveal">
+          <div class="sec-kicker">01 · Architecture &amp; Minimal Core</div>
+          <h2>Four-layer microkernel, deterministic turn lifecycle.</h2>
+          <p class="sec-lead">
+            <code class="inline-code">agert.core</code> handles turn orchestration, context compilation, hooks, and lazy lookup; plugins attach on entry and close in LIFO order.
+          </p>
+        </div>
+
+        <!-- 4-stage turn execution flow -->
+        <div class="flow-strip reveal">
+          <article class="flow-step">
+            <span class="flow-num">01 · BUILD</span>
+            <h3>Agent.build(cfg)</h3>
+            <p>Resolves model, loop, context, hooks, and plugins via lazy registries, then freezes an immutable <code class="inline-code">Spec</code> safe for concurrent sessions.</p>
+          </article>
+          <article class="flow-step">
+            <span class="flow-num">02 · SETUP</span>
+            <h3>agent.session()</h3>
+            <p>Shallow-copies each plugin, pushes <code class="inline-code">close()</code> onto <code class="inline-code">AsyncExitStack</code> before <code class="inline-code">setup(session)</code>, and emits <code class="inline-code">START</code>.</p>
+          </article>
+          <article class="flow-step">
+            <span class="flow-num">03 · STEP LOOP</span>
+            <h3>Loop × Session.step()</h3>
+            <p><code class="inline-code">Context.compile()</code> → <code class="inline-code">Model.generate()</code> → <code class="inline-code">tool.execute()</code>, emitting replaceable hooks around every boundary.</p>
+          </article>
+          <article class="flow-step">
+            <span class="flow-num">04 · TEARDOWN</span>
+            <h3>LIFO close()</h3>
+            <p>Emits <code class="inline-code">ERROR</code> on non-<code class="inline-code">Stop</code> exceptions, emits <code class="inline-code">END</code>, then closes all entered plugins in reverse order even after partial setup failure.</p>
+          </article>
+        </div>
+
+        <!-- Lifecycle hook points -->
+        <div class="hooks-ribbon reveal" aria-label="Lifecycle hook points">
+          <div class="hooks-head">
+            <span class="hooks-label">Lifecycle HookPoints</span>
+            <span class="hook-legend">
+              <span><span class="iris">■</span> Replaceable payload</span>
+              <span>Built-in: <code class="inline-code">BudgetHook</code> <code class="inline-code">TraceHook</code> <code class="inline-code">MediaHook</code></span>
+            </span>
+          </div>
+          <div class="hooks-pills">
+            <span class="hook-pill">START</span>
+            <span class="hook-pill mut">BEFORE_SUMMARY</span>
+            <span class="hook-pill mut">BEFORE_MODEL</span>
+            <span class="hook-pill mut">AFTER_MODEL</span>
+            <span class="hook-pill mut">BEFORE_TOOL</span>
+            <span class="hook-pill mut">AFTER_TOOL</span>
+            <span class="hook-pill">TURN_END</span>
+            <span class="hook-pill">ERROR</span>
+            <span class="hook-pill">END</span>
+          </div>
+        </div>
+
+        <!-- 3 architectural pillars -->
+        <div class="card-grid-3 reveal">
+          <article class="card">
+            <div class="card-head">
+              <h3>Stateless Agent, Isolated Session</h3>
+              <span class="badge teal">agert.core</span>
+            </div>
+            <p>
+              One built <code class="inline-code">Agent</code> serves many concurrent sessions without shared turn state. Each <code class="inline-code">Session</code> holds its own messages, token usage, tools, hooks, prompt contributors, and resources. Tool exceptions become <code class="inline-code">ToolResultBlock(is_error=True)</code> so the model can recover.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h3>Swappable Primitives &amp; Blocks</h3>
+              <span class="badge iris">Typed Blocks</span>
+            </div>
+            <p>
+              Choose <code class="inline-code">react</code> or <code class="inline-code">plan</code> loops and <code class="inline-code">full</code>, <code class="inline-code">window</code>, or <code class="inline-code">compact</code> context policies that never split tool-call pairs. Immutable <code class="inline-code">Text</code>, <code class="inline-code">Think</code> (preserving provider signatures), <code class="inline-code">ToolCall</code>, <code class="inline-code">ToolResult</code>, and <code class="inline-code">media://</code> blocks unify every backend.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h3>Zero-Blocker Lazy Registries</h3>
+              <span class="badge">agert.core.registry</span>
+            </div>
+            <p>
+              Every component resolves by <code class="inline-code">{"type": ...}</code> key or dotted path (<code class="inline-code">"pkg.mod.Cls"</code>). Modules import on first lookup, optional SDKs (<code class="inline-code">anthropic</code>, <code class="inline-code">mcp</code>, <code class="inline-code">aiohttp</code>) load only when selected, and deferred import errors surface directly in lookup messages.
+            </p>
+          </article>
+        </div>
+
+        <!-- Official Light/Dark Vector Architecture Diagram -->
+        <figure class="diagram-frame reveal">
+          <div class="diagram-bar">
+            <span>docs/srcs/agert-architecture-{light,dark}.svg · synced with theme</span>
+            <button type="button" class="diagram-expand" id="arch-expand">⤢ Expand SVG</button>
+          </div>
+          <div class="diagram-stage" id="arch-stage" role="button" tabindex="0" aria-label="Expand architecture diagram">
+            <img class="arch-img" src="./srcs/agert-architecture-light.svg" alt="AgeRT four-layer microkernel architecture: Front Ends, Minimal Core Runtime, Lazy Registry Bus, and Pluggable Ecosystem (Plugins and Model Backends)">
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         02 · EVERYTHING IS A PLUGIN (INTERACTIVE ASSEMBLER + SLASH COMMANDS)
+         ================================================================ -->
+    <section id="plugins" class="band">
+      <div class="container">
+        <div class="sec-head mark-spark reveal">
+          <div class="sec-kicker">02 · Everything Is a Plugin</div>
+          <h2>Compose built-in plugins into any runtime profile.</h2>
+          <p class="sec-lead">
+            Toggle any plugin below to inspect what <code class="inline-code">session.setup()</code> attaches and copy a live, schema-accurate <code class="inline-code">AgentConfig</code> JSON.
+          </p>
+        </div>
+
+        <!-- Preset profiles -->
+        <div class="preset-bar reveal" role="group" aria-label="Plugin presets">
+          <span class="preset-label">Presets:</span>
+          <button type="button" class="preset-btn active" data-preset="minimal">Minimal Coding</button>
+          <button type="button" class="preset-btn" data-preset="interactive">Full Interactive</button>
+          <button type="button" class="preset-btn" data-preset="multimodal">Multimodal Local</button>
+          <button type="button" class="preset-btn" data-preset="audit">Audit &amp; Replay</button>
+        </div>
+
+        <!-- Signature Interactive Module #2: Plugin Assembler -->
+        <div class="assembler-grid reveal">
+          <div class="plugin-groups">
+            <!-- Group 1 -->
+            <div>
+              <div class="plugin-group-title">Execution &amp; Isolation</div>
+              <div class="plugin-list">
+                <button type="button" class="plugin-tile" data-plugin="sandbox" aria-pressed="true">
+                  <span class="plugin-tile-top">
+                    <span class="plugin-name"><span class="plugin-check">✓</span>sandbox</span>
+                    <span class="plugin-reg">SANDBOXES</span>
+                  </span>
+                  <span class="plugin-desc">Local host workdir or per-session Docker container (<code class="inline-code">local</code> / <code class="inline-code">docker</code>).</span>
+                </button>
+
+                <button type="button" class="plugin-tile" data-plugin="tool" aria-pressed="true">
+                  <span class="plugin-tile-top">
+                    <span class="plugin-name"><span class="plugin-check">✓</span>tool</span>
+                    <span class="plugin-reg">TOOLS</span>
+                  </span>
+                  <span class="plugin-desc">Registers <code class="inline-code">bash</code>, <code class="inline-code">python</code>, file tools, and custom <code class="inline-code">@tool</code> functions.</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Group 2 -->
+            <div>
+              <div class="plugin-group-title">Interaction &amp; Multi-Agent Orchestration</div>
+              <div class="plugin-list cols-3">
+                <button type="button" class="plugin-tile" data-plugin="cli" aria-pressed="true">
+                  <span class="plugin-tile-top">
+                    <span class="plugin-name"><span class="plugin-check">✓</span>cli</span>
+                    <span class="plugin-reg">COMMANDS</span>
+                  </span>
+                  <span class="plugin-desc">Approval policy (<code class="inline-code">ask</code> / <code class="inline-code">edits</code> / <code class="inline-code">auto</code>), OS/cwd prompt, built-in slash commands.</span>
+                </button>
+
+                <button type="button" class="plugin-tile" data-plugin="subagent" aria-pressed="false">
+                  <span class="plugin-tile-top">
+                    <span class="plugin-name"><span class="plugin-check">✓</span>subagent</span>
+                    <span class="plugin-reg">max_depth</span>
+                  </span>
+                  <span class="plugin-desc">Adds <code class="inline-code">task(prompt)</code> to delegate scoped work into isolated child sessions.</span>
+                </button>
+
+                <button type="button" class="plugin-tile" data-plugin="mcp" aria-pressed="false">
+                  <span class="plugin-tile-top">
+                    <span class="plugin-name"><span class="plugin-check">✓</span>mcp</span>
+                    <span class="plugin-reg">code[mcp]</span>
+                  </span>
+                  <span class="plugin-desc">Connects stdio or streamable HTTP MCP servers as <code class="inline-code">&lt;server&gt;__&lt;tool&gt;</code>.</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Group 3 -->
+            <div>
+              <div class="plugin-group-title">Knowledge, Memory &amp; Retrieval</div>
+              <div class="plugin-list cols-3">
+                <button type="button" class="plugin-tile" data-plugin="skill" aria-pressed="false">
+                  <span class="plugin-tile-top">
+                    <span class="plugin-name"><span class="plugin-check">✓</span>skill</span>
+                    <span class="plugin-reg">*/SKILL.md</span>
+                  </span>
+                  <span class="plugin-desc">Indexes skill metadata in system prompt and loads instructions on demand via <code class="inline-code">skill(name)</code>.</span>
+                </button>
+
+                <button type="button" class="plugin-tile" data-plugin="memory" aria-pressed="false">
+                  <span class="plugin-tile-top">
+                    <span class="plugin-name"><span class="plugin-check">✓</span>memory</span>
+                    <span class="plugin-reg">MEMORIES</span>
+                  </span>
+                  <span class="plugin-desc"><code class="inline-code">dict</code> or <code class="inline-code">vector</code> store with <code class="inline-code">remember</code> / <code class="inline-code">recall</code> and top-k prompt injection.</span>
+                </button>
+
+                <button type="button" class="plugin-tile" data-plugin="search" aria-pressed="false">
+                  <span class="plugin-tile-top">
+                    <span class="plugin-name"><span class="plugin-check">✓</span>search</span>
+                    <span class="plugin-reg">SEARCHES</span>
+                  </span>
+                  <span class="plugin-desc">Local full-text chunk index over <code class="inline-code">.txt</code>, <code class="inline-code">.md</code>, and <code class="inline-code">.jsonl</code> files.</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Group 4 -->
+            <div>
+              <div class="plugin-group-title">Runtime Enhancement &amp; Multimodality</div>
+              <div class="plugin-list cols-3">
+                <button type="button" class="plugin-tile" data-plugin="media" aria-pressed="false">
+                  <span class="plugin-tile-top">
+                    <span class="plugin-name"><span class="plugin-check">✓</span>media</span>
+                    <span class="plugin-reg">MediaHook</span>
+                  </span>
+                  <span class="plugin-desc">Stores hashed files as lightweight <code class="inline-code">media://</code> URIs; expands base64 right before model calls.</span>
+                </button>
+
+                <button type="button" class="plugin-tile" data-plugin="parser" aria-pressed="false">
+                  <span class="plugin-tile-top">
+                    <span class="plugin-name"><span class="plugin-check">✓</span>parser</span>
+                    <span class="plugin-reg">PARSERS</span>
+                  </span>
+                  <span class="plugin-desc">Extracts <code class="inline-code">&lt;tool_call&gt;</code> blocks (<code class="inline-code">hermes</code> / <code class="inline-code">qwen</code>) from plain-text outputs.</span>
+                </button>
+
+                <button type="button" class="plugin-tile" data-plugin="replay" aria-pressed="false">
+                  <span class="plugin-tile-top">
+                    <span class="plugin-name"><span class="plugin-check">✓</span>replay</span>
+                    <span class="plugin-reg">TraceHook</span>
+                  </span>
+                  <span class="plugin-desc">Resumes a session at any recorded <code class="inline-code">turn</code> directly from a <code class="inline-code">TraceHook</code> JSONL log.</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Height-locked live attached resources & JSON preview -->
+          <div class="assembler-output">
+            <div class="assembler-output-inner">
+              <div class="plugin-group-title">Session Setup &amp; Live Config</div>
+              <div class="attach-panel">
+                <div class="attach-row">
+                  <span class="attach-key">Tools</span>
+                  <div class="chip-wrap" id="attach-tools"></div>
+                </div>
+                <div class="attach-row">
+                  <span class="attach-key">Runtime</span>
+                  <div class="chip-wrap" id="attach-hooks"></div>
+                </div>
+                <div class="attach-row">
+                  <span class="attach-key">Registries</span>
+                  <div class="chip-wrap" id="attach-regs"></div>
+                </div>
+              </div>
+
+              <div class="code-frame">
+                <div class="code-bar">
+                  <span>agent.json · live generated AgentConfig</span>
+                  <button type="button" class="copy-btn" id="assembler-copy">Copy JSON</button>
+                </div>
+                <pre id="assembler-json"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible slash commands matrix -->
+        <details class="commands-panel reveal" open>
+          <summary>
+            <span>Built-in Slash Commands (<code class="inline-code">COMMANDS</code>) — shared by CLI &amp; Web UI when <code class="inline-code">cli</code> plugin is enabled</span>
+            <span class="toggle-mark" aria-hidden="true"></span>
+          </summary>
+          <div class="commands-grid">
+            <div class="cmd-col">
+              <h4>Session &amp; Export</h4>
+              <dl>
+                <dt>/help</dt><dd>Commands &amp; shortcuts</dd>
+                <dt>/status</dt><dd>Model, cwd, tokens</dd>
+                <dt>/config</dt><dd>Redacted active config</dd>
+                <dt>/clear</dt><dd>Start fresh session</dd>
+                <dt>/export</dt><dd>Save Markdown transcript</dd>
+                <dt>/exit</dt><dd>Close session</dd>
+              </dl>
+            </div>
+            <div class="cmd-col">
+              <h4>Context &amp; History</h4>
+              <dl>
+                <dt>/context</dt><dd>Token breakdown chart</dd>
+                <dt>/compact</dt><dd>Summarize older turns</dd>
+                <dt>/rewind</dt><dd>Rewind before a prompt</dd>
+              </dl>
+            </div>
+            <div class="cmd-col">
+              <h4>Model &amp; Reasoning</h4>
+              <dl>
+                <dt>/model</dt><dd>Inspect or switch model</dd>
+                <dt>/effort</dt><dd>Set reasoning effort</dd>
+                <dt>/think</dt><dd>Toggle thinking mode</dd>
+                <dt>/plan</dt><dd>Draft plan, then execute</dd>
+              </dl>
+            </div>
+            <div class="cmd-col">
+              <h4>Tools &amp; Workspace</h4>
+              <dl>
+                <dt>/tools</dt><dd>List registered tools</dd>
+                <dt>/permissions</dt><dd>Edit allow / ask / mode</dd>
+                <dt>/skills</dt><dd>List discovered skills</dd>
+                <dt>/mcp</dt><dd>List MCP servers &amp; tools</dd>
+                <dt>/memory</dt><dd>Inspect or prune memory</dd>
+                <dt>/diff</dt><dd>Show uncommitted git diff</dd>
+              </dl>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         03 · ONE CONFIG, MULTIPLE FRONT ENDS
+         ================================================================ -->
+    <section id="frontends" class="band alt">
+      <div class="container">
+        <div class="sec-head mark-dot reveal">
+          <div class="sec-kicker">03 · One Config, Multiple Front Ends</div>
+          <h2>Write your agent once. Run it everywhere.</h2>
+          <p class="sec-lead">
+            <code class="inline-code">agert.app</code> runs one <code class="inline-code">AgentConfig</code> behind multiple interfaces — switch subcommands (<code class="inline-code">cli</code>, <code class="inline-code">web</code>, <code class="inline-code">mcp</code>, <code class="inline-code">sdk</code>) in <code class="inline-code">agert</code> or <code class="inline-code">code/recipes/run.sh</code>, and pass <code class="inline-code">-C DIR</code> to target any project directory.
+          </p>
+        </div>
+
+        <!-- Signature Interactive Module #3: Front Ends Switcher -->
+        <div class="fe-tabs reveal" role="tablist" aria-label="AgeRT front ends">
+          <button type="button" class="fe-tab" role="tab" aria-selected="true" tabindex="0" data-fe="cli">
+            <span class="fe-tab-top"><strong>Terminal CLI</strong><code>agert.app.cli</code></span>
+            <span>Rich + prompt_toolkit, shortcuts &amp; ! shell</span>
+          </button>
+          <button type="button" class="fe-tab" role="tab" aria-selected="false" tabindex="-1" data-fe="web">
+            <span class="fe-tab-top"><strong>Browser Web UI</strong><code>agert.app.web</code></span>
+            <span>Multi-chat SPA, WebSocket &amp; diff cards</span>
+          </button>
+          <button type="button" class="fe-tab" role="tab" aria-selected="false" tabindex="-1" data-fe="mcp">
+            <span class="fe-tab-top"><strong>MCP Server</strong><code>agert.app.mcp</code></span>
+            <span>Stdio server exposing AgeRT as MCP tools</span>
+          </button>
+          <button type="button" class="fe-tab" role="tab" aria-selected="false" tabindex="-1" data-fe="sdk">
+            <span class="fe-tab-top"><strong>Python SDK</strong><code>agert.app.sdk</code></span>
+            <span>Async Client, run(), stream() &amp; @tool</span>
+          </button>
+        </div>
+
+        <!-- Panel 1: CLI -->
+        <div class="fe-stage fe-panel reveal" role="tabpanel" data-fe-panel="cli">
+          <div class="fe-info">
+            <div class="fe-meta">
+              <span class="badge teal">Core install only</span>
+              <span class="badge">prompt_toolkit + rich</span>
+              <span class="badge">Slash /commands</span>
+            </div>
+            <ul class="fe-bullets">
+              <li>Interactive terminal rail (<code class="inline-code">❯ ● ✦ ⎿</code>) with mid-tone colors validated on both light and dark terminals.</li>
+              <li>Keyboard ergonomics: <code class="inline-code">shift+tab</code> cycles permission modes, <code class="inline-code">!</code> runs local shell commands into context, <code class="inline-code">@</code> completes file paths, <code class="inline-code">ctrl+o</code> expands full diffs.</li>
+              <li>Queue follow-up prompts while a turn is running or interrupt cleanly with <code class="inline-code">esc</code> / <code class="inline-code">ctrl+c</code>.</li>
+            </ul>
+            <div class="code-frame">
+              <div class="code-bar">
+                <span>Launch CLI recipe</span>
+                <button type="button" class="copy-btn" data-copy-target="cmd-cli">Copy</button>
+              </div>
+              <pre id="cmd-cli"><span class="tok-p">$</span> <span class="tok-f">agert</span> <span class="tok-s">api/deepseek-v4.1-flash</span>
+<span class="tok-c"># Target another project directory, or pass a standalone JSON config:</span>
+<span class="tok-p">$</span> <span class="tok-f">agert</span> <span class="tok-n">-C</span> <span class="tok-s">/path/to/project</span> <span class="tok-s">api/deepseek-v4.1-flash</span>
+<span class="tok-p">$</span> <span class="tok-f">agert</span> <span class="tok-n">--config</span> <span class="tok-s">my_agent.json</span> <span class="tok-n">-C</span> <span class="tok-s">/path/to/project</span></pre>
+            </div>
+          </div>
+
+          <div class="fe-preview">
+            <div class="fe-preview-bar"><span>tty · agert.app.cli</span><span>shift+tab: ask → edits → auto</span></div>
+            <div class="fe-preview-body">
+<pre class="cli-logo-art">  ▟▙     AgeRT  agent runtime
+ ▟▘▝▙    deepseek-v4.1-flash · thinking: on
+▟▛▀▀▜▙   ~/AgeRT · mode: ask</pre>
+<pre><span class="tok-p">❯</span> /diff
+<span class="tok-f">●</span> <b>git diff --stat</b>
+  <span class="muted">⎿</span>  docs/htmls/agert.html   <span class="good">+412</span>
+     docs/htmls/assets/      <span class="good">+684</span>
+
+<span class="muted">──────────────────────────────────────────</span>
+<span class="tok-p">❯</span> <span class="muted">@path  !shell  /cmd  shift+tab mode</span></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 2: Web UI -->
+        <div class="fe-stage fe-panel" role="tabpanel" data-fe-panel="web" hidden>
+          <div class="fe-info">
+            <div class="fe-meta">
+              <span class="badge iris">pip install -e 'code[web]'</span>
+              <span class="badge">aiohttp + WebSocket</span>
+              <span class="badge">Strict CSP + Token URL</span>
+            </div>
+            <ul class="fe-bullets">
+              <li>Self-contained browser SPA served from <code class="inline-code">agert/app/web/static/</code> with strict CSP and a fresh single-use access token printed at startup.</li>
+              <li>Run parallel conversations side by side — each chat gets a deep-copied config so <code class="inline-code">/model</code> or <code class="inline-code">/permissions</code> stay isolated.</li>
+              <li>Interactive tool approval cards render inline 3-column diffs, context breakdown bars, and light/dark themes.</li>
+            </ul>
+            <div class="code-frame">
+              <div class="code-bar">
+                <span>Launch Web UI recipe</span>
+                <button type="button" class="copy-btn" data-copy-target="cmd-web">Copy</button>
+              </div>
+              <pre id="cmd-web"><span class="tok-p">$</span> <span class="tok-f">agert</span> <span class="tok-k">web</span> <span class="tok-s">api/gemini-3.5-flash</span> <span class="tok-n">--host</span> <span class="tok-s">127.0.0.1</span> <span class="tok-n">--port</span> <span class="tok-n">8765</span>
+<span class="tok-c"># Add -C /path/to/project to bind the workspace; prints a tokenized localhost URL</span></pre>
+            </div>
+          </div>
+
+          <div class="fe-preview">
+            <div class="fe-preview-bar"><span>http://127.0.0.1:8765/?token=••••</span><span>WebSocket · 3 chats</span></div>
+            <div class="fe-preview-body">
+              <div class="mini-web">
+                <div class="mini-web-side">
+                  <div class="mono muted" style="font-size:11px;">CHATS</div>
+                  <div class="mini-chat-row here"><span class="mini-dot work"></span><span>Fix parser edge</span></div>
+                  <div class="mini-chat-row"><span class="mini-dot ask"></span><span>Approve edit_file</span></div>
+                  <div class="mini-chat-row"><span class="mini-dot"></span><span>Audit vLLM recipe</span></div>
+                </div>
+                <div class="mini-web-main">
+                  <div class="mcp-tool-card">
+                    <div class="mono" style="font-size:12px;"><span class="iris">✦</span> <b>Approval card · edit_file</b></div>
+                    <div class="muted" style="font-size:12px; margin-top:4px;">Each tab runs an isolated <code class="inline-code">Session</code> with independent model, permission mode, and context ring.</div>
+                  </div>
+                  <div class="mcp-tool-card">
+                    <div class="mono" style="font-size:12px;"><span class="accent">●</span> <b>Strict localhost security</b></div>
+                    <div class="muted" style="font-size:12px; margin-top:4px;">Binds <code class="inline-code">127.0.0.1</code> by default; <code class="inline-code">/ws</code> rejects unauthenticated connections.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 3: MCP Server -->
+        <div class="fe-stage fe-panel" role="tabpanel" data-fe-panel="mcp" hidden>
+          <div class="fe-info">
+            <div class="fe-meta">
+              <span class="badge iris">pip install -e 'code[mcp]'</span>
+              <span class="badge">stdio transport</span>
+              <span class="badge">LRU pool (default 8)</span>
+            </div>
+            <ul class="fe-bullets">
+              <li>Exposes any configured AgeRT agent as an external MCP stdio server built directly on top of the Python SDK.</li>
+              <li>Keeps sessions open across calls with LRU eviction for idle sessions once <code class="inline-code">MCPConfig.sessions</code> is reached.</li>
+              <li>Non-interactive guard: requires the <code class="inline-code">cli</code> plugin and automatically refuses any tool call not permitted by policy.</li>
+            </ul>
+            <div class="code-frame">
+              <div class="code-bar">
+                <span>Launch MCP stdio server</span>
+                <button type="button" class="copy-btn" data-copy-target="cmd-mcp">Copy</button>
+              </div>
+              <pre id="cmd-mcp"><span class="tok-p">$</span> <span class="tok-f">agert</span> <span class="tok-k">mcp</span> <span class="tok-s">api/deepseek-v4.1-flash</span>
+<span class="tok-c"># Or target a project directory inside an MCP client:</span>
+<span class="tok-p">$</span> <span class="tok-f">agert</span> <span class="tok-n">-C</span> <span class="tok-s">/path/to/project</span> <span class="tok-k">mcp</span> <span class="tok-n">--config</span> <span class="tok-s">my_mcp.json</span></pre>
+            </div>
+          </div>
+
+          <div class="fe-preview">
+            <div class="fe-preview-bar"><span>stdio · MCP tool surface</span><span>sessions: 8 (LRU)</span></div>
+            <div class="fe-preview-body">
+              <div class="mcp-tool-card">
+                <div><span class="tok-f">agert</span>(<span class="tok-k">prompt</span>: <span class="tok-s">str</span>) → <span class="tok-n">Reply(session_id, text)</span></div>
+                <div class="muted" style="font-family:var(--sans); font-size:12.5px; margin-top:4px;">Opens a new isolated AgeRT session, runs the prompt, and returns a resumable session handle.</div>
+              </div>
+              <div class="mcp-tool-card">
+                <div><span class="tok-f">agert_reply</span>(<span class="tok-k">session_id</span>: <span class="tok-s">str</span>, <span class="tok-k">prompt</span>: <span class="tok-s">str</span>) → <span class="tok-n">Reply</span></div>
+                <div class="muted" style="font-family:var(--sans); font-size:12.5px; margin-top:4px;">Continues an open session with preserved conversation history, sandbox, and plugin state.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 4: Python SDK -->
+        <div class="fe-stage fe-panel" role="tabpanel" data-fe-panel="sdk" hidden>
+          <div class="fe-info">
+            <div class="fe-meta">
+              <span class="badge teal">Core install only</span>
+              <span class="badge">Lazily exported from agert</span>
+              <span class="badge">CLI runner included</span>
+            </div>
+            <ul class="fe-bullets">
+              <li>Top-level <code class="inline-code">agert</code> lazily exports <code class="inline-code">Client</code>, <code class="inline-code">run()</code>, <code class="inline-code">stream()</code>, <code class="inline-code">load_config()</code>, <code class="inline-code">@tool</code>, and <code class="inline-code">EventKind</code>.</li>
+              <li>Attach ad-hoc Python <code class="inline-code">@tool</code> callables per session without modifying JSON recipe files.</li>
+              <li>Also ships an executable runner (<code class="inline-code">python -m agert.app.sdk</code>) for scripted pipelines and evaluation harnesses.</li>
+            </ul>
+            <div class="code-frame">
+              <div class="code-bar">
+                <span>Run scripted SDK prompt</span>
+                <button type="button" class="copy-btn" data-copy-target="cmd-sdk">Copy</button>
+              </div>
+              <pre id="cmd-sdk"><span class="tok-p">$</span> <span class="tok-f">agert</span> <span class="tok-n">-C</span> <span class="tok-s">/path/to/project</span> <span class="tok-k">sdk</span> <span class="tok-s">api/deepseek-v4.1-flash</span> <span class="tok-s">"Summarize the architecture"</span></pre>
+            </div>
+          </div>
+
+          <div class="fe-preview">
+            <div class="fe-preview-bar"><span>python · agert.app.sdk</span><span>async streaming</span></div>
+            <div class="fe-preview-body">
+<pre><span class="tok-k">from</span> agert <span class="tok-k">import</span> Client, EventKind, load_config, run, tool
+
+<span class="tok-n">@tool</span>
+<span class="tok-k">def</span> <span class="tok-f">word_count</span>(text: str) -&gt; int:
+    <span class="tok-c">"""Count whitespace-separated words."""</span>
+    <span class="tok-k">return</span> len(text.split())
+
+cfg = load_config(<span class="tok-s">"code/recipes/api/deepseek-v4.1-flash/sdk.json"</span>)
+<span class="tok-k">async with</span> Client(cfg, tools=[word_count]) <span class="tok-k">as</span> client:
+    <span class="tok-k">async for</span> ev <span class="tok-k">in</span> client.send(<span class="tok-s">"Count words in README.md"</span>):
+        <span class="tok-k">if</span> ev.kind <span class="tok-k">is</span> EventKind.TEXT:
+            print(ev.data, end=<span class="tok-s">""</span>, flush=<span class="tok-n">True</span>)</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         04 · MODELS, LOCAL SERVING & LAZY REGISTRIES
+         ================================================================ -->
+    <section id="models" class="band">
+      <div class="container">
+        <div class="sec-head mark-dot reveal">
+          <div class="sec-kicker">04 · Models, Local Serving &amp; Registries</div>
+          <h2>Cloud APIs, local SGLang &amp; vLLM, CUDA and Ascend NPU.</h2>
+          <p class="sec-lead">
+            One <code class="inline-code">Message</code> / <code class="inline-code">Block</code> contract — switch between cloud APIs, local multimodal servers, and offline <code class="inline-code">mock</code> via <code class="inline-code">model</code>.
+          </p>
+        </div>
+
+        <div class="models-layout reveal">
+          <!-- Left: Cloud API backends interactive selector -->
+          <div class="card">
+            <div class="card-head">
+              <h3>Built-in Cloud API Backends</h3>
+              <span class="badge iris">MODELS registry</span>
+            </div>
+            <p>Select any backend to inspect its exact <code class="inline-code">{"type": ...}</code> config, default endpoint, and reasoning support. Purple dots parse reasoning blocks; green is zero-network offline.</p>
+
+            <div class="provider-grid" role="group" aria-label="Built-in model backends">
+              <button type="button" class="provider-pill has-think" data-provider="deepseek" aria-pressed="true"><span>deepseek</span><i class="provider-tag"></i></button>
+              <button type="button" class="provider-pill" data-provider="openai" aria-pressed="false"><span>openai</span><i class="provider-tag"></i></button>
+              <button type="button" class="provider-pill has-think" data-provider="responses" aria-pressed="false"><span>responses</span><i class="provider-tag"></i></button>
+              <button type="button" class="provider-pill has-think" data-provider="claude" aria-pressed="false"><span>claude</span><i class="provider-tag"></i></button>
+              <button type="button" class="provider-pill has-think" data-provider="gemini" aria-pressed="false"><span>gemini</span><i class="provider-tag"></i></button>
+              <button type="button" class="provider-pill has-think" data-provider="qwen" aria-pressed="false"><span>qwen</span><i class="provider-tag"></i></button>
+              <button type="button" class="provider-pill has-think" data-provider="glm" aria-pressed="false"><span>glm</span><i class="provider-tag"></i></button>
+              <button type="button" class="provider-pill has-think" data-provider="kimi" aria-pressed="false"><span>kimi</span><i class="provider-tag"></i></button>
+              <button type="button" class="provider-pill has-think" data-provider="doubao" aria-pressed="false"><span>doubao</span><i class="provider-tag"></i></button>
+              <button type="button" class="provider-pill has-think" data-provider="grok" aria-pressed="false"><span>grok</span><i class="provider-tag"></i></button>
+              <button type="button" class="provider-pill has-think" data-provider="minimax" aria-pressed="false"><span>minimax</span><i class="provider-tag"></i></button>
+              <button type="button" class="provider-pill" data-provider="mistral" aria-pressed="false"><span>mistral</span><i class="provider-tag"></i></button>
+              <button type="button" class="provider-pill" data-provider="hunyuan" aria-pressed="false"><span>hunyuan</span><i class="provider-tag"></i></button>
+              <button type="button" class="provider-pill offline" data-provider="mock" aria-pressed="false"><span>mock</span><i class="provider-tag"></i></button>
+              <div class="provider-legend" aria-hidden="true">
+                <span><i class="think"></i>Reasoning</span>
+                <span><i class="offline"></i>Offline</span>
+              </div>
+            </div>
+
+            <div class="code-frame">
+              <div class="code-bar">
+                <span id="provider-note">Reads reasoning_content into ThinkBlock</span>
+                <button type="button" class="copy-btn" id="provider-copy">Copy</button>
+              </div>
+              <pre id="provider-snippet"></pre>
+            </div>
+          </div>
+
+          <!-- Right: Local SGLang & vLLM + CUDA / Ascend NPU stacks -->
+          <div class="card">
+            <div class="card-head">
+              <h3>Local SGLang &amp; vLLM Serving</h3>
+              <span class="badge teal">image · video · audio</span>
+            </div>
+            <p>
+              <code class="inline-code">SGLangModel</code> (<code class="inline-code">:30000</code>) and <code class="inline-code">VLLMModel</code> (<code class="inline-code">:8000</code>) each register <strong>model-family variants</strong> (<code class="inline-code">&lt;engine&gt;/&lt;family&gt;</code>) that inject family-specific thinking switches in <code class="inline-code">chat_template_kwargs</code>:
+            </p>
+            <div class="family-pills" aria-label="Model-family variants">
+              <span class="badge">deepseek</span>
+              <span class="badge">gemma</span>
+              <span class="badge">glm</span>
+              <span class="badge">gpt_oss</span>
+              <span class="badge">kimi</span>
+              <span class="badge">llama</span>
+              <span class="badge">minimax</span>
+              <span class="badge">mistral</span>
+              <span class="badge">qwen</span>
+            </div>
+
+            <table class="serving-table" aria-label="Verified local serving stacks">
+              <thead>
+                <tr>
+                  <th>Hardware</th>
+                  <th>Stack Manifest</th>
+                  <th>Engine</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>NVIDIA CUDA 12.9</strong></td>
+                  <td><code class="inline-code">torch213_cu129_vllm032</code></td>
+                  <td class="mono soft">PyTorch 2.13 · vLLM 0.32</td>
+                </tr>
+                <tr>
+                  <td><strong>NVIDIA CUDA 12.9</strong></td>
+                  <td><code class="inline-code">torch213_cu129_sglang0519</code></td>
+                  <td class="mono soft">PyTorch 2.13 · SGLang 0.5.19</td>
+                </tr>
+                <tr>
+                  <td><strong>Ascend CANN 9.0.1</strong></td>
+                  <td><code class="inline-code">torch210_ca901_vllm023</code></td>
+                  <td class="mono soft">torch-npu 2.10 · vLLM 0.23</td>
+                </tr>
+                <tr>
+                  <td><strong>Ascend CANN 9.0.1</strong></td>
+                  <td><code class="inline-code">torch210_ca901_sglang0519</code></td>
+                  <td class="mono soft">torch-npu 2.10 · SGLang 0.5.19</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Lazy Registries compact strip -->
+        <div class="registry-strip reveal">
+          <div class="registry-strip-head">
+            <h3>Lazy Registries (<code class="inline-code">agert.core.registry</code>)</h3>
+            <span class="mono muted" style="font-size:12px;">Teal: <code class="inline-code">build_flat</code> (preserves nested dicts) · Others: recursive <code class="inline-code">build_from_cfg</code></span>
+          </div>
+          <div class="registry-pills">
+            <span class="reg-pill flat">MODELS</span>
+            <span class="reg-pill flat">PLUGINS</span>
+            <span class="reg-pill">LOOPS</span>
+            <span class="reg-pill">CONTEXTS</span>
+            <span class="reg-pill">HOOKS</span>
+            <span class="reg-pill">TOOLS</span>
+            <span class="reg-pill">SANDBOXES</span>
+            <span class="reg-pill">PARSERS</span>
+            <span class="reg-pill">SEARCHES</span>
+            <span class="reg-pill">MEMORIES</span>
+            <span class="reg-pill">COMMANDS</span>
+            <span class="reg-pill">SKILLS</span>
+            <span class="reg-pill">MEDIAS</span>
+            <span class="reg-pill">MCPS</span>
+            <span class="reg-pill">AGENTS</span>
+            <span class="reg-pill">MESSAGES</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         05 · QUICK START & 06 · DOCUMENTATION
+         ================================================================ -->
+    <section id="quickstart" class="band alt">
+      <div class="container">
+        <div class="sec-head mark-prompt reveal">
+          <div class="sec-kicker">05 · Quick Start</div>
+          <h2>From clone to streaming agent in three steps.</h2>
+          <p class="sec-lead">
+            Requires Python 3.11+. Install only the optional extras you use (<code class="inline-code">code[web,mcp]</code>, <code class="inline-code">code[claude]</code>); lazy registries never import unselected SDKs.
+          </p>
+        </div>
+
+        <div class="qs-grid reveal">
+          <div class="qs-steps">
+            <div class="qs-step">
+              <div class="qs-step-label"><span>1</span> Install &amp; configure .env</div>
+              <div class="code-frame">
+                <div class="code-bar">
+                  <span>bash</span>
+                  <button type="button" class="copy-btn" data-copy-target="qs-install">Copy</button>
+                </div>
+                <pre id="qs-install"><span class="tok-f">git</span> <span class="tok-k">clone</span> <span class="tok-s">https://github.com/wanghao9610/AgeRT</span> <span class="tok-k">&amp;&amp;</span> <span class="tok-f">cd</span> AgeRT
+<span class="tok-f">python</span> <span class="tok-n">-m</span> pip <span class="tok-k">install</span> <span class="tok-n">-e</span> <span class="tok-s">code</span>
+<span class="tok-c"># Optional extras: python -m pip install -e 'code[web,mcp,claude]'</span>
+<span class="tok-f">cp</span> <span class="tok-s">.env.example</span> <span class="tok-s">.env</span></pre>
+              </div>
+            </div>
+
+            <div class="qs-step">
+              <div class="qs-step-label"><span>2</span> Launch any front end or local server</div>
+              <div class="code-frame">
+                <div class="code-bar">
+                  <span>agert · code/recipes/run.sh</span>
+                  <button type="button" class="copy-btn" data-copy-target="qs-run">Copy</button>
+                </div>
+                <pre id="qs-run"><span class="tok-c"># Terminal CLI (set AGERT_RECIPE in .env to run bare `agert` anywhere)</span>
+<span class="tok-f">agert</span> <span class="tok-s">api/deepseek-v4.1-flash</span>
+<span class="tok-f">agert</span> <span class="tok-n">-C</span> <span class="tok-s">/path/to/project</span> <span class="tok-s">api/deepseek-v4.1-flash</span>
+
+<span class="tok-c"># Browser Web UI (127.0.0.1:8765)</span>
+<span class="tok-f">agert</span> <span class="tok-k">web</span> <span class="tok-s">api/gemini-3.5-flash</span>
+
+<span class="tok-c"># Local vLLM / SGLang server + any front end in a second shell</span>
+<span class="tok-f">agert</span> <span class="tok-k">serve</span> <span class="tok-s">vllm/torch213_cu129_vllm032/qwen3vl-8b-thinking</span>
+<span class="tok-f">agert</span> <span class="tok-s">vllm/torch213_cu129_vllm032/qwen3vl-8b-thinking</span></pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="qs-col-sdk">
+            <div class="qs-step-label"><span>3</span> Embed with the Python SDK</div>
+            <div class="code-frame">
+              <div class="code-bar">
+                <span>example.py · single-shot &amp; multi-turn streaming</span>
+                <button type="button" class="copy-btn" data-copy-target="qs-sdk">Copy</button>
+              </div>
+              <pre id="qs-sdk"><span class="tok-k">import</span> asyncio
+<span class="tok-k">from</span> agert <span class="tok-k">import</span> Client, EventKind, load_config, run, tool
+
+<span class="tok-n">@tool</span>
+<span class="tok-k">def</span> <span class="tok-f">add</span>(a: int, b: int) -&gt; int:
+    <span class="tok-c">"""Add two integers."""</span>
+    <span class="tok-k">return</span> a + b
+
+<span class="tok-k">async def</span> <span class="tok-f">main</span>() -&gt; <span class="tok-n">None</span>:
+    cfg = load_config(<span class="tok-s">"code/recipes/api/deepseek-v4.1-flash/sdk.json"</span>)
+
+    <span class="tok-c"># Single-shot run</span>
+    result = <span class="tok-k">await</span> run(<span class="tok-s">"Compute 19 + 23 using add."</span>, cfg, tools=[add])
+    print(result.message.text)
+
+    <span class="tok-c"># Multi-turn streaming session</span>
+    <span class="tok-k">async with</span> Client(cfg, tools=[add]) <span class="tok-k">as</span> client:
+        <span class="tok-k">async for</span> event <span class="tok-k">in</span> client.send(<span class="tok-s">"Now add 100 to the previous result."</span>):
+            <span class="tok-k">if</span> event.kind <span class="tok-k">is</span> EventKind.TEXT:
+                print(event.data, end=<span class="tok-s">""</span>, flush=<span class="tok-n">True</span>)
+
+asyncio.run(main())</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- 06 · Documentation Grid -->
+        <div id="docs" class="docs-section">
+          <div class="sec-head mark-dot reveal">
+            <div class="sec-kicker">06 · Documentation</div>
+            <h2>Project guides, ordered from first run to full reference.</h2>
+          </div>
+
+          <div class="docs-grid reveal">
+            <a class="doc-card" href="https://github.com/wanghao9610/AgeRT/blob/main/docs/mds/agert-project/getting-started.md" target="_blank" rel="noopener">
+              <div class="doc-card-top"><span>01 · GUIDE</span><span class="doc-arrow">↗</span></div>
+              <h3>Getting Started</h3>
+              <p>Install optional extras, configure <code class="inline-code">.env</code>, run every front end, and write a minimal plugin config from scratch.</p>
+            </a>
+
+            <a class="doc-card" href="https://github.com/wanghao9610/AgeRT/blob/main/docs/mds/agert-project/architecture.md" target="_blank" rel="noopener">
+              <div class="doc-card-top"><span>02 · CORE</span><span class="doc-arrow">↗</span></div>
+              <h3>Architecture &amp; Core Runtime</h3>
+              <p>Microkernel boundaries, single-turn execution flow, core primitives, hook points, and all lazy registries.</p>
+            </a>
+
+            <a class="doc-card" href="https://github.com/wanghao9610/AgeRT/blob/main/docs/mds/agert-project/plugins-and-extension.md" target="_blank" rel="noopener">
+              <div class="doc-card-top"><span>03 · PLUGINS</span><span class="doc-arrow">↗</span></div>
+              <h3>Plugins &amp; Extension Guide</h3>
+              <p>Plugin lifecycle, built-in plugins by category, slash commands, and authoring custom <code class="inline-code">Tool</code>, <code class="inline-code">Plugin</code>, <code class="inline-code">Hook</code>, and <code class="inline-code">Model</code> classes.</p>
+            </a>
+
+            <a class="doc-card" href="https://github.com/wanghao9610/AgeRT/blob/main/docs/mds/agert-project/apps-and-recipes.md" target="_blank" rel="noopener">
+              <div class="doc-card-top"><span>04 · APPS</span><span class="doc-arrow">↗</span></div>
+              <h3>Applications &amp; Recipes</h3>
+              <p>Comparing CLI, Web UI, MCP, and Python SDK, keyboard shortcuts, WebSocket auth, and <code class="inline-code">agert</code> / <code class="inline-code">run.sh</code> recipes.</p>
+            </a>
+
+            <a class="doc-card" href="https://github.com/wanghao9610/AgeRT/blob/main/docs/mds/agert-project/models-and-serving.md" target="_blank" rel="noopener">
+              <div class="doc-card-top"><span>05 · MODELS</span><span class="doc-arrow">↗</span></div>
+              <h3>Models &amp; Local Serving</h3>
+              <p>Switching model backends, cloud APIs, and serving SGLang or vLLM on NVIDIA CUDA 12.9 and Ascend CANN 9.0.1.</p>
+            </a>
+
+            <a class="doc-card" href="https://github.com/wanghao9610/AgeRT/blob/main/docs/mds/agert-project/configuration.md" target="_blank" rel="noopener">
+              <div class="doc-card-top"><span>06 · SCHEMA</span><span class="doc-arrow">↗</span></div>
+              <h3>Configuration Reference</h3>
+              <p>Matching JSON and Python dataclass examples, <code class="inline-code">${VAR}</code> substitution rules, and the complete field reference.</p>
+            </a>
+          </div>
+
+          <div class="doc-extras reveal">
+            <span>Serving environment manifests:</span>
+            <div class="doc-extras-links">
+              <a href="https://github.com/wanghao9610/AgeRT/blob/main/code/requirements/README.md" target="_blank" rel="noopener">Runtime Dependencies (CUDA 12.9 &amp; Ascend CANN 9.0.1) ↗</a>
+              <a href="https://github.com/wanghao9610/AgeRT/blob/main/code/requirements/torch210_ca901_sglang0519/README.md" target="_blank" rel="noopener">SGLang on Ascend CANN 9.0.1 ↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Architecture SVG Full-Screen Lightbox -->
+  <div class="lightbox" id="arch-lightbox" role="dialog" aria-modal="true" aria-label="AgeRT Architecture Diagram" hidden>
+    <div class="lightbox-inner">
+      <button type="button" class="lightbox-close" id="arch-close">✕ Close (Esc)</button>
+      <img class="arch-img" src="./srcs/agert-architecture-light.svg" alt="AgeRT four-layer microkernel architecture diagram">
+    </div>
+  </div>
+
+  <!-- Site Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <svg class="logo" viewBox="0 0 12 12" aria-hidden="true"><use href="#logo"/></svg>
+          <span>AgeRT</span>
+          <span class="muted">· Minimal-Core Python Agent Runtime</span>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/wanghao9610/AgeRT" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/wanghao9610/AgeRT/blob/main/README.md" target="_blank" rel="noopener">README</a>
+          <a href="https://github.com/wanghao9610/AgeRT/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+          <a href="./index_zh.html" hreflang="zh-CN" data-lang-link="zh">简体中文</a>
+        </div>
+      </div>
+      <div class="footer-sub">
+        <span>Released under the <a href="https://github.com/wanghao9610/AgeRT/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>.</span>
+        <span>Built with <a href="https://github.com/wanghao9610/STAR" target="_blank" rel="noopener">STAR</a> (Systematic Toolchain for AI Research).</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
