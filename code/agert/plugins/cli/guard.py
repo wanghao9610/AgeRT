@@ -57,10 +57,11 @@ class GuardedTool:
             ``ToolOutput`` produced by the wrapped tool.
 
         Raises:
-            asyncio.CancelledError: When the user declines the approval prompt
-                with ``Answer.NO``; raised as ``CancelledError`` (a
-                ``BaseException``) so ``Session._call`` aborts the run rather
-                than turning the refusal into a tool error for the model.
+            asyncio.CancelledError: When the approval prompt returns anything
+                other than ``Answer.YES`` or ``Answer.ALWAYS``; raised as
+                ``CancelledError`` (a ``BaseException``) so ``Session._call``
+                aborts the run rather than turning the refusal into a tool error
+                for the model.
         """
         permission = self.plugin.permission
         if not permission.allows(self.name):

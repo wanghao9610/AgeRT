@@ -20,7 +20,8 @@ transformers==5.12.1
 # Newer cuDNN frontends require the CUDA 13 CUTLASS extra.
 nvidia-cudnn-frontend==1.28.0
 
-# AgeRT CLI and skill loader, run from the source tree with PYTHONPATH=code.
+# AgeRT core runtime dependencies (install ./code with --no-deps per README.md
+# so the overridden SGLang and openai==2.54.0 versions stay intact).
 markdown-it-py
 prompt-toolkit>=3.0
 PyYAML>=6.0

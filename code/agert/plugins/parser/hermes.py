@@ -92,6 +92,12 @@ class HermesParser(Parser):
         Returns:
             ``ParseResult`` with all ``<tool_call>`` tags removed from ``text``
             and parsed ``ToolCall`` entries in order of appearance.
+
+        Raises:
+            json.JSONDecodeError: If a closed ``<tool_call>`` block contains
+                malformed JSON.
+            ValueError: If a ``<tool_call>`` payload fails validation or lacks
+                a matching closing tag after its JSON object.
         """
         decoder = json.JSONDecoder()
         calls: list[ToolCall] = []

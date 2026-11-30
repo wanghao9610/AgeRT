@@ -278,7 +278,9 @@ class DockerSandbox(Sandbox):
             Decoded raw file contents.
 
         Raises:
-            OSError: If ``docker exec ... base64`` returns a non-zero exit code.
+            FileNotFoundError: If ``path`` does not exist inside the container.
+            IsADirectoryError: If ``path`` refers to a directory.
+            OSError: If ``docker exec ... base64`` fails for any other reason.
         """
         # Encode as base64 so binary bytes survive text stream decoding intact.
         stdout, stderr, code = await run_process(

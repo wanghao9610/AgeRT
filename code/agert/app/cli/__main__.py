@@ -51,7 +51,11 @@ def load(path: str | os.PathLike[str], cls: type[_C] = CLIConfig) -> _C:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Parse CLI arguments, verify an interactive TTY, and run the ``CLI`` app."""
+    """Parse CLI arguments, verify an interactive TTY, and run the ``CLI`` app.
+
+    Args:
+        argv: Optional CLI argument sequence overriding ``sys.argv[1:]``.
+    """
     parser = argparse.ArgumentParser(prog="agert", description="Chat with an agent.")
     parser.add_argument("--config", required=True, help="JSON file of a CLIConfig")
     add_cwd(parser)

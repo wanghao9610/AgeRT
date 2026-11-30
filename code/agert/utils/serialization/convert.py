@@ -51,6 +51,7 @@ def from_dict(cls: type[_T], data: Mapping[str, Any], path: str | None = None) -
         recursively converted according to ``cls``'s type hints.
 
     Raises:
+        TypeError: If ``data`` is not a mapping.
         ValueError: If ``data`` contains a key that is not an ``init`` field of
             ``cls``, identifying the offending field path.
     """

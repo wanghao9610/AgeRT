@@ -55,10 +55,11 @@ class CLIPlugin(Plugin):
         self.terminal: Terminal | Follower | None = None
 
     def attach(self, terminal: Terminal | Follower) -> None:
-        """Bind an interactive ``Terminal`` and instantiate registered slash commands.
+        """Bind an interactive ``Terminal`` or ``Follower`` and instantiate commands.
 
         Args:
-            terminal: Active UI frontend implementing ``Terminal``.
+            terminal: Active frontend or SDK observer implementing ``Terminal``
+                or ``Follower``.
         """
         self.terminal = terminal
         # Keep "help" at the top of /help output, followed alphabetically by others.

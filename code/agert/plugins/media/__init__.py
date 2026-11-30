@@ -3,8 +3,8 @@
 Provides ``MediaPlugin`` and ``MediaHook`` to store binary attachments and rich
 documents out-of-band in ``MediaStore`` (under ``media://`` URIs) and expand
 them into model-ready inline payloads on outgoing requests, alongside document,
-image, and video helpers and the shared ``ingest_attachment`` /
-``build_user_message`` pipeline.
+image, and video helpers and the shared ``ingest_attachment``,
+``resolve_at_attachments``, and ``build_user_message`` pipeline.
 """
 
 from agert.utils.files.paths import extract_at_mentions

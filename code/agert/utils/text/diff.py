@@ -23,6 +23,13 @@ def diff_lines(before: str, after: str) -> tuple[list[tuple[int | None, str, str
     Context uses the new line numbers; deletions use the old line numbers.
     Two unchanged lines surround each change, with ``(None, " ", "⋮")``
     separating hunks. Line endings are retained for missing-newline markers.
+
+    Args:
+        before: Original text before modification.
+        after: Updated text after modification.
+
+    Returns:
+        Three-tuple ``(rows, added, removed)`` of diff lines and line-change counts.
     """
     a, b = _split_nl(before), _split_nl(after)
     rows: list[tuple[int | None, str, str]] = []

@@ -62,10 +62,11 @@ def store_put(store: Media, data: bytes, mime: str, *, name: str = "") -> MediaR
 class MediaStore(Media):
     """Filesystem-backed ``Media`` store keyed by SHA-256 content digest.
 
-    Storing blobs under their SHA-256 hash automatically deduplicates identical
-    media payloads and keeps session message history compact. Sidecar metadata
-    files (``<id>.json``) preserve MIME types and optional filenames for
-    ``media://`` tool lookups and authenticated Web UI previews.
+    Registered under ``"store"`` in ``MEDIAS``. Storing blobs under their
+    SHA-256 hash automatically deduplicates identical media payloads and keeps
+    session message history compact. Sidecar metadata files (``<id>.json``)
+    preserve MIME types and optional filenames for ``media://`` tool lookups and
+    authenticated Web UI previews.
 
     Attributes:
         root: Directory where content-addressed media files are persisted.

@@ -216,8 +216,8 @@ class ChatModel(Model):
             reason.
 
         Raises:
-            RuntimeError: If the response includes tool calls but terminated
-                with an incomplete ``finish_reason``.
+            RuntimeError: If ``choices`` is empty or if the response includes
+                tool calls with an incomplete ``finish_reason``.
         """
         choices = data.get("choices") or ()
         if not choices:
@@ -469,6 +469,10 @@ class ChatModel(Model):
         Returns:
             Assistant ``Message`` containing ``ThinkBlock``, ``TextBlock``, and
             ``ToolCallBlock`` instances in order.
+
+        Raises:
+            RuntimeError: If tool-call arguments are invalid JSON or do not
+                decode to a dictionary.
         """
         blocks: list[Block] = []
         if self.reasoning_field:

@@ -1411,7 +1411,7 @@ section.band.alt {
   line-height: 1.65;
 }
 
-/* === Section 2: Architecture, Turn Flow & Diagram === */
+/* === Section 01: Architecture, Turn Flow & Diagram === */
 
 .flow-strip {
   display: grid;
@@ -1707,7 +1707,7 @@ section.band.alt {
   color: var(--accent);
 }
 
-/* === Section 3: Interactive Module #2 — 11-Plugin Assembler === */
+/* === Section 02: Interactive Module #2 — 11-Plugin Assembler === */
 
 .preset-bar {
   display: flex;
@@ -2171,7 +2171,7 @@ section.band.alt {
 .tok-f { color: var(--accent); }
 .tok-p { color: var(--accent); font-weight: 700; user-select: none; }
 
-/* === Section 4: Interactive Module #3 — One Config, Four Front Ends === */
+/* === Section 03: Interactive Module #3 — One Config, Four Front Ends === */
 
 .fe-tabs {
   position: relative;
@@ -2411,7 +2411,7 @@ section.band.alt {
 
 .mcp-tool-card:last-child { margin-bottom: 0; }
 
-/* === Section 5: Models, Local Serving & 16 Registries === */
+/* === Section 04: Models, Local Serving & 16 Registries === */
 
 .models-layout {
   display: grid;
@@ -2620,7 +2620,7 @@ section.band.alt {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
-/* === Section 6: Quick Start & Docs === */
+/* === Section 05 & 06: Quick Start & Documentation === */
 
 .qs-grid {
   display: grid;

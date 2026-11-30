@@ -30,9 +30,9 @@ def annotation_schema(annotation: Any) -> dict[str, Any]:
     """Convert a Python type annotation into a JSON Schema fragment.
 
     Supports ``Literal[...]``, ``Union[...]`` / ``|`` unions, parameterized
-    ``list[T]`` and ``dict[K, V]``, and the primitive types in ``_TYPES``.
-    Unrecognized or missing annotations (such as ``inspect.Parameter.empty``)
-    yield an empty unconstrained schema ``{}``.
+    ``list[T]``, ``tuple[...]``, ``Sequence[T]``, and ``dict[K, V]``, and the
+    primitive types in ``_TYPES``. Unrecognized or missing annotations (such as
+    ``inspect.Parameter.empty``) yield an empty unconstrained schema ``{}``.
 
     Args:
         annotation: Resolved type annotation object from a parameter signature.
@@ -77,7 +77,7 @@ def annotation_schema(annotation: Any) -> dict[str, Any]:
 
 
 def _eval_annotation(annotation: Any, fn: Callable[..., Any]) -> Any:
-    """Evaluate a postponed string annotation in ``fn``'s global namespace."""
+    """Evaluate a postponed string annotation in ``fn``'s global and closure namespaces."""
     if not isinstance(annotation, str):
         return annotation
     target: Any = inspect.unwrap(fn)

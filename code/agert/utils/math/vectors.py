@@ -16,6 +16,9 @@ def cosine_similarity(a: Sequence[float], b: Sequence[float]) -> float:
     Returns:
         Cosine similarity in ``[-1.0, 1.0]``, or ``0.0`` if either vector has
         zero Euclidean norm.
+
+    Raises:
+        ValueError: If ``a`` and ``b`` have different lengths.
     """
     if len(a) != len(b):
         raise ValueError(f"vector length mismatch: {len(a)} != {len(b)}")

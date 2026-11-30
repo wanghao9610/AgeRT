@@ -2,14 +2,16 @@
  * @fileoverview Client-side controller for the AgeRT web UI.
  *
  * Manages the WebSocket connection to the AgeRT web server, renders escaped
- * HTML chat entries sent by the server, handles interactive approval/question
- * prompts, maintains per-chat draft prompts and command/path autocomplete
- * menus, and binds keyboard/mouse interactions.
+ * HTML chat entries sent by the server, uploads and previews multimodal file
+ * attachments, handles interactive approval/question prompts, maintains
+ * per-chat draft prompts and command/path autocomplete menus, and binds
+ * keyboard/mouse interactions.
  *
  * Security model: finished entries and pending question bodies arrive as
- * server-escaped HTML and are inserted via `innerHTML`; all client-originated
- * strings (statuses, error toasts, chat titles, thinking previews) are written
- * strictly via `textContent` or `createTextNode`.
+ * server-escaped HTML and are inserted via `innerHTML`, raster previews load
+ * exclusively from same-origin `media/...` routes under `img-src 'self'`, and
+ * all client-originated strings (statuses, error toasts, chat titles, thinking
+ * previews) are written strictly via `textContent` or `createTextNode`.
  */
 
 /**

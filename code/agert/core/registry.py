@@ -202,8 +202,8 @@ class Registry:
             key: Dotted import path in ``pkg.mod.Attr`` form.
 
         Returns:
-            ``(obj, None)`` on success, or ``(None, exc)`` if importing or
-            attribute lookup fails.
+            ``(obj, None)`` on success, or ``(None, exc)`` if importing,
+            attribute lookup, or callable validation fails.
         """
         module_name, _, attr = key.rpartition(".")
         if not module_name or not attr:
@@ -389,14 +389,16 @@ def build_from_cfg(
     Args:
         cfg: Configuration dictionary containing ``"type"`` or a dataclass
             instance with a ``type`` field.
-        registry: Target ``Registry`` used to resolve ``type`` and nested dicts.
         *args: Positional arguments forwarded to the resolved constructor.
+        registry: Target ``Registry`` used to resolve ``type`` and nested dicts.
         **kwargs: Keyword arguments overriding or supplementing fields in ``cfg``.
 
     Returns:
         Instantiated component object.
 
     Raises:
+        KeyError: If ``cfg`` is a dict without ``"type"`` or ``type`` is not
+            registered.
         TypeError: If ``cfg`` is neither a dict nor a dataclass instance, or if
             the resolved class rejects an unexpected configuration field.
     """
@@ -445,12 +447,16 @@ def build_flat(cfg: Any, *args: Any, registry: Registry, **kwargs: Any) -> Any:
     Args:
         cfg: Configuration dictionary containing ``"type"`` or a dataclass
             instance delegated to :func:`build_from_cfg`.
-        registry: Target ``Registry`` used to resolve ``type``.
         *args: Positional arguments forwarded to the resolved constructor.
+        registry: Target ``Registry`` used to resolve ``type``.
         **kwargs: Keyword arguments merged with ``cfg`` entries.
 
     Returns:
         Instantiated component object.
+
+    Raises:
+        KeyError: If ``cfg`` is a dict without ``"type"`` or ``type`` is not
+            registered.
     """
     if not isinstance(cfg, dict):
         return build_from_cfg(cfg, *args, registry=registry, **kwargs)

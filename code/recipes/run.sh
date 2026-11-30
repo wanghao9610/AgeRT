@@ -96,6 +96,8 @@ canonicalize_path() {
     fi
 }
 
+# Conda deactivate/activate hooks may reference unbound backup variables (e.g.
+# CONDA_BACKUP_ADDR2LINE); disable nounset temporarily and restore caller flags.
 activate_conda_env() {
     local conda_sh="$1" env_dir="$2" flags status=0
     flags="$-"
@@ -349,6 +351,8 @@ if "${sglang_runtime}"; then
     fi
     target_prefix="$(env_prefix_of "${python_bin}")"
     target_real_prefix="$(canonicalize_path "${target_prefix}")"
+    # Match both logical and canonical prefixes so symlinked cluster paths and
+    # binary PYTHON_HOME entries are stripped from the NPU library path.
     if [[ "${target_device}" == npu && -n "${default_prefix}" && "${default_real_prefix}" != "${target_real_prefix}" ]]; then
         IFS=: read -ra libraries <<< "${LD_LIBRARY_PATH:-}"
         filtered_libs=""

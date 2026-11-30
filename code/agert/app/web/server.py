@@ -1,8 +1,9 @@
-"""HTTP static-asset server and authenticated WebSocket transport for ``agert.app.web``.
+"""HTTP static-asset, media-upload, and authenticated WebSocket transport for ``agert.app.web``.
 
-Defines ``Server`` (serving the single-page app shell and enforcing token
-authentication on ``/ws``) and ``Page`` (bridging one connected browser tab with
-the active ``Chat`` session via a bounded non-blocking outbox queue).
+Defines ``Server`` (serving the single-page app shell, authenticated ``/auth``,
+``/upload``, and ``/media`` endpoints, and token-authenticated ``/ws`` upgrades)
+and ``Page`` (bridging one connected browser tab with the active ``Chat``
+session via a bounded non-blocking outbox queue).
 """
 
 from __future__ import annotations
@@ -57,10 +58,11 @@ HEADERS: dict[str, str] = {
 
 
 class Server:
-    """``aiohttp`` HTTP server hosting static files and authenticated WebSockets.
+    """``aiohttp`` HTTP server hosting static assets, media endpoints, and WebSockets.
 
-    Static assets are served to any requester, whereas ``/ws`` upgrades require
-    a constant-time token match against ``app.token`` within ``HELLO_SECONDS``.
+    Static shell assets are served to any requester, whereas ``/ws`` upgrades,
+    ``POST /auth``, ``POST /upload``, and ``GET /media/{chat_id}/{media_id}``
+    require constant-time token authentication against ``app.token``.
 
     Attributes:
         app: Owning ``Web`` coordinator holding chats, active pages, and token.

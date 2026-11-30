@@ -1,7 +1,8 @@
 """Search backend and search tool plugin configurations.
 
-Defines ``LocalSearchConfig`` for indexing local text files on session startup
-and ``SearchPluginConfig`` for exposing the ``search`` tool to the agent.
+Defines ``LocalSearchConfig`` for indexing local text and document files on
+session startup and ``SearchPluginConfig`` for exposing the ``search`` tool to
+the agent.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from agert.core.config import Config
 
 @dataclass(kw_only=True)
 class LocalSearchConfig(Config):
-    """Keyword search backend indexing local text files when a session starts.
+    """Keyword search backend indexing local text and document files on startup.
 
     Attributes:
         type: Registry key identifying the local search backend (``"local"``).

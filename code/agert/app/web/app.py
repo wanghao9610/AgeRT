@@ -70,6 +70,7 @@ class Chat(Interface):
             before ``open``.
         closed: Event set by ``close`` to tear down the session holder task.
         tasks: Active background tasks spawned by user submissions or commands.
+        uploads: Active worker-thread futures writing uploaded media to disk.
     """
 
     shortcuts: tuple[tuple[str, str], ...] = SHORTCUTS
@@ -518,13 +519,16 @@ class Web:
     Attributes:
         config: Base ``WebConfig`` cloned for each newly opened ``Chat``.
         console: ``Rich`` console used for startup banner and shutdown summary output.
-        server: ``Server`` instance handling static files and WebSocket upgrades.
-        token: Cryptographically random URL-safe bearer token required for ``/ws``.
+        server: ``Server`` instance handling static files, media uploads, and WebSocket upgrades.
+        token: Cryptographically random URL-safe bearer token authenticating
+            WebSocket connections and HTTP media/auth endpoints.
         chats: Ordered mapping from chat ID to open ``Chat`` instances.
         pages: Set of currently connected and authenticated ``Page`` tabs.
         listed: Last chat-list payload broadcast to pages for change detection, or
             ``None`` before the first broadcast.
         tasks: Background tasks spawned for asynchronous chat restarts/closures.
+        stopping: Whether server shutdown has begun so closing chats skip opening
+            replacement sessions.
         usage: Cumulative ``Usage`` across all closed chats in this process.
         turns: Cumulative turn count across all closed chats in this process.
     """

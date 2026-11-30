@@ -1,6 +1,6 @@
 """Asynchronous subprocess execution with timeouts and output truncation.
 
-This module provides ``run_process`` and ``clip_output`` for running external
+This module provides ``run_process`` for running external
 commands safely in ``asyncio`` applications (such as shell/Python tools and
 local or Docker sandboxes). It depends solely on the Python standard library
 and assumes a POSIX environment supporting ``start_new_session=True`` and

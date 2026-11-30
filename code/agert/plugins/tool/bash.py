@@ -1,8 +1,7 @@
 """Shell command execution tool and shared command-tool helpers.
 
 Defines ``BashTool`` (registered under ``TOOLS["bash"]``) and the
-``command_result`` formatter shared with ``PythonTool``. The command schema
-builder lives in ``utils.serialization.schema`` and is re-exported here.
+``command_result`` formatter shared with ``PythonTool``.
 """
 
 from __future__ import annotations

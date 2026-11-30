@@ -49,6 +49,7 @@ class ClaudeModel(Model):
     rejects it.
 
     Attributes:
+        media_kinds: Media MIME prefixes accepted natively (``("image",)``).
         model: Anthropic model identifier.
         base_url: Base URL of the Anthropic Messages endpoint.
         api_key_env: Environment variable holding the Anthropic API key.
@@ -331,9 +332,9 @@ class ClaudeModel(Model):
             messages: Ordered conversation history.
 
         Returns:
-            List of Anthropic message dictionaries with merged consecutive tool
-            results and a trailing user prompt if history ends on an assistant
-            turn.
+            List of Anthropic message dictionaries omitting ``"system"`` turns,
+            merging consecutive same-role turns, and padding leading or
+            trailing assistant turns with a user prompt.
         """
         out: list[dict[str, Any]] = []
         for message in messages:
@@ -374,8 +375,9 @@ class ClaudeModel(Model):
             tokens).
 
         Raises:
-            RuntimeError: If ``stop_reason`` is ``"refusal"`` or if generation
-                stopped at ``"max_tokens"`` while emitting a tool call.
+            RuntimeError: If ``stop_reason`` is ``"refusal"``, if generation
+                ended with a non-terminal stop reason while emitting a tool
+                call, or if tool arguments are not a JSON object.
         """
         stop = data["stop_reason"] or ""
         calls = [block for block in data["content"] if block["type"] == "tool_use"]
@@ -498,6 +500,9 @@ def _decode(part: dict[str, Any]) -> Block | None:
     Returns:
         Corresponding ``TextBlock``, ``ThinkBlock``, or ``ToolCallBlock``, or
         ``None`` for empty text or unrecognized block types.
+
+    Raises:
+        RuntimeError: If ``tool_use`` input is not a dictionary.
     """
     kind = part["type"]
     if kind == "text":

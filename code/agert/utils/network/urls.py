@@ -50,8 +50,8 @@ def url_origin(url: str) -> str:
         url: Raw URL that may embed credentials or tokens.
 
     Returns:
-        Origin string ``"<scheme>://<host>"``, or ``"***"`` if ``url`` cannot
-        be parsed cleanly.
+        Origin string ``"<scheme>://<host>[:<port>]"``, or ``"***"`` if ``url``
+        cannot be parsed cleanly.
     """
     if not isinstance(url, str):
         return "***"

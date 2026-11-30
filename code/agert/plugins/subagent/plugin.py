@@ -2,7 +2,7 @@
 
 Registers ``SubagentPlugin`` under ``PLUGINS["subagent"]``. It enforces a
 configurable ``max_depth`` using ``session.resources[DEPTH]`` and delegates
-subtasks to ``SessionSubagent``.
+subtasks to a ``Subagent`` runner (``SessionSubagent`` by default).
 """
 
 from __future__ import annotations

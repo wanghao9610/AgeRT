@@ -168,7 +168,8 @@ def from_dict(data: Mapping[str, Any]) -> Block:
         Reconstructed concrete ``Block`` subclass instance.
 
     Raises:
-        ValueError: If ``data["type"]`` does not match any known block kind.
+        ValueError: If ``"type"`` is missing or ``data["type"]`` does not match
+            any known block kind.
     """
     data = dict(data)
     if "type" not in data:

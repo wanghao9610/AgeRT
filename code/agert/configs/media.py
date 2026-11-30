@@ -19,8 +19,8 @@ class MediaPluginConfig(Config):
     Attributes:
         type: Registry key identifying the media plugin (``"media"``).
         root: Optional directory path where stored media blobs persist across
-            sessions. When ``None``, each session creates a temporary directory
-            and cleans it up on close.
+            sessions. When ``None`` or empty, each session creates a temporary
+            directory and cleans it up on close.
         max_image_edge: Maximum longest-side resolution (pixels) for images sent
             to models; originals remain untouched in storage for lossless crops.
         max_frame_edge: Maximum longest-side resolution (pixels) for extracted
@@ -42,7 +42,7 @@ class MediaPluginConfig(Config):
     """
 
     type: str = "media"
-    # Persistent directory for blobs, or None for a session-scoped temp directory.
+    # Persistent directory for blobs, or None/empty for a session-scoped temp directory.
     root: str | None = None
     # Longest-side pixel cap for images sent to models (stored originals stay intact).
     max_image_edge: int = 2048

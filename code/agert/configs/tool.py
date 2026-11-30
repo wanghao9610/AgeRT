@@ -1,9 +1,9 @@
 """Built-in tool and tool-bundle plugin configurations.
 
-Defines configuration dataclasses for shell, Python, and file tools as well as
-``ToolPluginConfig``. When paired with ``SandboxPluginConfig``, tools execute
-inside the configured sandbox; otherwise they operate directly on the host
-without isolation.
+Defines configuration dataclasses for shell, Python, file, document, image, and
+video tools as well as ``ToolPluginConfig``. When paired with
+``SandboxPluginConfig``, tools execute inside the configured sandbox; otherwise
+they operate directly on the host without isolation.
 """
 
 from __future__ import annotations

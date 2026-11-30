@@ -62,6 +62,9 @@ class CompactContext(Context):
                 built-in summary instruction when ``None`` or empty.
             bytes_per_token: Approximate UTF-8 bytes per token used for fast
                 length estimation without a tokenizer.
+
+        Raises:
+            ValueError: If ``bytes_per_token`` is not positive.
         """
         if bytes_per_token <= 0:
             raise ValueError("bytes_per_token must be positive")
@@ -314,6 +317,9 @@ def estimate_tokens(messages: Sequence[Message], bytes_per_token: float) -> floa
     Returns:
         Estimated token count combining text byte floor division and media
         modality heuristics.
+
+    Raises:
+        ValueError: If ``bytes_per_token`` is not positive.
     """
     if bytes_per_token <= 0:
         raise ValueError("bytes_per_token must be positive")

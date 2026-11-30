@@ -245,8 +245,8 @@ class CLI(Interface):
             text: Submitted prompt text (including ``!`` prefix for shell runs).
             shell: Unused in the terminal CLI; preserved for ``Interface``
                 compatibility.
-            attachments: Staged ``IngestedAttachment`` objects auto-attached
-                from ``@file`` mentions.
+            attachments: Staged ``IngestedAttachment`` items accompanying the
+                submitted prompt.
         """
         if text:
             self.print(render.user(text))

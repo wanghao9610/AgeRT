@@ -46,6 +46,8 @@ class ResponsesModel(CompatModel):
             for verbatim round-tripping.
         tool_options: Default function-tool schema flags merged into each tool
             definition (disabling strict schema mode by default).
+        effort: Optional reasoning effort level forwarded inside ``reasoning``
+            and inspected by UI status displays.
         image_detail: Image detail setting forwarded on ``input_image`` items.
     """
 
@@ -227,8 +229,8 @@ class ResponsesModel(CompatModel):
             Decoded assistant ``Message``, token ``Usage``, and status/reason.
 
         Raises:
-            RuntimeError: If ``status`` is ``"failed"`` or if an
-                ``"incomplete"`` response contains truncated function calls.
+            RuntimeError: If ``status`` is ``"failed"`` or if a non-completed
+                response contains truncated function calls.
         """
         reason = data["status"]
         output = data.get("output") or ()
@@ -256,6 +258,10 @@ class ResponsesModel(CompatModel):
             ``ThinkBlock``, ``TextBlock``, or ``ToolCallBlock`` carrying the raw
             item under ``meta[self.item_key]``, or ``None`` for unhandled item
             types.
+
+        Raises:
+            RuntimeError: If function-call arguments are invalid JSON or do not
+                decode to a dictionary.
         """
         meta = {self.item_key: item}
         if item["type"] == "reasoning":
@@ -328,9 +334,9 @@ class ResponsesModel(CompatModel):
             message: Assistant ``Message`` from conversation history.
 
         Returns:
-            Encoded input items for the assistant message, or an empty list if
-            the message holds only ``ThinkBlock`` entries (which the API rejects
-            without a paired following output item).
+            Encoded input items for the assistant message, with any trailing
+            dangling ``"reasoning"`` items stripped because the API requires
+            each reasoning item to be followed by an output item.
         """
         items = [item for block in message.blocks if (item := self.item(block))]
         # Reasoning is only accepted together with the output item that follows it.

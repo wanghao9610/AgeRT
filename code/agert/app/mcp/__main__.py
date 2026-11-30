@@ -20,7 +20,11 @@ if TYPE_CHECKING:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Parse CLI arguments, load ``MCPConfig``, and run the MCP stdio server."""
+    """Parse CLI arguments, load ``MCPConfig``, and run the MCP stdio server.
+
+    Args:
+        argv: Optional CLI argument sequence overriding ``sys.argv[1:]``.
+    """
     parser = argparse.ArgumentParser(
         prog="agert-mcp", description="Offer an agent to other programs over MCP, on stdio."
     )

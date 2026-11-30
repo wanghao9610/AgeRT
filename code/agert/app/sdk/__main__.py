@@ -27,7 +27,14 @@ def now() -> str:
 
 
 async def approve(approval: Approval) -> bool:
-    """Prompt on stdin to approve or deny a guarded tool invocation."""
+    """Prompt on stdin to approve or deny a guarded tool invocation.
+
+    Args:
+        approval: Pending tool call metadata and active session context.
+
+    Returns:
+        ``True`` when the user enters ``"y"`` (case-insensitive), else ``False``.
+    """
     args = json.dumps(approval.args, ensure_ascii=False, indent=2)
     question = f"\nRun {approval.name}? {args}\n[y/N] "
     # In a thread, so that the agent's session goes on meanwhile.
@@ -35,6 +42,12 @@ async def approve(approval: Approval) -> bool:
 
 
 async def _run(config_path: str | os.PathLike[str], prompts: list[str]) -> None:
+    """Load ``config_path`` and run ``prompts`` sequentially in one ``Client`` session.
+
+    Args:
+        config_path: Filesystem path to the JSON configuration file.
+        prompts: Ordered prompt strings sent to the agent in sequence.
+    """
     config = load_config(config_path)
     async with Client(config, approve=approve, tools=[now]) as client:
         for prompt in prompts:
@@ -46,7 +59,11 @@ async def _run(config_path: str | os.PathLike[str], prompts: list[str]) -> None:
 
 
 def show(event: Event) -> None:
-    """Format and print one streamed SDK event to stdout."""
+    """Format and print one streamed SDK event to stdout.
+
+    Args:
+        event: Streamed ``Event`` produced by ``Client.send``.
+    """
     if event.kind is EventKind.TEXT:
         print(event.data, end="", flush=True)
     elif event.kind is EventKind.TOOL_CALL:
@@ -57,7 +74,11 @@ def show(event: Event) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Parse SDK arguments and run the prompts in order."""
+    """Parse SDK arguments and run the prompts in order.
+
+    Args:
+        argv: Optional CLI argument sequence overriding ``sys.argv[1:]``.
+    """
     parser = argparse.ArgumentParser(prog="agert-sdk", description="Run prompts in one agent session.")
     parser.add_argument("--config", required=True, help="JSON file of an AgentConfig")
     add_cwd(parser)

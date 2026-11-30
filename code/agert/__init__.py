@@ -11,8 +11,8 @@ Exports:
         ``HookPoint``, ``Message``, ``RunResult``, ``Stop``.
     Application SDK: ``Client``, ``EventKind``, ``RunError``, ``load_config``,
         ``run``, ``stream``.
-    Plugins and tools: ``Answer``, ``Approval``, ``Tool``, ``ToolResult``,
-        ``tool``.
+    Plugins and tools: ``Answer``, ``Approval``, ``Attachment``, ``Tool``,
+        ``ToolResult``, ``tool``.
 """
 
 from __future__ import annotations

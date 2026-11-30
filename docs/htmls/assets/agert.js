@@ -1,8 +1,9 @@
 /* ==========================================================================
    AgeRT Project Landing Page — Native Interactive Controller
-   Zero external dependencies. Handles default-dark theme sync, Hero Canvas 2D
-   network, spotlight & 3D tilt, Web UI rail sandbox, HookPoint & Registry
-   source probes, plugin JSON assembler, sliding front-end tabs, and copy.
+   Zero external dependencies. Handles default-dark theme sync, language-link
+   resolution, Hero Canvas 2D network, spotlight & 3D tilt, architecture SVG
+   lightbox, Web UI rail sandbox, HookPoint & Registry source probes, plugin
+   JSON assembler, sliding front-end tabs, model provider preview, and copy.
    ========================================================================== */
 
 (() => {

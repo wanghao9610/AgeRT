@@ -22,7 +22,11 @@ if TYPE_CHECKING:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Parse CLI arguments, configure ``WebConfig``, and run the web server."""
+    """Parse CLI arguments, configure ``WebConfig``, and run the web server.
+
+    Args:
+        argv: Optional CLI argument sequence overriding ``sys.argv[1:]``.
+    """
     parser = argparse.ArgumentParser(prog="agert-web", description="Chat with an agent in a browser.")
     parser.add_argument("--config", required=True, help="JSON file of a WebConfig")
     add_cwd(parser)

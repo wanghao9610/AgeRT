@@ -44,6 +44,7 @@ class MCP:
         agent: Shared stateless ``Agent`` instance used to open new sessions.
         chats: Mapping from session ID to active ``Chat`` wrapper, ordered
             from least-recently used to most-recently used.
+        stopping: Whether server shutdown has begun and new sessions are refused.
         server: Underlying ``MCPServer`` exposing ``agert`` and
             ``agert_reply`` tools over stdio.
     """

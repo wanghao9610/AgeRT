@@ -104,6 +104,10 @@ class QwenParser(Parser):
 
         Returns:
             ``ParseResult`` containing cleaned prose text and parsed calls.
+
+        Raises:
+            ValueError: If a closed ``<tool_call>`` block contains malformed
+                Qwen XML or an invalid JSON fallback payload.
         """
         decoder = json.JSONDecoder()
         calls: list[ToolCall] = []

@@ -25,8 +25,9 @@ class MockModel(Model):
     """Offline model that replays a fixed sequence of scripted replies.
 
     Attributes:
-        replies: Ordered list of scripted string or ``Message`` responses to
-            emit across consecutive ``generate`` calls.
+        replies: Ordered list of scripted strings, ``Message`` instances, or
+            serialized ``Message`` mappings emitted across consecutive
+            ``generate`` calls.
         _next: Zero-based cursor tracking the next scripted reply to consume.
     """
 
@@ -39,8 +40,9 @@ class MockModel(Model):
         """Initialize the mock model with an optional sequence of scripted replies.
 
         Args:
-            replies: Iterable of plain-text strings or prebuilt ``Message``
-                objects returned one per ``generate`` call.
+            replies: Iterable of plain-text strings, ``Message`` objects, or
+                serialized ``Message`` mappings returned one per ``generate``
+                call.
         """
         self.replies = list(replies)
         self._next = 0

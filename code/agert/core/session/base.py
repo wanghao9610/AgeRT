@@ -99,6 +99,7 @@ class Session:
             The initialized ``Session`` instance itself.
 
         Raises:
+            RuntimeError: If this session has already been entered.
             BaseException: Any exception raised while setting up plugins or
                 emitting ``HookPoint.START`` after cleanup has run.
         """
