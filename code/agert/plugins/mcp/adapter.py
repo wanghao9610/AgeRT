@@ -7,7 +7,10 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from agert.core.message import MediaBlock, TextBlock
+from agert.plugins.media.store import store_put
 from agert.plugins.tool import Tool, ToolResult
+from agert.utils.media.mime import detect_mime
+from agert.utils.network.urls import data_url
 
 if TYPE_CHECKING:
     from agert.core.message.base import Block
@@ -83,11 +86,19 @@ def _block(item: Any, session: Session) -> Block:
     if item.type == "text":
         return TextBlock(item.text)
     if item.type in ("image", "audio"):
-        mime = getattr(item, "mime_type", None) or getattr(item, "mimeType", "application/octet-stream")
+        raw = base64.b64decode(item.data)
+        hint = getattr(item, "mime_type", None) or getattr(item, "mimeType", "") or ""
+        mime = detect_mime(raw, hint=hint)
+        if mime == "application/octet-stream":
+            mime = "image/png" if item.type == "image" else "audio/wav"
         media = session.resources.get("media")
         if media is not None:
-            ref = media.put(base64.b64decode(item.data), mime)
+            ref = store_put(media, raw, mime)
             return MediaBlock(ref.id, ref.uri, ref.mime)
         # Preserve image/audio media blocks inline when MediaPlugin is not mounted.
-        return MediaBlock("", f"data:{mime};base64,{item.data}", mime)
+        return MediaBlock("", data_url(raw, mime), mime)
+    if item.type == "resource":
+        text = getattr(getattr(item, "resource", None), "text", None)
+        if isinstance(text, str):
+            return TextBlock(text)
     return TextBlock(f"[{item.type} content]")

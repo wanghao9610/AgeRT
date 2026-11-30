@@ -7,7 +7,8 @@ declarations (used by ``agert.plugins.tool.func.FuncTool``).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
+import functools
 import inspect
 from types import NoneType, UnionType
 from typing import Any, Literal, Union, get_args, get_origin
@@ -19,6 +20,7 @@ _TYPES: dict[type[Any], str] = {
     float: "number",
     bool: "boolean",
     list: "array",
+    tuple: "array",
     dict: "object",
     NoneType: "null",
 }
@@ -44,7 +46,26 @@ def annotation_schema(annotation: Any) -> dict[str, Any]:
     if origin in (Union, UnionType):
         options = [annotation_schema(arg) for arg in args]
         return options[0] if len(options) == 1 else {"anyOf": options}
-    if origin is list:
+    if origin is tuple:
+        if not args:
+            return {"type": "array"}
+        if len(args) == 2 and args[1] is Ellipsis:
+            return {"type": "array", "items": annotation_schema(args[0])}
+        items = [annotation_schema(arg) for arg in args]
+        if len({repr(item) for item in items}) == 1:
+            return {
+                "type": "array",
+                "items": items[0],
+                "minItems": len(args),
+                "maxItems": len(args),
+            }
+        return {
+            "type": "array",
+            "prefixItems": items,
+            "minItems": len(args),
+            "maxItems": len(args),
+        }
+    if origin in (list, Sequence):
         return {"type": "array", "items": annotation_schema(args[0])} if args else {"type": "array"}
     if origin is dict:
         return (
@@ -59,11 +80,23 @@ def _eval_annotation(annotation: Any, fn: Callable[..., Any]) -> Any:
     """Evaluate a postponed string annotation in ``fn``'s global namespace."""
     if not isinstance(annotation, str):
         return annotation
-    target = inspect.unwrap(fn)
+    target: Any = inspect.unwrap(fn)
+    while isinstance(target, functools.partial):
+        target = inspect.unwrap(target.func)
     namespace = getattr(target, "__globals__", None)
     if namespace is None and hasattr(target, "__call__"):
-        namespace = getattr(target.__call__, "__globals__", None)
-    return eval(annotation, namespace if namespace is not None else {})
+        target = inspect.unwrap(target.__call__)
+        namespace = getattr(target, "__globals__", None)
+    localns: dict[str, Any] = {}
+    closure = getattr(target, "__closure__", None)
+    code = getattr(target, "__code__", None)
+    if closure and code:
+        for var, cell in zip(code.co_freevars, closure):
+            try:
+                localns[var] = cell.cell_contents
+            except ValueError:
+                pass
+    return eval(annotation, namespace if namespace is not None else {}, localns)
 
 
 def function_schema(

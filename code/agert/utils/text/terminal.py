@@ -22,7 +22,7 @@ def strip_padding(line: Iterable[Segment]) -> list[Segment]:
     while line and not line[-1].is_control and not (line[-1].style and line[-1].style.bgcolor):
         text = line[-1].text.rstrip(" ")
         if text:
-            line[-1] = Segment(text, line[-1].style)
+            line[-1] = Segment(text, line[-1].style, line[-1].control)
             break
         line.pop()
     return line

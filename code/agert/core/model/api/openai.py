@@ -117,7 +117,12 @@ class OpenAIModel(ChatModel):
                 ``timeout``, ``max_retries``, ``temperature``, ``top_p``,
                 ``max_tokens``, and ``extra_body``).
         """
-        super().__init__(model, base_url=base_url, api_key_env=api_key_env, **kwargs)
+        super().__init__(
+            model,
+            base_url=base_url or "https://api.openai.com/v1",
+            api_key_env=api_key_env,
+            **kwargs,
+        )
         self.organization = organization
         self.project = project
         self.image_detail = image_detail

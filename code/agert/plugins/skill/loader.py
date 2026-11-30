@@ -56,17 +56,27 @@ class DirectoryLoader(Loader):
         seen: set[str] = set()
         for root in self.paths:
             # Sort glob matches per root so prompt ordering stays deterministic.
-            for path in sorted(p for p in Path(root).glob("*/SKILL.md") if p.is_file()):
+            for path in sorted(p for p in Path(root).expanduser().glob("*/SKILL.md") if p.is_file()):
+                text = path.read_text(encoding="utf-8")
                 try:
-                    fields = yaml.safe_load(_header(path).group(1))
+                    fields = yaml.safe_load(_header_text(text, path).group(1))
                 except yaml.YAMLError as error:
                     raise ValueError(f"invalid skill header in {path}: {error}") from error
                 if not isinstance(fields, dict):
                     raise ValueError(f"skill header must be a mapping in {path}")
                 name = fields.get("name")
                 description = fields.get("description")
-                if not isinstance(name, str) or not name or not isinstance(description, str) or not description:
-                    raise ValueError(f"skill header requires non-empty string name and description in {path}")
+                if (
+                    not isinstance(name, str)
+                    or not name.strip()
+                    or not isinstance(description, str)
+                    or not description.strip()
+                ):
+                    raise ValueError(
+                        f"skill header requires non-empty string name and description in {path}"
+                    )
+                name = name.strip()
+                description = " ".join(line.strip() for line in description.splitlines() if line.strip())
                 if name in seen:
                     continue
                 seen.add(name)
@@ -92,7 +102,7 @@ class DirectoryLoader(Loader):
             raise ValueError(f"unknown skill: {name!r}")
         text = skill.path.read_text(encoding="utf-8")
         # Slice strictly past the frontmatter delimiter to return only the body.
-        return text[_header(skill.path).end() :].strip()
+        return text[_header_text(text, skill.path).end() :].strip()
 
 
 def _header(path: Path) -> re.Match[str]:
@@ -108,7 +118,12 @@ def _header(path: Path) -> re.Match[str]:
         ValueError: If the file does not begin with a valid ``---`` frontmatter
             block.
     """
-    header = _HEADER.match(path.read_text(encoding="utf-8"))
+    return _header_text(path.read_text(encoding="utf-8"), path)
+
+
+def _header_text(text: str, path: Path) -> re.Match[str]:
+    """Extract the leading YAML frontmatter match from decoded ``SKILL.md`` text."""
+    header = _HEADER.match(text)
     if header is None:
         raise ValueError(f"missing skill header in {path}")
     return header

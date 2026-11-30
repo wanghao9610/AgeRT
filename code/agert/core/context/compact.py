@@ -63,6 +63,8 @@ class CompactContext(Context):
             bytes_per_token: Approximate UTF-8 bytes per token used for fast
                 length estimation without a tokenizer.
         """
+        if bytes_per_token <= 0:
+            raise ValueError("bytes_per_token must be positive")
         self.max_tokens: int = max_tokens
         self.keep: int = keep
         self.instruction: str = instruction or _INSTRUCTION
@@ -99,6 +101,9 @@ class CompactContext(Context):
             all eligible messages are already covered.
         """
         covered, summary = session.resources.get("compact", (0, None))
+        if covered > len(session.messages):
+            session.resources.pop("compact", None)
+            covered, summary = 0, None
         split = self._split(session.messages, keep)
         if split <= covered:
             return False
@@ -118,6 +123,9 @@ class CompactContext(Context):
             onward.
         """
         covered, summary = session.resources.get("compact", (0, None))
+        if covered > len(session.messages):
+            session.resources.pop("compact", None)
+            summary = None
         if summary is None:
             return session.messages
         head = Message.of("user", f"Summary of the conversation so far:\n{summary}")
@@ -135,7 +143,7 @@ class CompactContext(Context):
             Split index into ``messages`` aligned before any leading ``"tool"``
             result messages so tool calls and their results stay paired.
         """
-        split = max(0, len(messages) - keep)
+        split = max(0, len(messages) - max(0, keep))
         # Walk back past tool-result messages so the kept suffix never starts
         # with an orphaned tool result whose assistant call was summarized away.
         while split > 0 and split < len(messages) and messages[split].role == "tool":
@@ -203,6 +211,23 @@ _AUDIO_TOKENS_PER_SEC: float = 32.0
 _OTHER_MEDIA_TOKENS: int = 512
 
 
+def _positive_finite(value: Any) -> bool:
+    """Return ``True`` when ``value`` is a finite positive ``int`` or ``float`` (not ``bool``).
+
+    Args:
+        value: Candidate metadata field value.
+
+    Returns:
+        ``True`` if ``value`` is a positive finite real number.
+    """
+    return (
+        not isinstance(value, bool)
+        and isinstance(value, (int, float))
+        and math.isfinite(value)
+        and value > 0
+    )
+
+
 def estimate_media_tokens(block: MediaBlock) -> int:
     """Estimate vision/audio/video token cost for a ``MediaBlock`` by modality.
 
@@ -220,23 +245,11 @@ def estimate_media_tokens(block: MediaBlock) -> int:
     meta = block.meta or {}
     if kind == "image":
         width, height = meta.get("width"), meta.get("height")
-        # Exclude bools explicitly because bool subclasses int in Python.
-        if (
-            not isinstance(width, bool)
-            and not isinstance(height, bool)
-            and isinstance(width, (int, float))
-            and isinstance(height, (int, float))
-            and width > 0
-            and height > 0
-        ):
+        if _positive_finite(width) and _positive_finite(height):
             # Mirror request-time longest-edge downscaling before estimating
             # vision tokens (~1 token per 750 px, clamped to [min, max]).
             edge = meta.get("max_edge")
-            limit = (
-                float(edge)
-                if not isinstance(edge, bool) and isinstance(edge, (int, float)) and edge > 0
-                else 2048.0
-            )
+            limit = float(edge) if _positive_finite(edge) else 2048.0
             longest = max(float(width), float(height))
             scale = limit / longest if longest > limit else 1.0
             area = (width * scale) * (height * scale)
@@ -244,7 +257,7 @@ def estimate_media_tokens(block: MediaBlock) -> int:
         return _IMAGE_DEFAULT_TOKENS
     if kind == "video":
         duration = meta.get("duration")
-        if not isinstance(duration, bool) and isinstance(duration, (int, float)) and duration > 0:
+        if _positive_finite(duration):
             return max(
                 _VIDEO_MIN_TOKENS,
                 min(_VIDEO_MAX_TOKENS, math.ceil(duration * _VIDEO_TOKENS_PER_SEC)),
@@ -252,7 +265,7 @@ def estimate_media_tokens(block: MediaBlock) -> int:
         return _VIDEO_DEFAULT_TOKENS
     if kind == "audio":
         duration = meta.get("duration")
-        if not isinstance(duration, bool) and isinstance(duration, (int, float)) and duration > 0:
+        if _positive_finite(duration):
             return max(_AUDIO_MIN_TOKENS, math.ceil(duration * _AUDIO_TOKENS_PER_SEC))
         return _AUDIO_DEFAULT_TOKENS
     return _OTHER_MEDIA_TOKENS
@@ -302,6 +315,8 @@ def estimate_tokens(messages: Sequence[Message], bytes_per_token: float) -> floa
         Estimated token count combining text byte floor division and media
         modality heuristics.
     """
+    if bytes_per_token <= 0:
+        raise ValueError("bytes_per_token must be positive")
     text_bytes = 0
     media_tokens = 0
     for message in messages:

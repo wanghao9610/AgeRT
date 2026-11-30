@@ -192,8 +192,9 @@ class Client(Follower):
                 ``None``.
         """
         self._open = False
-        if isinstance(error, RunError):
+        if isinstance(error, RunError) and error.__cause__ is not None:
             error = error.__cause__
+            exc_type, traceback = type(error), error.__traceback__
         try:
             await self.interrupt()
         finally:
@@ -271,8 +272,11 @@ class Client(Follower):
 
     async def interrupt(self) -> None:
         """Cancel the currently active run, if any, leaving prior turns intact."""
-        if self._run is not None and not self._run.task.done():
-            await self._run.stop()
+        if self._run is not None:
+            if not self._run.task.done():
+                await self._run.stop()
+            elif not self._run.task.cancelled():
+                self._run.task.exception()
 
     async def _finish(
         self,

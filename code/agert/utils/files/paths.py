@@ -12,7 +12,7 @@ PATHS: int = 50
 # Matches @path or @"path with spaces" without matching email addresses; stops
 # unquoted tokens at whitespace or CJK/fullwidth sentence punctuation.
 _AT_MENTION = re.compile(
-    r'(?<![A-Za-z0-9._%+-])@(?:"([^"]+)"|([^\s，。；：！？（）【】《》〈〉「」『』、]+))'
+    r'(?<![A-Za-z0-9._%+/@-])@(?:"([^"]+)"|([^\s，。；：！？（）【】《》〈〉「」『』、]+))'
 )
 # Punctuation stripped on a fallback pass when an @path sits at sentence end.
 TRAILING_PUNCT: str = ".,;:!?)]}>\"'，。；：！？）】》〉」』、"
@@ -116,15 +116,21 @@ def resolve_workspace_path(raw: str, root: Path) -> Path | None:
     """
     if not raw or is_remote_url(raw):
         return None
+    try:
+        resolved_root = Path(root).resolve()
+    except (OSError, ValueError):
+        return None
     for candidate in (raw, raw.rstrip(TRAILING_PUNCT)):
-        if not candidate:
+        if not candidate or candidate.startswith("/"):
             continue
         try:
-            target = (root / candidate).resolve()
-        except OSError:
+            if Path(candidate).is_absolute():
+                continue
+            target = (resolved_root / candidate).resolve()
+            if target.is_relative_to(resolved_root) and target.is_file():
+                return target
+        except (OSError, ValueError):
             continue
-        if target.is_relative_to(root) and target.is_file():
-            return target
     return None
 
 

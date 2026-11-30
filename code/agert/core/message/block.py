@@ -30,6 +30,11 @@ class TextBlock(Block):
     # Opaque data the provider needs back.
     meta: dict[str, Any] = field(default_factory=dict)
 
+    def __post_init__(self) -> None:
+        """Normalize ``None`` metadata to an empty dictionary."""
+        if self.meta is None:
+            object.__setattr__(self, "meta", {})
+
 
 @dataclass(frozen=True)
 class ThinkBlock(Block):
@@ -45,6 +50,11 @@ class ThinkBlock(Block):
     text: str
     # Opaque data the provider needs back, such as a signature.
     meta: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        """Normalize ``None`` metadata to an empty dictionary."""
+        if self.meta is None:
+            object.__setattr__(self, "meta", {})
 
 
 @dataclass(frozen=True)
@@ -66,6 +76,11 @@ class ToolCallBlock(Block):
     args: dict[str, Any]
     # Opaque data the provider needs back, such as a signature.
     meta: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        """Normalize ``None`` metadata to an empty dictionary."""
+        if self.meta is None:
+            object.__setattr__(self, "meta", {})
 
 
 @dataclass(frozen=True)
@@ -111,6 +126,11 @@ class MediaBlock(Block):
     mime: str
     meta: dict[str, Any] = field(default_factory=dict)
 
+    def __post_init__(self) -> None:
+        """Normalize ``None`` metadata to an empty dictionary."""
+        if self.meta is None:
+            object.__setattr__(self, "meta", {})
+
 
 _KINDS: dict[str, type[Block]] = {
     cls.kind: cls
@@ -151,6 +171,8 @@ def from_dict(data: Mapping[str, Any]) -> Block:
         ValueError: If ``data["type"]`` does not match any known block kind.
     """
     data = dict(data)
+    if "type" not in data:
+        raise ValueError("missing block type")
     kind = data.pop("type")
     if kind not in _KINDS:
         raise ValueError(f"unknown block type: {kind!r}")

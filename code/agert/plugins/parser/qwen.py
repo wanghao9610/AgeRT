@@ -11,7 +11,7 @@ from agert.plugins.tool import ToolCall
 from agert.utils.serialization.json import json_or_text, tagged_json
 
 from .base import Parser
-from .hermes import TOOL_CALL, call_id, json_call
+from .hermes import call_id, json_call
 from .schema import ParseResult
 
 if TYPE_CHECKING:
@@ -23,6 +23,8 @@ if TYPE_CHECKING:
 _FUNCTION: re.Pattern[str] = re.compile(
     r"<function=([^>\s]+)>\s*(.*?)\s*</function>", re.DOTALL
 )
+_FUNCTION_OPEN: re.Pattern[str] = re.compile(r"<function=([^>\s]+)>")
+_FUNCTION_CLOSE: re.Pattern[str] = re.compile(r"\s*</function>\s*</tool_call>")
 _PARAMETER: re.Pattern[str] = re.compile(
     r"<parameter=([^>\s]+)>(.*?)</parameter>", re.DOTALL
 )
@@ -103,8 +105,78 @@ class QwenParser(Parser):
         Returns:
             ``ParseResult`` containing cleaned prose text and parsed calls.
         """
-        calls = tuple(_call(payload) for payload in TOOL_CALL.findall(text))
-        return ParseResult(TOOL_CALL.sub("", text).strip(), calls)
+        decoder = json.JSONDecoder()
+        calls: list[ToolCall] = []
+        kept: list[str] = []
+        pos = 0
+        open_tag, close_tag = "<tool_call>", "</tool_call>"
+        while True:
+            start = text.find(open_tag, pos)
+            if start == -1:
+                kept.append(text[pos:])
+                break
+            body = start + len(open_tag)
+            close = text.find(close_tag, body)
+            if close == -1:
+                kept.append(text[pos:])
+                break
+            next_open = text.find(open_tag, body)
+            i = body
+            while i < len(text) and text[i].isspace():
+                i += 1
+            if i < len(text) and text[i] == "{":
+                try:
+                    _, end = decoder.raw_decode(text, i)
+                except json.JSONDecodeError:
+                    if next_open != -1 and next_open < close:
+                        kept.append(text[pos:next_open])
+                        pos = next_open
+                        continue
+                    raise
+                j = end
+                while j < len(text) and text[j].isspace():
+                    j += 1
+                if text.startswith(close_tag, j):
+                    kept.append(text[pos:start])
+                    calls.append(json_call(text[i:end]))
+                    pos = j + len(close_tag)
+                    continue
+                if next_open != -1 and next_open < close:
+                    kept.append(text[pos:next_open])
+                    pos = next_open
+                    continue
+                raise ValueError("unclosed <tool_call> payload")
+            func_match = _FUNCTION_OPEN.match(text, i)
+            if func_match is not None:
+                cursor = func_match.end()
+                args: dict[str, Any] = {}
+                while True:
+                    while cursor < len(text) and text[cursor].isspace():
+                        cursor += 1
+                    param = _PARAMETER.match(text, cursor)
+                    if param is None:
+                        break
+                    args[param.group(1)] = json_or_text(_strip_outer_newline(param.group(2)))
+                    cursor = param.end()
+                tail = _FUNCTION_CLOSE.match(text, cursor)
+                if tail is not None:
+                    kept.append(text[pos:start])
+                    calls.append(ToolCall(call_id(), func_match.group(1), args))
+                    pos = tail.end()
+                    continue
+                if next_open != -1 and next_open < close:
+                    kept.append(text[pos:next_open])
+                    pos = next_open
+                    continue
+                raise ValueError("invalid Qwen tool call")
+            if next_open != -1 and next_open < close:
+                kept.append(text[pos:next_open])
+                pos = next_open
+                continue
+            calls.append(_call(text[body:close].strip()))
+            kept.append(text[pos:start])
+            pos = close + len(close_tag)
+        return ParseResult("".join(kept).strip(), tuple(calls))
 
     def format_call(self, block: ToolCallBlock) -> str:
         """Serialize a historical ``ToolCallBlock`` in Qwen XML format.

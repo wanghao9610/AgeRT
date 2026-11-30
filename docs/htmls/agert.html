@@ -162,10 +162,10 @@
           </div>
 
           <div class="sandbox-tabs" role="tablist" aria-label="Demo scenarios">
-            <button type="button" class="sandbox-tab" role="tab" aria-selected="true" data-scenario="diff">edit_file + Diff</button>
-            <button type="button" class="sandbox-tab" role="tab" aria-selected="false" data-scenario="plan">/plan + Subagent</button>
-            <button type="button" class="sandbox-tab" role="tab" aria-selected="false" data-scenario="context">/context Meter</button>
-            <button type="button" class="sandbox-tab" role="tab" aria-selected="false" data-scenario="shell">! Shell</button>
+            <button type="button" class="sandbox-tab" role="tab" aria-selected="true" tabindex="0" aria-controls="sandbox-body" data-scenario="diff">edit_file + Diff</button>
+            <button type="button" class="sandbox-tab" role="tab" aria-selected="false" tabindex="-1" aria-controls="sandbox-body" data-scenario="plan">/plan + Subagent</button>
+            <button type="button" class="sandbox-tab" role="tab" aria-selected="false" tabindex="-1" aria-controls="sandbox-body" data-scenario="context">/context Meter</button>
+            <button type="button" class="sandbox-tab" role="tab" aria-selected="false" tabindex="-1" aria-controls="sandbox-body" data-scenario="shell">! Shell</button>
           </div>
 
           <div class="sandbox-body" id="sandbox-body" role="log" aria-live="polite"></div>
@@ -296,7 +296,7 @@
         <figure class="diagram-frame reveal">
           <button type="button" class="diagram-expand" id="arch-expand" aria-label="Expand architecture diagram"><svg class="ico" aria-hidden="true"><use href="#ico-expand"/></svg><span>Expand SVG</span></button>
           <div class="diagram-stage" id="arch-stage" role="button" tabindex="0" aria-label="Expand architecture diagram">
-            <img class="arch-img" src="./srcs/agert-architecture-light.svg" alt="AgeRT four-layer microkernel architecture: Front Ends, Minimal Core Runtime, Lazy Registry Bus, and Pluggable Ecosystem (Plugins and Model Backends)">
+            <img class="arch-img" src="./srcs/agert-architecture-dark.svg" alt="AgeRT four-layer microkernel architecture: Front Ends, Minimal Core Runtime, Lazy Registry Bus, and Pluggable Ecosystem (Plugins and Model Backends)">
           </div>
         </figure>
       </div>
@@ -540,26 +540,26 @@
         <!-- Signature Interactive Module #3: Front Ends Switcher -->
         <div class="fe-tabs reveal" role="tablist" aria-label="AgeRT front ends">
           <span class="fe-tab-indicator" aria-hidden="true"></span>
-          <button type="button" class="fe-tab" role="tab" aria-selected="true" tabindex="0" data-fe="cli">
+          <button type="button" class="fe-tab" id="fe-tab-cli" role="tab" aria-selected="true" aria-controls="fe-panel-cli" tabindex="0" data-fe="cli">
             <span class="fe-tab-top"><strong>Terminal CLI</strong><code>agert.app.cli</code></span>
             <span>Rich + prompt_toolkit, shortcuts &amp; ! shell</span>
           </button>
-          <button type="button" class="fe-tab" role="tab" aria-selected="false" tabindex="-1" data-fe="web">
+          <button type="button" class="fe-tab" id="fe-tab-web" role="tab" aria-selected="false" aria-controls="fe-panel-web" tabindex="-1" data-fe="web">
             <span class="fe-tab-top"><strong>Browser Web UI</strong><code>agert.app.web</code></span>
             <span>Multi-chat SPA, WebSocket &amp; diff cards</span>
           </button>
-          <button type="button" class="fe-tab" role="tab" aria-selected="false" tabindex="-1" data-fe="mcp">
+          <button type="button" class="fe-tab" id="fe-tab-mcp" role="tab" aria-selected="false" aria-controls="fe-panel-mcp" tabindex="-1" data-fe="mcp">
             <span class="fe-tab-top"><strong>MCP Server</strong><code>agert.app.mcp</code></span>
             <span>Stdio server exposing AgeRT as MCP tools</span>
           </button>
-          <button type="button" class="fe-tab" role="tab" aria-selected="false" tabindex="-1" data-fe="sdk">
+          <button type="button" class="fe-tab" id="fe-tab-sdk" role="tab" aria-selected="false" aria-controls="fe-panel-sdk" tabindex="-1" data-fe="sdk">
             <span class="fe-tab-top"><strong>Python SDK</strong><code>agert.app.sdk</code></span>
             <span>Async Client, run(), stream() &amp; @tool</span>
           </button>
         </div>
 
         <!-- Panel 1: CLI -->
-        <div class="fe-stage fe-panel reveal" role="tabpanel" data-fe-panel="cli">
+        <div class="fe-stage fe-panel reveal" id="fe-panel-cli" role="tabpanel" aria-labelledby="fe-tab-cli" data-fe-panel="cli">
           <div class="fe-info">
             <div class="fe-meta">
               <span class="badge teal">Core install only</span>
@@ -601,7 +601,7 @@
         </div>
 
         <!-- Panel 2: Web UI -->
-        <div class="fe-stage fe-panel" role="tabpanel" data-fe-panel="web" hidden>
+        <div class="fe-stage fe-panel" id="fe-panel-web" role="tabpanel" aria-labelledby="fe-tab-web" data-fe-panel="web" hidden>
           <div class="fe-info">
             <div class="fe-meta">
               <span class="badge iris">pip install -e 'code[web]'</span>
@@ -649,7 +649,7 @@
         </div>
 
         <!-- Panel 3: MCP Server -->
-        <div class="fe-stage fe-panel" role="tabpanel" data-fe-panel="mcp" hidden>
+        <div class="fe-stage fe-panel" id="fe-panel-mcp" role="tabpanel" aria-labelledby="fe-tab-mcp" data-fe-panel="mcp" hidden>
           <div class="fe-info">
             <div class="fe-meta">
               <span class="badge iris">pip install -e 'code[mcp]'</span>
@@ -688,7 +688,7 @@
         </div>
 
         <!-- Panel 4: Python SDK -->
-        <div class="fe-stage fe-panel" role="tabpanel" data-fe-panel="sdk" hidden>
+        <div class="fe-stage fe-panel" id="fe-panel-sdk" role="tabpanel" aria-labelledby="fe-tab-sdk" data-fe-panel="sdk" hidden>
           <div class="fe-info">
             <div class="fe-meta">
               <span class="badge teal">Core install only</span>
@@ -1010,7 +1010,7 @@ asyncio.run(main())</pre>
   <div class="lightbox" id="arch-lightbox" role="dialog" aria-modal="true" aria-label="AgeRT Architecture Diagram" hidden>
     <div class="lightbox-inner">
       <button type="button" class="lightbox-close" id="arch-close"><svg class="ico" aria-hidden="true"><use href="#ico-close"/></svg><span>Close (Esc)</span></button>
-      <img class="arch-img" src="./srcs/agert-architecture-light.svg" alt="AgeRT four-layer microkernel architecture diagram">
+      <img class="arch-img" src="./srcs/agert-architecture-dark.svg" alt="AgeRT four-layer microkernel architecture diagram">
     </div>
   </div>
 

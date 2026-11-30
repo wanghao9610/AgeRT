@@ -231,38 +231,44 @@ class Server:
 
         try:
             reader = await request.multipart()
+            field = None
+            while (part := await reader.next()) is not None:
+                if part.name == "file":
+                    field = part
+                    break
+            if field is None:
+                return web.json_response({"error": "missing 'file' upload field"}, status=400)
+
+            # Strip any client-supplied directory prefix before storing the display filename.
+            raw = (field.filename or "upload").replace("\\", "/").rsplit("/", 1)[-1]
+            candidate_name = Path(raw).name
+            filename = (
+                "upload"
+                if not candidate_name or candidate_name in (".", "..")
+                else candidate_name
+            )
+            content_type = field.headers.get("Content-Type", "")
+            # Stream chunks and abort early once the per-chat attachment size limit is exceeded.
+            chunks = bytearray()
+            while True:
+                chunk = await field.read_chunk(65536)
+                if not chunk:
+                    break
+                chunks.extend(chunk)
+                if len(chunks) > policy.max_attachment_bytes:
+                    return web.json_response(
+                        {
+                            "error": (
+                                f"file exceeds maximum attachment size "
+                                f"({format_bytes(policy.max_attachment_bytes)})"
+                            )
+                        },
+                        status=413,
+                    )
+        except web.HTTPException:
+            raise
         except Exception as error:
             return web.json_response({"error": f"invalid multipart upload: {error}"}, status=400)
-
-        field = None
-        while (part := await reader.next()) is not None:
-            if part.name == "file":
-                field = part
-                break
-        if field is None:
-            return web.json_response({"error": "missing 'file' upload field"}, status=400)
-
-        # Strip any client-supplied directory prefix before storing the display filename.
-        raw = (field.filename or "upload").replace("\\", "/").rsplit("/", 1)[-1]
-        filename = Path(raw).name or "upload"
-        content_type = field.headers.get("Content-Type", "")
-        # Stream chunks and abort early once the per-chat attachment size limit is exceeded.
-        chunks = bytearray()
-        while True:
-            chunk = await field.read_chunk(65536)
-            if not chunk:
-                break
-            chunks.extend(chunk)
-            if len(chunks) > policy.max_attachment_bytes:
-                return web.json_response(
-                    {
-                        "error": (
-                            f"file exceeds maximum attachment size "
-                            f"({format_bytes(policy.max_attachment_bytes)})"
-                        )
-                    },
-                    status=413,
-                )
 
         if not chunks:
             return web.json_response({"error": "uploaded file is empty"}, status=400)
@@ -280,12 +286,17 @@ class Server:
                 status=400,
             )
 
-        # Re-check chat liveness after reading chunks so a closed chat's cleaned-up
-        # temporary MediaStore directory is never recreated on disk.
+        # Re-check chat liveness after reading chunks and track the worker write
+        # on chat.uploads so chat teardown waits before deleting temporary stores.
         if self.app.chats.get(chat_id) is not chat or chat.closed.is_set():
             return web.json_response({"error": "chat not found"}, status=404)
 
-        ref = await asyncio.to_thread(store_put, store, data, mime, name=filename)
+        saving = asyncio.get_running_loop().run_in_executor(
+            None, lambda: store_put(store, data, mime, name=filename)
+        )
+        chat.uploads.add(saving)
+        saving.add_done_callback(chat.uploads.discard)
+        ref = await saving
         if self.app.chats.get(chat_id) is not chat or chat.closed.is_set():
             return web.json_response({"error": "chat not found"}, status=404)
         kind = classify_media(ref.mime, filename)
@@ -385,6 +396,9 @@ class Server:
         if not secrets.compare_digest(token, self.app.token.encode()):
             await socket.close(code=DENIED)
             return socket
+        if self.app.stopping:
+            await socket.close()
+            return socket
         page = Page(self.app, socket)
         self.app.pages.add(page)
         try:
@@ -439,6 +453,7 @@ class Page:
                     await self._receive(payload)
         finally:
             writer.cancel()
+            await asyncio.gather(writer, return_exceptions=True)
 
     def send(self, kind: str, **data: Any) -> None:
         """Enqueue an outbound JSON event or drop slow clients on overflow.
@@ -458,7 +473,7 @@ class Page:
         try:
             while True:
                 await self.socket.send_json(await self.outbox.get())
-        except ConnectionError:
+        except (ConnectionError, RuntimeError):
             # Let the reader loop in run() tear down the page on disconnect.
             pass
 
@@ -468,8 +483,9 @@ class Page:
         Args:
             chat: Target ``Chat`` session to display in this tab.
         """
-        # Refresh any already-attached viewers and capture the baseline state
-        # before attaching this page so it gets the full snapshot first, not a diff.
+        # Detach this page first, then refresh any other attached viewers so this
+        # page receives the full chat snapshot ahead of incremental state diffs.
+        self.chat = None
         chat.refresh()
         state = chat.state()
         chat.shown = state
@@ -514,9 +530,12 @@ class Page:
             elif kind == "open":
                 await self._open(data["chat"])
             elif kind == "paths":
+                word = data["word"]
+                if not isinstance(word, str):
+                    raise TypeError("paths word must be a string")
                 # Offload filesystem directory scanning to a worker thread to keep the loop responsive.
-                paths = await asyncio.to_thread(find_paths, data["word"])
-                self.send("paths", word=data["word"], paths=paths)
+                paths = await asyncio.to_thread(find_paths, word)
+                self.send("paths", word=word, paths=paths)
             elif chat is None:
                 self.send("error", text="This chat is closed.")
             elif kind == "close":
@@ -544,7 +563,9 @@ class Page:
                         if isinstance(store, MediaStore) and not await asyncio.to_thread(store.exists, media_id):
                             raise FileNotFoundError(f"attachment not found: {uri}")
                         validated.append(uri)
-                if text.strip() or validated:
+                if chat.closed.is_set():
+                    self.send("error", text="This chat is closed.")
+                elif text.strip() or validated:
                     chat.submit(text, attachments=validated)
             elif kind == "interrupt":
                 chat.interrupt()

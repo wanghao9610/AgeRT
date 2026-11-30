@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import math
 from pathlib import Path
+import stat
 from typing import TYPE_CHECKING
 
 from agert.core.registry import SANDBOXES
@@ -71,6 +73,8 @@ class LocalSandbox(Sandbox):
         Returns:
             ``CommandResult`` containing decoded streams and process exit code.
         """
+        if timeout <= 0 or not math.isfinite(timeout):
+            return CommandResult("", f"timed out after {timeout}s", 124)
         return CommandResult(
             *await run_process(
                 ["bash", "-c", command],
@@ -109,7 +113,18 @@ class LocalSandbox(Sandbox):
         Raises:
             ValueError: If ``path`` resolves outside ``self.root``.
         """
-        return await asyncio.to_thread(self._resolve(path).read_bytes)
+        target = self._resolve(path)
+
+        def read_regular() -> bytes:
+            """Verify ``target`` is a regular file before reading bytes."""
+            mode = target.stat().st_mode
+            if stat.S_ISDIR(mode):
+                raise IsADirectoryError(f"path is a directory: {path}")
+            if not stat.S_ISREG(mode):
+                raise ValueError(f"not a regular file: {path}")
+            return target.read_bytes()
+
+        return await asyncio.to_thread(read_regular)
 
     async def write(self, path: str, data: bytes) -> None:
         """Write raw bytes to ``path`` inside ``self.root``, creating parents.

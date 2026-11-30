@@ -219,7 +219,10 @@ class ChatModel(Model):
             RuntimeError: If the response includes tool calls but terminated
                 with an incomplete ``finish_reason``.
         """
-        choice = data["choices"][0]
+        choices = data.get("choices") or ()
+        if not choices:
+            raise RuntimeError("the model returned no choices")
+        choice = choices[0]
         message = choice["message"]
         finish = choice.get("finish_reason")
         refused = bool(message.get("refusal"))
@@ -307,6 +310,7 @@ class ChatModel(Model):
                     if text and on_delta is not None:
                         on_delta(text)
                     for item in delta.get("tool_calls") or ():
+                        function = item.get("function") or {}
                         index = item.get("index")
                         if index is None:
                             item_id = item.get("id")
@@ -317,7 +321,14 @@ class ChatModel(Model):
                             )
                             if existing is not None:
                                 index = existing
-                            elif item_id or not calls:
+                            elif (
+                                item_id
+                                or not calls
+                                or (
+                                    function.get("name")
+                                    and calls[max(calls)]["function"]["name"]
+                                )
+                            ):
                                 index = (max(calls) + 1) if calls else 0
                             else:
                                 index = max(calls)
@@ -325,7 +336,6 @@ class ChatModel(Model):
                             index, {"id": None, "function": {"name": "", "arguments": ""}}
                         )
                         call["id"] = item.get("id") or call["id"]
-                        function = item.get("function") or {}
                         for name in ("name", "arguments"):
                             call["function"][name] += function.get(name) or ""
                         call.update({k: item[k] for k in self.call_extra if item.get(k)})

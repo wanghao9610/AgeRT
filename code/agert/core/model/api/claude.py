@@ -11,7 +11,7 @@ signatures.
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from agert.core.message import (
     MediaBlock,
@@ -70,6 +70,7 @@ class ClaudeModel(Model):
             values when building each request body.
     """
 
+    media_kinds: ClassVar[tuple[str, ...]] = ("image",)
     model: str
     base_url: str
     api_key_env: str
@@ -155,8 +156,8 @@ class ClaudeModel(Model):
             workspace_id: Target workspace identifier for multi-workspace keys.
         """
         self.model = model
-        self.base_url = base_url
-        self.api_key_env = api_key_env
+        self.base_url = base_url or "https://api.anthropic.com"
+        self.api_key_env = api_key_env or "ANTHROPIC_API_KEY"
         self.timeout = timeout
         self.max_retries = max_retries
         self.extra_headers = extra_headers
@@ -279,15 +280,23 @@ class ClaudeModel(Model):
             "max_tokens": self.max_tokens,
             "messages": self.encode(request.messages),
         }
-        if request.system:
-            body["system"] = request.system
+        system_parts = [request.system] if request.system else []
+        system_parts.extend(m.text for m in request.messages if m.role == "system" and m.text)
+        if system_parts:
+            body["system"] = "\n\n".join(system_parts)
         if request.tools:
             # Translate OpenAI-style function tool schemas to Anthropic's input_schema shape.
             body["tools"] = [
                 {
                     "name": tool["function"]["name"],
-                    "description": tool["function"]["description"],
-                    "input_schema": tool["function"]["parameters"],
+                    **(
+                        {"description": tool["function"]["description"]}
+                        if "description" in tool["function"]
+                        else {}
+                    ),
+                    "input_schema": tool["function"].get(
+                        "parameters", {"type": "object", "properties": {}}
+                    ),
                 }
                 for tool in request.tools
             ]
@@ -328,6 +337,8 @@ class ClaudeModel(Model):
         """
         out: list[dict[str, Any]] = []
         for message in messages:
+            if message.role == "system":
+                continue
             content: list[dict[str, Any]] = []
             for block in message.blocks:
                 # Emit optional media captions immediately before their image/media part.
@@ -338,11 +349,14 @@ class ClaudeModel(Model):
             role = "user" if message.role == "tool" else message.role
             if not content:
                 continue
-            # The results of one turn's calls belong in one user message.
-            if message.role == "tool" and out and out[-1]["role"] == "user":
+            # Anthropic requires strict role alternation; merge adjacent same-role turns
+            # (such as multi-tool results, CompactContext summary + user prompt, or post-settle prompts).
+            if out and out[-1]["role"] == role:
                 out[-1]["content"].extend(content)
             else:
                 out.append({"role": role, "content": content})
+        if out and out[0]["role"] == "assistant":
+            out.insert(0, {"role": "user", "content": [{"type": "text", "text": "Continue."}]})
         # The API rejects a history that ends with the assistant.
         if out and out[-1]["role"] == "assistant":
             out.append({"role": "user", "content": [{"type": "text", "text": "Continue."}]})
@@ -445,7 +459,9 @@ def _encode(block: Block) -> dict[str, Any] | None:
             "content": content,
             "is_error": block.is_error,
         }
-    return _image(block)
+    if isinstance(block, MediaBlock):
+        return _image(block)
+    return None
 
 
 def _image(block: MediaBlock) -> dict[str, Any]:
@@ -463,8 +479,11 @@ def _image(block: MediaBlock) -> dict[str, Any]:
     if not block.mime.startswith("image/"):
         raise ValueError(f"cannot send media of type {block.mime!r}")
     if block.uri.startswith("data:"):
-        data = block.uri.partition(",")[2]
-        source = {"type": "base64", "media_type": block.mime, "data": data}
+        header, _, data = block.uri.partition(",")
+        mime = header[5:].partition(";")[0] or block.mime
+        if mime == "image/jpg":
+            mime = "image/jpeg"
+        source = {"type": "base64", "media_type": mime, "data": data}
     else:
         source = {"type": "url", "url": block.uri}
     return {"type": "image", "source": source}
@@ -488,5 +507,10 @@ def _decode(part: dict[str, Any]) -> Block | None:
     if kind == "redacted_thinking":
         return ThinkBlock("", {REDACTED: part["data"]})
     if kind == "tool_use":
-        return ToolCallBlock(part["id"], part["name"], part["input"])
+        args = part["input"]
+        if not isinstance(args, dict):
+            raise RuntimeError(
+                f"tool {part['name']!r} arguments must be a JSON object, got {type(args).__name__}"
+            )
+        return ToolCallBlock(part["id"], part["name"], args)
     return None

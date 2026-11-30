@@ -190,7 +190,10 @@ class ResponsesModel(CompatModel):
             response = None
             async with await client.responses.create(**body, stream=True) as stream:
                 async for event in stream:
-                    if event.type == "response.output_text.delta" and on_delta is not None:
+                    if on_delta is not None and event.type in (
+                        "response.output_text.delta",
+                        "response.refusal.delta",
+                    ):
                         on_delta(event.delta)
                     elif on_think_delta is not None and event.type in (
                         "response.reasoning_summary_text.delta",
@@ -225,15 +228,17 @@ class ResponsesModel(CompatModel):
                 ``"incomplete"`` response contains truncated function calls.
         """
         reason = data["status"]
+        output = data.get("output") or ()
         if reason == "failed":
             raise RuntimeError(f"the model failed: {(data.get('error') or {}).get('message')}")
-        if reason == "incomplete":
-            reason = (data.get("incomplete_details") or {}).get("reason") or reason
-            if any(item["type"] == "function_call" for item in data["output"]):
+        if reason != "completed":
+            if reason == "incomplete":
+                reason = (data.get("incomplete_details") or {}).get("reason") or reason
+            if any(item["type"] == "function_call" for item in output):
                 raise RuntimeError(f"the reply was cut inside a tool call: {reason}")
         usage = data.get("usage") or {}
         return ModelResponse(
-            Message("assistant", [b for item in data["output"] if (b := self.block(item))]),
+            Message("assistant", [b for item in output if (b := self.block(item))]),
             Usage(usage.get("input_tokens", 0), usage.get("output_tokens", 0)),
             reason,
         )
@@ -341,7 +346,8 @@ class ResponsesModel(CompatModel):
             decoding, a reconstructed text/function-call item if modified or
             synthetic, or ``None`` for foreign reasoning blocks.
         """
-        item = block.meta.get(self.item_key)
+        meta = getattr(block, "meta", None)
+        item = meta.get(self.item_key) if isinstance(meta, dict) else None
         # A hook may have changed the block since decoding; only reuse the
         # cached raw item when it still decodes to an equal block.
         if item is not None and self.block(item) == block:

@@ -75,6 +75,7 @@ class Session:
         self.resources: dict[str, Any] = {}
         # Tracks per-session plugin close callbacks in LIFO order.
         self._closers: AsyncExitStack = AsyncExitStack()
+        self._entered: bool = False
 
     @property
     def model(self) -> Model:
@@ -101,6 +102,9 @@ class Session:
             BaseException: Any exception raised while setting up plugins or
                 emitting ``HookPoint.START`` after cleanup has run.
         """
+        if self._entered:
+            raise RuntimeError("session has already been entered")
+        self._entered = True
         try:
             for hook in self.agent.hooks:
                 self.hooks.add(hook)

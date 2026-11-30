@@ -50,8 +50,8 @@ class LocalSearch(Search):
             encoding: Text encoding used to decode indexed files.
         """
         self.paragraphs: list[tuple[SearchHit, Counter[str]]] = []
-        allowed = {s.lower() for s in suffixes}
-        for root in map(Path, paths):
+        allowed = {s.lower() if s.startswith(".") else f".{s.lower()}" for s in suffixes if s}
+        for root in (Path(p).expanduser() for p in paths):
             files = [root]
             if root.is_dir():
                 files = sorted(
@@ -66,7 +66,8 @@ class LocalSearch(Search):
                 )
                 for label, body in sections:
                     source = f"{path} ({label})" if label else str(path)
-                    for text in body.split(separator):
+                    chunks = body.split(separator) if separator else [body]
+                    for text in chunks:
                         if text.strip():
                             self.paragraphs.append((SearchHit(source, text), terms(text)))
 

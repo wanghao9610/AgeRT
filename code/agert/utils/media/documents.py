@@ -94,6 +94,12 @@ def _extract_pdf_pypdf(data: bytes, name: str) -> ParsedDocument:
             except Exception:
                 unlocked = False
         if not unlocked:
+            try:
+                import pypdfium2  # noqa: F401
+            except ImportError:
+                pass
+            else:
+                return _extract_pdf_pypdfium2(data, name)
             raise ValueError(f"PDF {name!r} is encrypted and cannot be read")
 
     outline: list[str] = []
@@ -111,8 +117,9 @@ def _extract_pdf_pypdf(data: bytes, name: str) -> ParsedDocument:
                 continue
             page_str = ""
             try:
-                page_no = reader.get_destination_page_number(item) + 1
-                page_str = f" (p. {page_no})"
+                page_idx = reader.get_destination_page_number(item)
+                if isinstance(page_idx, int) and page_idx >= 0:
+                    page_str = f" (p. {page_idx + 1})"
             except Exception:
                 pass
             outline.append(f"{'  ' * depth}- {str(title).strip()}{page_str}")
@@ -253,6 +260,8 @@ def render_pdf_pages(
             "Rendering PDF pages as images requires 'Pillow'. Install with: pip install 'agert[media]'"
         ) from error
 
+    if not data:
+        raise ValueError("PDF data is empty")
     if isinstance(dpi, bool) or not isinstance(dpi, int) or dpi < 72 or dpi > 300:
         raise ValueError(f"dpi must be between 72 and 300, got {dpi}")
     if isinstance(max_edge, bool) or not isinstance(max_edge, int) or max_edge < 1:
@@ -542,8 +551,9 @@ def _extract_xlsx(
                 idx = len(units) + 1
                 units.append(DocumentUnit(index=idx, label=f"Sheet '{sname}' (empty)", text=""))
                 continue
-            for offset in range(0, len(raw_rows), rows_per_page):
-                chunk = raw_rows[offset : offset + rows_per_page]
+            step = max(1, rows_per_page)
+            for offset in range(0, len(raw_rows), step):
+                chunk = raw_rows[offset : offset + step]
                 r_start, r_end = chunk[0][0], chunk[-1][0]
                 table_rows = [[str(r_no), *vals] for r_no, vals in chunk]
                 # Prepend a Row header so Markdown rendering keeps column alignment clear.
@@ -584,7 +594,10 @@ def _extract_plain_text(data: bytes, name: str, encoding: str = "utf-8") -> Pars
         ``ParsedDocument`` paginated into ``_TEXT_PAGE_LINES``-line units with
         up to 50 Markdown ``#`` heading lines collected as its outline.
     """
-    text = data.decode(encoding, errors="replace")
+    try:
+        text = data.decode(encoding, errors="replace")
+    except LookupError as error:
+        raise ValueError(f"unknown text encoding: {encoding!r}") from error
     lines = text.splitlines()
     units: list[DocumentUnit] = []
     outline: list[str] = []
@@ -640,18 +653,28 @@ def extract_document(
     suffix = Path(name).suffix.lower() if name else ""
     label = Path(name).name if name else "document"
 
-    if detected == "application/pdf" or suffix == ".pdf":
+    if detected == "application/pdf":
         return _extract_pdf(data, label)
-    if detected == EXT_TO_MIME[".docx"] or suffix == ".docx":
+    if detected == EXT_TO_MIME[".docx"]:
         return _extract_docx(data, label)
-    if detected == EXT_TO_MIME[".pptx"] or suffix == ".pptx":
+    if detected == EXT_TO_MIME[".pptx"]:
         return _extract_pptx(data, label)
-    if detected == EXT_TO_MIME[".xlsx"] or suffix == ".xlsx":
+    if detected == EXT_TO_MIME[".xlsx"]:
         return _extract_xlsx(data, label, sheet=sheet)
-    if detected.startswith("image/") or detected.startswith("video/") or detected.startswith("audio/"):
-        raise ValueError(
-            f"{label!r} is {detected}, not a document; use read_image or read_video instead"
-        )
+    if detected.startswith("image/") and detected != "image/svg+xml":
+        raise ValueError(f"{label!r} is {detected}, not a document; use read_image instead")
+    if detected.startswith("video/"):
+        raise ValueError(f"{label!r} is {detected}, not a document; use read_video instead")
+    if detected.startswith("audio/"):
+        raise ValueError(f"{label!r} is {detected}, not a supported text document")
+    if suffix == ".pdf":
+        return _extract_pdf(data, label)
+    if suffix == ".docx":
+        return _extract_docx(data, label)
+    if suffix == ".pptx":
+        return _extract_pptx(data, label)
+    if suffix == ".xlsx":
+        return _extract_xlsx(data, label, sheet=sheet)
     return _extract_plain_text(data, label, encoding=encoding)
 
 

@@ -276,7 +276,13 @@ class Interface(Terminal):
             if command is not None:
                 work = self._command(command, args.strip())
             elif text.startswith(SHELL) and not attached:
+                if not text[1:].strip():
+                    self.refresh()
+                    return
                 work = self._run_shell(text[1:].strip())
+            elif not text.strip() and not attached:
+                self.refresh()
+                return
             else:
                 work = self.prompt(text, attachments=attached)
             self.working = True
@@ -426,45 +432,62 @@ class Interface(Terminal):
                 ``text``.
         """
         session, before = self.session, self.session.usage
-        ingested = []
-        seen: set[str] = set()
-        warnings: list[str] = []
-
-        # Stage explicit attachments first, deduplicating identical media:// URIs.
-        for item in attachments:
-            try:
-                staged = await ingest_attachment(item, session, sandbox_check=False)
-                if staged.ref is not None:
-                    if staged.ref.uri in seen:
-                        continue
-                    seen.add(staged.ref.uri)
-                ingested.append(staged)
-            except Exception as error:
-                warnings.append(f"could not attach {item}: {error}")
-
-        # Auto-attach rich @path mentions from the prompt text without duplicating uploads.
-        mentions, notes = await resolve_at_attachments(text, session)
-        warnings.extend(notes)
-        for staged in mentions:
-            if staged.ref is not None and staged.ref.uri in seen:
-                continue
-            if staged.ref is not None:
-                seen.add(staged.ref.uri)
-            ingested.append(staged)
-
         # Preserve shell blocks separately so an unstarted rollback restores only shell output.
         shell = tuple(self.shell)
         self.shell.clear()
-        attached = tuple(block for item in ingested for block in item.blocks)
-        tail = (TextBlock(text),) if (text or not attached) else ()
-        message = Message("user", (*shell, *attached, *tail))
         self.declined = False
-        self._show_input(text, attachments=ingested)
-        for warning in warnings:
-            self._show_notice(warning, "warn")
-        session.add(message)
-        work = (loop or self.agent.loop).run(session)
-        task, live = await self._follow("Thinking", work)
+        holder: list[Message] = []
+        aborted_empty = False
+
+        async def _turn() -> None:
+            nonlocal aborted_empty
+            ingested = []
+            seen: set[str] = set()
+            warnings: list[str] = []
+
+            # Stage explicit attachments first, deduplicating identical media:// URIs.
+            for item in attachments:
+                try:
+                    staged = await ingest_attachment(item, session, sandbox_check=True)
+                    if staged.ref is not None:
+                        if staged.ref.uri in seen:
+                            continue
+                        seen.add(staged.ref.uri)
+                    ingested.append(staged)
+                except Exception as error:
+                    warnings.append(f"could not attach {item}: {error}")
+
+            # Auto-attach rich @path mentions from the prompt text without duplicating uploads.
+            mentions, notes = await resolve_at_attachments(text, session)
+            warnings.extend(notes)
+            for staged in mentions:
+                if staged.ref is not None and staged.ref.uri in seen:
+                    continue
+                if staged.ref is not None:
+                    seen.add(staged.ref.uri)
+                ingested.append(staged)
+
+            attached = tuple(block for item in ingested for block in item.blocks)
+            if not text.strip() and not attached:
+                aborted_empty = True
+                self.shell[:0] = shell
+                for warning in warnings:
+                    self._show_notice(warning, "warn")
+                return
+
+            tail = (TextBlock(text),) if (text or not attached) else ()
+            msg = Message("user", (*shell, *attached, *tail))
+            self._show_input(text, attachments=ingested)
+            for warning in warnings:
+                self._show_notice(warning, "warn")
+            holder.append(msg)
+            session.add(msg)
+            await (loop or self.agent.loop).run(session)
+
+        task, live = await self._follow("Thinking", _turn())
+        if aborted_empty:
+            return
+        message = holder[0] if holder else None
         shown = live.spilled or live.text.strip() or live.call
         if live.text.strip():
             self._show_reply(live.text, first=not live.spilled)
@@ -485,9 +508,12 @@ class Interface(Terminal):
         settle(session.messages, self.declined)
         if note:
             self._show_notice(*note)
-            if session.messages and session.messages[-1] is message and not shown:
+            if message is None or (
+                session.messages and session.messages[-1] is message and not shown
+            ):
                 # Nothing was emitted before aborting; restore prompt and shell blocks.
-                session.messages.pop()
+                if message is not None:
+                    session.messages.pop()
                 self.shell[:0] = shell
                 if text:
                     self._give_back(text)

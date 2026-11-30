@@ -206,7 +206,14 @@ def to_markdown(messages: Sequence[Message]) -> str:
                 label = block.meta.get("name") or block.uri
                 parts.append(f"[{block.mime}: {label}]")
             elif isinstance(block, ToolResultBlock):
-                text = "".join(getattr(b, "text", f"[{b.kind}]") for b in block.blocks)
+                text = "".join(
+                    b.text
+                    if isinstance(b, TextBlock)
+                    else f"[{b.mime}: {b.meta.get('name') or b.uri}]"
+                    if isinstance(b, MediaBlock)
+                    else f"[{b.kind}]"
+                    for b in block.blocks
+                )
                 parts.append(code_fence(text))
     return "\n\n".join(parts) + "\n"
 

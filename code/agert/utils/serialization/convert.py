@@ -10,7 +10,7 @@ third-party serialization dependencies.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import fields, is_dataclass
+from dataclasses import MISSING, fields, is_dataclass
 from types import NoneType, UnionType
 from typing import Any, TypeVar, Union, get_args, get_origin, get_type_hints
 
@@ -30,7 +30,7 @@ def to_dict(value: Any) -> Any:
     # Check ``not isinstance(value, type)`` because ``is_dataclass`` is also True for classes.
     if is_dataclass(value) and not isinstance(value, type):
         return {f.name: to_dict(getattr(value, f.name)) for f in fields(value)}
-    if isinstance(value, dict):
+    if isinstance(value, Mapping):
         return {key: to_dict(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
         return [to_dict(item) for item in value]
@@ -55,26 +55,38 @@ def from_dict(cls: type[_T], data: Mapping[str, Any], path: str | None = None) -
             ``cls``, identifying the offending field path.
     """
     path = path or cls.__name__
+    if not isinstance(data, Mapping):
+        raise TypeError(f"expected mapping for {path}, got {type(data).__name__}")
     hints = get_type_hints(cls)
     names = {f.name for f in fields(cls) if f.init}
     for key in data:
         if key not in names:
             raise ValueError(f"unknown field: {path}.{key}")
     return cls(
-        **{key: _convert(hints[key], item, f"{path}.{key}") for key, item in data.items()}
+        **{key: _convert(hints.get(key, Any), item, f"{path}.{key}") for key, item in data.items()}
     )
 
 
 def _pick_union(options: list[Any], value: Any) -> Any:
     """Select the most compatible non-``None`` branch of a union for ``value``."""
     if isinstance(value, Mapping):
-        for arg in options:
-            if is_dataclass(arg) and isinstance(arg, type):
+        dataclasses_in_union = [
+            arg for arg in options if is_dataclass(arg) and isinstance(arg, type)
+        ]
+        for arg in dataclasses_in_union:
+            init_fields = [f for f in fields(arg) if f.init]
+            allowed = {f.name for f in init_fields}
+            required = {
+                f.name
+                for f in init_fields
+                if f.default is MISSING and f.default_factory is MISSING
+            }
+            if required.issubset(value) and set(value).issubset(allowed):
                 return arg
         for arg in options:
             if arg is dict or get_origin(arg) in (dict, Mapping):
                 return arg
-        return None
+        return dataclasses_in_union[0] if dataclasses_in_union else None
     if isinstance(value, (list, tuple)):
         for arg in options:
             if arg in (list, tuple) or get_origin(arg) in (list, tuple):
@@ -110,6 +122,8 @@ def _convert(hint: Any, value: Any, path: str) -> Any:
         return _convert(chosen, value, path) if chosen is not None else value
     if is_dataclass(hint) and isinstance(hint, type) and isinstance(value, Mapping):
         return from_dict(hint, value, path)
+    if (hint is tuple or (origin is tuple and not args)) and isinstance(value, (list, tuple)):
+        return tuple(value)
     if origin in (list, tuple) and args and isinstance(value, (list, tuple)):
         if origin is tuple and not (len(args) == 2 and args[1] is Ellipsis):
             return tuple(
@@ -123,7 +137,7 @@ def _convert(hint: Any, value: Any, path: str) -> Any:
             _convert(item_type, item, f"{path}[{index}]")
             for index, item in enumerate(value)
         )
-    if origin is dict and len(args) >= 2 and isinstance(value, Mapping):
+    if origin in (dict, Mapping) and len(args) >= 2 and isinstance(value, Mapping):
         return {
             key: _convert(args[1], item, f"{path}.{key}") for key, item in value.items()
         }

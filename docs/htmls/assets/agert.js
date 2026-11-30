@@ -29,14 +29,15 @@
 
   function highlightJson(obj) {
     const raw = JSON.stringify(obj, null, 2);
-    return esc(raw).replace(
-      /(&quot;(?:\\.|[^&])*?&quot;)(?=\s*:)|(&quot;(?:\\.|[^&])*?&quot;)|\b(true|false|null)\b|(-?\d+(?:\.\d+)?)/g,
+    return raw.replace(
+      /("(?:\\.|[^"\\])*")(?=\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g,
       (match, key, str, bool, num) => {
         if (key) {
-          if (key === '&quot;type&quot;') return `<span class="tok-f">${key}</span>`;
-          return `<span class="tok-k">${key}</span>`;
+          const escaped = esc(key);
+          if (key === '"type"') return `<span class="tok-f">${escaped}</span>`;
+          return `<span class="tok-k">${escaped}</span>`;
         }
-        if (str) return `<span class="tok-s">${str}</span>`;
+        if (str) return `<span class="tok-s">${esc(str)}</span>`;
         if (bool || num) return `<span class="tok-n">${bool || num}</span>`;
         return match;
       }
@@ -57,13 +58,19 @@
       if (!copied) {
         const ta = document.createElement('textarea');
         ta.value = text;
+        ta.setAttribute('readonly', '');
         ta.style.position = 'fixed';
         ta.style.opacity = '0';
+        ta.style.pointerEvents = 'none';
         document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
+        try {
+          ta.select();
+          copied = Boolean(document.execCommand('copy'));
+        } finally {
+          ta.remove();
+        }
       }
+      if (!copied) return;
       const labelEl = btn.querySelector('.copy-label') || btn;
       const prev = btn.dataset.label || labelEl.textContent;
       btn.dataset.label = prev;
@@ -124,10 +131,16 @@
 
   function initLangLinks() {
     const inHtmls = /\/htmls\/[^/]*$/i.test(window.location.pathname);
-    if (!inHtmls) return;
     document.querySelectorAll('[data-lang-link]').forEach((a) => {
-      const target = a.dataset.langLink === 'zh' ? './agert_zh.html' : './agert.html';
-      a.setAttribute('href', target);
+      const baseHref = inHtmls
+        ? (a.dataset.langLink === 'zh' ? './agert_zh.html' : './agert.html')
+        : (a.getAttribute('href') || '');
+      if (inHtmls) a.setAttribute('href', baseHref);
+      a.addEventListener('click', () => {
+        if (baseHref) {
+          a.setAttribute('href', window.location.hash ? `${baseHref}${window.location.hash}` : baseHref);
+        }
+      });
     });
   }
 
@@ -149,12 +162,15 @@
         bar.style.transform = `scaleX(${Math.min(1, Math.max(0, y / max))})`;
       }
       if (sections.length) {
-        let activeId = sections[0].id;
+        let activeId = '';
         for (const sec of sections) {
-          if (sec.getBoundingClientRect().top <= 130) activeId = sec.id;
+          if (sec.getBoundingClientRect().top <= 140) activeId = sec.id;
+        }
+        if (y > 0 && window.innerHeight + y >= document.documentElement.scrollHeight - 8) {
+          activeId = sections[sections.length - 1].id;
         }
         links.forEach((a) => {
-          a.classList.toggle('active', a.getAttribute('href') === `#${activeId}`);
+          a.classList.toggle('active', Boolean(activeId) && a.getAttribute('href') === `#${activeId}`);
         });
       }
     }
@@ -192,12 +208,14 @@
 
     let lastFocus = null;
     function open() {
+      if (!box.hidden) return;
       lastFocus = document.activeElement;
       box.hidden = false;
       document.body.style.overflow = 'hidden';
       if (closeBtn) closeBtn.focus();
     }
     function close() {
+      if (box.hidden) return;
       box.hidden = true;
       document.body.style.overflow = '';
       if (lastFocus && lastFocus.focus) lastFocus.focus();
@@ -218,7 +236,13 @@
       if (e.target === box) close();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !box.hidden) close();
+      if (box.hidden) return;
+      if (e.key === 'Escape') {
+        close();
+      } else if (e.key === 'Tab' && closeBtn) {
+        e.preventDefault();
+        closeBtn.focus();
+      }
     });
   }
 
@@ -785,7 +809,9 @@
       clearTimers();
       currentScenario = name;
       tabs.forEach((tab) => {
-        tab.setAttribute('aria-selected', String(tab.dataset.scenario === name));
+        const active = tab.dataset.scenario === name;
+        tab.setAttribute('aria-selected', String(active));
+        tab.setAttribute('tabindex', active ? '0' : '-1');
       });
       if (name === 'shell') {
         setMode('shell');
@@ -824,12 +850,26 @@
       });
     }
 
-    tabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        userInteracted = true;
-        if (tab.dataset.scenario === 'diff') diffDecision = null;
-        renderScenario(tab.dataset.scenario, false);
-        body.scrollTop = 0;
+    function selectScenarioTab(tab, focusTab) {
+      userInteracted = true;
+      if (tab.dataset.scenario === 'diff') diffDecision = null;
+      renderScenario(tab.dataset.scenario, false);
+      body.scrollTop = 0;
+      if (focusTab) tab.focus();
+    }
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => selectScenarioTab(tab, false));
+      tab.addEventListener('keydown', (e) => {
+        let nextIdx = -1;
+        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = tabs.length - 1;
+        if (nextIdx >= 0) {
+          e.preventDefault();
+          selectScenarioTab(tabs[nextIdx], true);
+        }
       });
     });
 
@@ -1077,7 +1117,7 @@
         regs: ['SEARCHES']
       },
       media: {
-        cfg: { type: 'media', root: 'wkdrs/media' },
+        cfg: { type: 'media', root: null, max_image_edge: 2048, video_frames: 8 },
         tools: [],
         hooks: ['MediaHook (media://)', 'resources["media"]'],
         regs: ['MEDIAS']
@@ -1148,10 +1188,38 @@
 
       const pluginConfigs = ordered.map((k) => {
         const spec = PLUGIN_SPEC[k];
-        spec.tools.forEach((x) => { if (!tools.includes(x)) tools.push(x); });
+        let specTools = spec.tools;
+        let cfg = spec.cfg;
+        if (k === 'tool' && selected.has('media')) {
+          specTools = [
+            'bash', 'read_file', 'read_document', 'read_image', 'read_video', 'edit_file'
+          ];
+          cfg = {
+            type: 'tool',
+            tools: [
+              { type: 'bash', timeout: 120 },
+              { type: 'read_file' },
+              { type: 'read_document', max_chars: 24000, max_render_pages: 5 },
+              { type: 'read_image' },
+              { type: 'read_video', max_frames: 24 },
+              { type: 'edit_file' }
+            ]
+          };
+        } else if (k === 'cli') {
+          const allow = [];
+          if (selected.has('tool')) {
+            allow.push('read_file');
+            if (selected.has('media')) {
+              allow.push('read_document', 'read_image', 'read_video');
+            }
+          }
+          if (selected.has('subagent')) allow.push('task');
+          cfg = { type: 'cli', mode: 'ask', allow: allow.length ? allow : ['read_file'] };
+        }
+        specTools.forEach((x) => { if (!tools.includes(x)) tools.push(x); });
         spec.hooks.forEach((x) => { if (!hooks.includes(x)) hooks.push(x); });
         spec.regs.forEach((x) => { if (!regs.includes(x)) regs.push(x); });
-        return spec.cfg;
+        return cfg;
       });
 
       const hooksCfg = selected.has('replay')
@@ -1239,7 +1307,9 @@
         if (on && focusTab) tab.focus();
       });
       panels.forEach((panel) => {
-        panel.hidden = panel.dataset.fePanel !== id;
+        const on = panel.dataset.fePanel === id;
+        panel.hidden = !on;
+        if (on) panel.classList.add('visible');
       });
       positionIndicator();
     }
@@ -1247,12 +1317,14 @@
     tabs.forEach((tab, idx) => {
       tab.addEventListener('click', () => activate(tab.dataset.fe, false));
       tab.addEventListener('keydown', (e) => {
-        if (e.key === 'ArrowRight') {
+        let nextIdx = -1;
+        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = tabs.length - 1;
+        if (nextIdx >= 0) {
           e.preventDefault();
-          activate(tabs[(idx + 1) % tabs.length].dataset.fe, true);
-        } else if (e.key === 'ArrowLeft') {
-          e.preventDefault();
-          activate(tabs[(idx - 1 + tabs.length) % tabs.length].dataset.fe, true);
+          activate(tabs[nextIdx].dataset.fe, true);
         }
       });
     });

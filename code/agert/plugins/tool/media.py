@@ -10,7 +10,9 @@ and reject remote ``http(s)://`` URLs.
 from __future__ import annotations
 
 import asyncio
+import math
 from pathlib import Path
+import stat
 from typing import TYPE_CHECKING, Any
 
 from agert.core.message import MediaBlock, TextBlock
@@ -73,16 +75,37 @@ async def _read_source(
             """Fetch blob bytes, metadata, and optional disk path off the event loop."""
             if isinstance(store, MediaStore):
                 ref = store.stat(media_id)
+                if ref.size > policy.max_attachment_bytes:
+                    raise ValueError(
+                        f"media {raw_path!r} ({format_bytes(ref.size)}) exceeds limit "
+                        f"({format_bytes(policy.max_attachment_bytes)})"
+                    )
                 blob_path = store.path(media_id)
                 data = store.get(media_id)
             else:
                 data = store.get(media_id)
+                if len(data) > policy.max_attachment_bytes:
+                    raise ValueError(
+                        f"media {raw_path!r} ({format_bytes(len(data))}) exceeds limit "
+                        f"({format_bytes(policy.max_attachment_bytes)})"
+                    )
                 ref = MediaRef(media_id, raw_path, detect_mime(data), "", len(data))
                 blob_path = None
+            if not data:
+                raise ValueError(f"media is empty: {raw_path}")
             mime = ref.mime or detect_mime(data, name=ref.name)
             return data, mime, ref.name or raw_path, ref, blob_path
 
         return await asyncio.to_thread(_load_media)
+
+    def _stat_regular(file_path: Path) -> int:
+        """Validate that ``file_path`` is a regular file and return its byte size."""
+        st = file_path.stat()
+        if stat.S_ISDIR(st.st_mode):
+            raise IsADirectoryError(f"path is a directory: {raw_path}")
+        if not stat.S_ISREG(st.st_mode):
+            raise ValueError(f"not a regular file: {raw_path}")
+        return st.st_size
 
     sandbox = session.resources.get("sandbox")
     if sandbox is not None:
@@ -90,7 +113,7 @@ async def _read_source(
         # sandbox.read() for remote/container sandboxes that lack _resolve.
         if hasattr(sandbox, "_resolve"):
             resolved = sandbox._resolve(raw_path)
-            size = await asyncio.to_thread(lambda: resolved.stat().st_size)
+            size = await asyncio.to_thread(_stat_regular, resolved)
             if size > policy.max_attachment_bytes:
                 raise ValueError(
                     f"file {raw_path!r} ({format_bytes(size)}) exceeds limit "
@@ -103,8 +126,8 @@ async def _read_source(
                 f"({format_bytes(policy.max_attachment_bytes)})"
             )
     else:
-        target = Path(raw_path)
-        size = await asyncio.to_thread(lambda: target.stat().st_size)
+        target = Path(raw_path).expanduser()
+        size = await asyncio.to_thread(_stat_regular, target)
         if size > policy.max_attachment_bytes:
             raise ValueError(
                 f"file {raw_path!r} ({format_bytes(size)}) exceeds limit "
@@ -304,7 +327,10 @@ class ReadDocumentTool(Tool):
                 )
             return ToolResult(blocks)
 
-        sheet = args.get("sheet")
+        raw_sheet = args.get("sheet")
+        if raw_sheet is not None and not isinstance(raw_sheet, str):
+            return ToolResult.of("sheet must be a string", is_error=True)
+        sheet = raw_sheet or None
         parsed = await asyncio.to_thread(
             extract_document, data, mime=mime, name=label, sheet=sheet, encoding=self.encoding
         )
@@ -352,7 +378,8 @@ class ReadDocumentTool(Tool):
                 truncated_at = unit.index
                 break
             if used + len(section) + 2 > self.max_chars:
-                remaining = max(200, self.max_chars - used - 80)
+                budget = max(1, self.max_chars - used - 20)
+                remaining = min(len(section), budget)
                 parts.append(section[:remaining] + "\n... [truncated]")
                 truncated_at = unit.index + 1 if unit.index < p_end else None
                 break
@@ -449,6 +476,8 @@ class ReadImageTool(Tool):
         crop = args.get("crop")
 
         if crop is not None:
+            if not isinstance(crop, (list, tuple)):
+                return ToolResult.of("crop must be a 4-element [x1, y1, x2, y2] list", is_error=True)
             unit = args.get("unit") or "normalized"
             out_bytes, out_mime, px_box, (out_w, out_h) = await asyncio.to_thread(
                 crop_image, data, crop, unit=unit, max_edge=max_edge
@@ -620,12 +649,29 @@ class ReadVideoTool(Tool):
         end = args.get("end")
         fps = args.get("fps")
         raw_frames = args.get("num_frames")
-        if start is not None and (isinstance(start, bool) or not isinstance(start, (int, float))):
-            return ToolResult.of("start must be a number >= 0", is_error=True)
-        if end is not None and (isinstance(end, bool) or not isinstance(end, (int, float))):
-            return ToolResult.of("end must be a number >= 0", is_error=True)
-        if fps is not None and (isinstance(fps, bool) or not isinstance(fps, (int, float))):
-            return ToolResult.of("fps must be a positive number", is_error=True)
+        if start is not None and (
+            isinstance(start, bool)
+            or not isinstance(start, (int, float))
+            or not math.isfinite(start)
+            or start < 0
+        ):
+            return ToolResult.of("start must be a finite number >= 0", is_error=True)
+        if end is not None and (
+            isinstance(end, bool)
+            or not isinstance(end, (int, float))
+            or not math.isfinite(end)
+            or end < 0
+        ):
+            return ToolResult.of("end must be a finite number >= 0", is_error=True)
+        if start is not None and end is not None and end < start:
+            return ToolResult.of("end must be >= start", is_error=True)
+        if fps is not None and (
+            isinstance(fps, bool)
+            or not isinstance(fps, (int, float))
+            or not math.isfinite(fps)
+            or fps <= 0
+        ):
+            return ToolResult.of("fps must be a finite positive number", is_error=True)
         if raw_frames is None:
             num_frames = policy.video_frames
         elif isinstance(raw_frames, bool) or not isinstance(raw_frames, int) or raw_frames < 1:

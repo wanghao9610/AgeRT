@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import os
 from pathlib import Path
+import stat
 from typing import TYPE_CHECKING, Any
 
 from agert.core.message import Block, MediaBlock, Message, TextBlock
@@ -28,7 +29,7 @@ from agert.utils.network.urls import data_url, is_remote_url
 from agert.utils.text.formatting import format_bytes
 
 from .schema import Attachment, IngestedAttachment, MediaPolicy, MediaRef
-from .store import MediaStore, parse_media_uri, store_put
+from .store import SCHEME, MediaStore, parse_media_uri, store_put
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -143,18 +144,32 @@ def _load_stored_media(
         ValueError: If the stored asset's size exceeds ``max_bytes``.
         FileNotFoundError: If ``media_id`` is missing from ``store``.
     """
-    ref = (
-        store.stat(media_id)
-        if isinstance(store, MediaStore)
-        else MediaRef(media_id, uri, fallback_mime)
-    )
-    if ref.size > max_bytes:
-        label = ref.name or uri
+    if isinstance(store, MediaStore):
+        ref = store.stat(media_id)
+        if ref.size > max_bytes:
+            label = ref.name or uri
+            raise ValueError(
+                f"attachment {label!r} ({format_bytes(ref.size)}) exceeds limit "
+                f"({format_bytes(max_bytes)})"
+            )
+        return ref, store.get(media_id)
+    data = store.get(media_id)
+    if len(data) > max_bytes:
         raise ValueError(
-            f"attachment {label!r} ({format_bytes(ref.size)}) exceeds limit "
+            f"attachment {uri!r} ({format_bytes(len(data))}) exceeds limit "
             f"({format_bytes(max_bytes)})"
         )
-    return ref, store.get(media_id)
+    return MediaRef(media_id, uri, fallback_mime, size=len(data)), data
+
+
+def _stat_regular_file(path: Path) -> int:
+    """Validate that ``path`` is a regular file and return its byte size."""
+    st = path.stat()
+    if stat.S_ISDIR(st.st_mode):
+        raise IsADirectoryError(f"path is a directory: {path}")
+    if not stat.S_ISREG(st.st_mode):
+        raise ValueError(f"not a regular file: {path}")
+    return st.st_size
 
 
 def _stage_image(
@@ -645,7 +660,12 @@ async def ingest_attachment(
 
     if kind_tag == "block":
         block: MediaBlock = payload
-        media_id = parse_media_uri(block.uri)
+        if block.uri.startswith(SCHEME):
+            media_id = parse_media_uri(block.uri)
+            if media_id is None:
+                raise ValueError(f"invalid media URI: {block.uri!r}")
+        else:
+            media_id = None
         if media_id is None:
             # External http(s):// or pre-encoded data: MediaBlock passes through unchanged.
             return IngestedAttachment(
@@ -673,8 +693,10 @@ async def ingest_attachment(
 
     # Path or media:// URI string.
     raw_path: str = payload
-    media_id = parse_media_uri(raw_path)
-    if media_id is not None:
+    if raw_path.startswith(SCHEME):
+        media_id = parse_media_uri(raw_path)
+        if media_id is None:
+            raise ValueError(f"invalid media URI: {raw_path!r}")
         store = session.resources.get("media")
         if store is None:
             raise ValueError(f"cannot resolve {raw_path!r}: no media store configured on session")
@@ -695,7 +717,7 @@ async def ingest_attachment(
         # files fail fast without buffering into memory.
         if hasattr(sandbox, "_resolve"):
             resolved = sandbox._resolve(raw_path)
-            size = await asyncio.to_thread(lambda: resolved.stat().st_size)
+            size = await asyncio.to_thread(_stat_regular_file, resolved)
             if size > policy.max_attachment_bytes:
                 raise ValueError(
                     f"attachment {resolved.name!r} ({format_bytes(size)}) exceeds limit "
@@ -704,7 +726,7 @@ async def ingest_attachment(
         data = await sandbox.read(raw_path)
     else:
         path = Path(raw_path).expanduser()
-        size = await asyncio.to_thread(lambda: path.stat().st_size)
+        size = await asyncio.to_thread(_stat_regular_file, path)
         if size > policy.max_attachment_bytes:
             raise ValueError(
                 f"attachment {path.name!r} ({format_bytes(size)}) exceeds limit "
@@ -812,6 +834,10 @@ async def build_user_message(
     """
     if isinstance(prompt, (bytes, bytearray)):
         raise TypeError("prompt must be str or Sequence[Block], not bytes")
+    if isinstance(attachments, (str, bytes, bytearray, os.PathLike)):
+        raise TypeError(
+            "attachments must be a sequence of attachment items, not a single path or bytes"
+        )
 
     blocks: list[Block] = []
     for item in attachments:

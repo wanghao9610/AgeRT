@@ -85,11 +85,12 @@ class VectorMemory(Memory):
         if not self.entries or k <= 0:
             return []
         wanted = await self._embed(query)
+        entries, vectors = self.entries, self.vectors
         order = sorted(
-            range(len(self.entries)),
-            key=lambda i: -cosine_similarity(wanted, self.vectors[i]),
+            range(len(entries)),
+            key=lambda i: -cosine_similarity(wanted, vectors[i]),
         )
-        return [self.entries[i] for i in order[:k]]
+        return [entries[i] for i in order[:k]]
 
     async def _embed(self, text: str) -> Sequence[float]:
         """Invoke ``self.embed`` and await the result if it is awaitable.

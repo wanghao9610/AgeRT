@@ -7,6 +7,7 @@ preserving EXIF-upright visual coordinates consistently across ``inspect_image``
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 import io
 import math
@@ -151,12 +152,18 @@ def _encode_pil(img, preferred_mime: str = "image/jpeg") -> tuple[bytes, str]:
         Two-tuple ``(encoded_bytes, out_mime)``.
     """
     buf = io.BytesIO()
-    has_alpha = (
-        img.mode in ("RGBA", "LA", "PA")
-        or (img.mode == "P" and "transparency" in img.info)
-    )
+    if img.mode.startswith("I;16"):
+        img = img.convert("I").point(lambda p: p * (1.0 / 256.0)).convert("L")
+    elif img.mode == "I":
+        lo, hi = img.getextrema()
+        span = (hi - lo) if hi > lo else 1
+        img = img.point(lambda p, lo=lo, span=span: (p - lo) * (255.0 / span)).convert("L")
+    has_alpha = img.mode in ("RGBA", "LA", "PA") or "transparency" in img.info
     if has_alpha or preferred_mime == "image/png":
-        out = img if img.mode in ("RGB", "RGBA", "L", "LA") else img.convert("RGBA")
+        if has_alpha:
+            out = img if img.mode in ("RGBA", "LA") else img.convert("RGBA")
+        else:
+            out = img if img.mode in ("RGB", "L") else img.convert("RGB")
         out.save(buf, format="PNG", optimize=True)
         return buf.getvalue(), "image/png"
     out = img.convert("RGB") if img.mode != "RGB" else img
@@ -232,8 +239,8 @@ def prepare_image_for_model(
     """
     if not data:
         raise ValueError("image data is empty")
-    if max_edge < 1:
-        raise ValueError("max_edge must be >= 1")
+    if isinstance(max_edge, bool) or not isinstance(max_edge, int) or max_edge < 1:
+        raise ValueError(f"max_edge must be >= 1, got {max_edge!r}")
     detected = detect_mime(data, hint=mime)
     try:
         Image, _ = _import_pil()
@@ -286,9 +293,11 @@ def crop_image(
     """
     if not data:
         raise ValueError("image data is empty")
+    if isinstance(max_edge, bool) or not isinstance(max_edge, int) or max_edge < 1:
+        raise ValueError(f"max_edge must be >= 1, got {max_edge!r}")
     if unit not in ("normalized", "pixels"):
         raise ValueError(f"unit must be 'normalized' or 'pixels', got {unit!r}")
-    if len(box) != 4:
+    if isinstance(box, (str, bytes, bytearray, Mapping)) or not hasattr(box, "__len__") or len(box) != 4:
         raise ValueError("crop must be a 4-element list [x1, y1, x2, y2]")
     coords = []
     for v in box:

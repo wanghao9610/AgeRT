@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import math
 import shlex
 from typing import TYPE_CHECKING
 from uuid import uuid4
@@ -23,20 +24,16 @@ if TYPE_CHECKING:
 # stdin watcher starts, enabling reliable group-wide SIGKILL on cancellation.
 _RUN: str = r"""
 IFS= read -r start && [[ $start == start ]] || exit 125
-set -m
 trap 'stopping=1' USR1
 trap 'timed_out=1; stopping=1' USR2
+set -m
 timeout -k 1s -- "$1" bash -c "$2" </dev/null &
 job=$!
+{ sleep "$1" </dev/null >/dev/null 2>&1 && kill -USR2 "$$" 2>/dev/null; } </dev/null >/dev/null 2>&1 &
+timer=$!
+set +m
 { IFS= read -r; kill -USR1 "$$"; } <&0 >/dev/null 2>&1 &
 watcher=$!
-{
-    sleep "$1" </dev/null >/dev/null 2>&1 &
-    sleeper=$!
-    trap 'kill "$sleeper" 2>/dev/null; exit 0' TERM
-    wait "$sleeper" 2>/dev/null && kill -USR2 "$$" 2>/dev/null
-} </dev/null >/dev/null 2>&1 &
-timer=$!
 wait "$job" 2>/dev/null
 code=$?
 out_fd=$(readlink /proc/$$/fd/1 2>/dev/null || true)
@@ -62,7 +59,7 @@ has_pipe_holder() {
 while [[ ! $stopping ]] && has_pipe_holder; do
     sleep 0.05
 done
-kill "$timer" "$watcher" 2>/dev/null
+kill -KILL -- "-$timer" "$watcher" 2>/dev/null
 wait "$timer" "$watcher" 2>/dev/null
 if [[ $stopping ]]; then
     kill -KILL -- "-$job" 2>/dev/null
@@ -222,7 +219,7 @@ class DockerSandbox(Sandbox):
         Returns:
             ``CommandResult`` containing decoded streams and exit code.
         """
-        if timeout <= 0:
+        if timeout <= 0 or not math.isfinite(timeout):
             return CommandResult("", f"timed out after {timeout}s", 124)
         argv = ["bash", "-c", _RUN, "agert-exec", f"{timeout}s", command]
         stdout, stderr, code = await run_process(
@@ -291,6 +288,8 @@ class DockerSandbox(Sandbox):
             detail = stderr.strip()
             if "No such file or directory" in detail:
                 raise FileNotFoundError(detail)
+            if "Is a directory" in detail:
+                raise IsADirectoryError(detail)
             raise OSError(detail)
         return base64.b64decode(stdout)
 

@@ -94,6 +94,7 @@ class Chat(Interface):
         self.holder: asyncio.Task[None] | None = None
         self.closed: asyncio.Event = asyncio.Event()
         self.tasks: set[asyncio.Task[None]] = set()
+        self.uploads: set[asyncio.Future[Any]] = set()
 
     async def open(self) -> None:
         """Start the session holder task and wait until the agent session is ready.
@@ -103,7 +104,16 @@ class Chat(Interface):
         """
         opened = asyncio.get_running_loop().create_future()
         self.holder = asyncio.create_task(self._hold(opened))
-        await asyncio.wait({self.holder, opened}, return_when=asyncio.FIRST_COMPLETED)
+        try:
+            await asyncio.wait({self.holder, opened}, return_when=asyncio.FIRST_COMPLETED)
+        except BaseException:
+            if not opened.done():
+                self.holder.cancel()
+            try:
+                await self.close()
+            except BaseException:
+                pass
+            raise
         # If the holder exited before signaling ready, await it to re-raise the failure.
         if self.holder.done():
             await self.holder
@@ -130,10 +140,25 @@ class Chat(Interface):
             task.cancel()
         if tasks:
             await asyncio.wait(tasks)
+        if self.uploads:
+            await asyncio.wait(list(self.uploads))
 
     async def close(self) -> None:
         """Signal the session holder to exit and wait for task cleanup to finish."""
         self.closed.set()
+        if self.holder is None:
+            return
+        waiter = asyncio.create_task(asyncio.wait({self.holder}))
+        interrupted = False
+        while not waiter.done():
+            try:
+                await asyncio.shield(waiter)
+            except asyncio.CancelledError:
+                interrupted = True
+        if interrupted:
+            if not self.holder.cancelled():
+                self.holder.exception()
+            raise asyncio.CancelledError
         await self.holder
 
     # Outbound page synchronization.
@@ -265,7 +290,7 @@ class Chat(Interface):
             return
         if index is None:
             pending.answer.set_result(pending.escape)
-        elif index in range(len(pending.options)):
+        elif not isinstance(index, bool) and index in range(len(pending.options)):
             pending.answer.set_result(index)
 
     def set_mode(self, mode: Mode | str) -> None:
@@ -547,8 +572,12 @@ class Web:
             await stop.wait()
         finally:
             self.stopping = True
+            for number in (signal.SIGINT, signal.SIGTERM):
+                loop.remove_signal_handler(number)
             await self.server.stop()
             if pending := list(self.tasks):
+                for task in pending:
+                    task.cancel()
                 await asyncio.gather(*pending, return_exceptions=True)
             ends = [self._end(chat) for chat in list(self.chats.values())]
             for error in await asyncio.gather(*ends, return_exceptions=True):

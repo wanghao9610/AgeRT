@@ -43,3 +43,8 @@ class MCPServer:
     headers: dict[str, str] | None = None
     # Seconds to wait for a reply; None leaves the MCP library default intact.
     timeout: float | None = None
+
+    def __post_init__(self) -> None:
+        """Freeze ``args`` as a tuple when constructed from a mapping."""
+        if not isinstance(self.args, tuple):
+            object.__setattr__(self, "args", tuple(self.args))

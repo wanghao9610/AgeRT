@@ -228,4 +228,7 @@ def _thinking_text(chunk: dict[str, Any]) -> str:
     Returns:
         Combined reasoning text from the chunk.
     """
-    return "".join(part.get("text", "") for part in chunk["thinking"])
+    thinking = chunk.get("thinking") or ()
+    if isinstance(thinking, str):
+        return thinking
+    return "".join(part.get("text", "") for part in thinking)

@@ -51,13 +51,17 @@ class ContextCommand(Command):
             view = await context.compile(session)
             messages, tools, system = view.messages, list(view.tools), view.system
         sizes = dict.fromkeys(("user", "replies", "thinking", "tool use", "summary"), 0)
+        has_summary = (
+            isinstance(context, CompactContext)
+            and session.resources.get("compact", (0, None))[1] is not None
+        )
         for index, message in enumerate(messages):
             for block in message.blocks:
                 part = Message(message.role, (block,))
                 name = _kind(message, block)
                 # CompactContext.visible prepends the cached summary as message 0
                 # with role "user", so attribute it to "summary" instead.
-                if index == 0 and "compact" in session.resources:
+                if index == 0 and has_summary:
                     name = "summary"
                 sizes[name] += int(estimate_tokens([part], ratio))
         terminal.chart(

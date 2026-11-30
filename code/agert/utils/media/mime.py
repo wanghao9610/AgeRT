@@ -89,7 +89,7 @@ def _sniff_ooxml(source: io.BytesIO | Path) -> str:
     try:
         with zipfile.ZipFile(source) as archive:
             names = set(archive.namelist())
-    except (OSError, zipfile.BadZipFile):
+    except (OSError, zipfile.BadZipFile, ValueError, EOFError):
         return "application/octet-stream"
     if "word/document.xml" in names:
         return EXT_TO_MIME[".docx"]
@@ -134,16 +134,18 @@ def sniff_mime(data: bytes) -> str:
         return "application/pdf"
     # Disambiguate ISO Base Media (ftyp) brands across MP4, MOV, M4A, AVIF, and HEIC.
     if len(data) >= 12 and data[4:8] == b"ftyp":
+        box_size = int.from_bytes(data[:4], "big")
         brand = data[8:12]
-        if brand in (b"M4A ", b"M4B ", b"M4P "):
-            return "audio/mp4"
-        if brand in (b"avif", b"avis"):
-            return "image/avif"
-        if brand in (b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1"):
-            return "image/heic"
-        if brand == b"qt  ":
-            return "video/quicktime"
-        return "video/mp4"
+        if box_size <= 4096 and all(0x20 <= b <= 0x7E for b in brand):
+            if brand in (b"M4A ", b"M4B ", b"M4P "):
+                return "audio/mp4"
+            if brand in (b"avif", b"avis"):
+                return "image/avif"
+            if brand in (b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1"):
+                return "image/heic"
+            if brand == b"qt  ":
+                return "video/quicktime"
+            return "video/mp4"
     # EBML header shared by WebM and Matroska containers.
     if data.startswith(b"\x1a\x45\xdf\xa3"):
         head = data[:64].lower()
@@ -170,16 +172,17 @@ def detect_file_mime(path: Path, name: str = "", hint: str = "") -> str:
     Returns:
         Canonical lowercase MIME type string.
     """
+    effective_name = name or path.name
     with path.open("rb") as handle:
         head = handle.read(4096)
     sniffed = sniff_mime(head) if head else "application/octet-stream"
     if sniffed == "application/octet-stream" and head.startswith(b"PK\x03\x04"):
         sniffed = _sniff_ooxml(path)
     if sniffed != "application/octet-stream":
-        if sniffed == "video/mp4" and Path(name).suffix.lower() == ".mov":
+        if sniffed == "video/mp4" and Path(effective_name).suffix.lower() == ".mov":
             return "video/quicktime"
         return sniffed
-    return detect_mime(b"", name=name, hint=hint)
+    return detect_mime(b"", name=effective_name, hint=hint)
 
 
 def detect_mime(data: bytes = b"", name: str = "", hint: str = "") -> str:
@@ -227,7 +230,9 @@ def classify_media(mime: str, name: str = "") -> str:
     clean = mime.split(";", 1)[0].strip().lower() if mime else ""
     suffix = Path(name).suffix.lower() if name else ""
     # Treat SVG as non-image XML so active script content is never sent/served as raster.
-    if clean.startswith("image/") and clean != "image/svg+xml":
+    if clean == "image/svg+xml":
+        return "text"
+    if clean.startswith("image/"):
         return "image"
     if clean.startswith("video/"):
         return "video"

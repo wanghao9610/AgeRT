@@ -64,6 +64,7 @@ class MCP:
             raise ValueError("the agent's plugins must include cli")
         # Ordered by recency (LRU at front, most recently used at back).
         self.chats: dict[str, Chat] = {}
+        self.stopping: bool = False
         self.server: MCPServer = MCPServer("agert", lifespan=self._lifespan, log_level="WARNING")
         for name, tool in (("agert", self._ask), ("agert_reply", self._reply)):
             self.server.add_tool(tool, name=name, description=inspect.getdoc(tool))
@@ -114,6 +115,7 @@ class MCP:
 
     async def _end(self) -> None:
         """Close every open chat session concurrently and log any teardown errors."""
+        self.stopping = True
         chats = list(self.chats.values())
         self.chats.clear()
         ends = [self._close(chat) for chat in chats]
@@ -180,6 +182,8 @@ class MCP:
         Returns:
             Newly entered and registered ``Chat`` instance.
         """
+        if self.stopping:
+            raise ToolError("server is shutting down")
         # Evict only unlocked (idle) sessions so in-flight requests are never closed mid-turn.
         while len(self.chats) >= self.config.sessions:
             idle = next((c for c in self.chats.values() if not c.lock.locked()), None)
@@ -233,6 +237,7 @@ class MCP:
         async with chat.lock:
             # Ensure any run left behind by a cancelled caller finishes unwinding first.
             await client.interrupt()
+            chat.refused = ""
             payload: str | tuple[Any, ...] = prompt
             if attachments:
                 try:

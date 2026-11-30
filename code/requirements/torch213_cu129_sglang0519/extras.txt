@@ -1,7 +1,9 @@
 # Optional AgeRT Claude, MCP, Web UI, Media, and Document dependencies.
 anthropic>=2.4
 mcp>=2.0,<3
+pydantic>=2.0
 aiohttp>=3.10
+Pygments>=2.13
 av>=12.0
 Pillow>=10.0
 opencv-python-headless

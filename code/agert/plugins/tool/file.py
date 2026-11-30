@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
+import stat
 from typing import TYPE_CHECKING, Any
 
 from agert.core.registry import TOOLS
@@ -35,7 +36,18 @@ async def read_text(session: Session, path: str, encoding: str) -> str:
     sandbox = session.resources.get("sandbox")
     if sandbox is not None:
         return (await sandbox.read(path)).decode(encoding)
-    return (await asyncio.to_thread(Path(path).read_bytes)).decode(encoding)
+    target = Path(path)
+
+    def read_regular() -> bytes:
+        """Verify ``target`` is a regular file before reading bytes."""
+        mode = target.stat().st_mode
+        if stat.S_ISDIR(mode):
+            raise IsADirectoryError(f"path is a directory: {path}")
+        if not stat.S_ISREG(mode):
+            raise ValueError(f"not a regular file: {path}")
+        return target.read_bytes()
+
+    return (await asyncio.to_thread(read_regular)).decode(encoding)
 
 
 async def write_text(session: Session, path: str, text: str, encoding: str) -> None:
@@ -112,8 +124,12 @@ class ReadFileTool(FileTool):
             ``ToolResult`` containing the full file or requested line slice.
         """
         start, end = args.get("start"), args.get("end")
-        if (start is not None and start < 1) or (end is not None and end < 1):
-            return ToolResult.of("start and end must be >= 1", is_error=True)
+        if start is not None and (isinstance(start, bool) or not isinstance(start, int) or start < 1):
+            return ToolResult.of("start and end must be integers >= 1", is_error=True)
+        if end is not None and (isinstance(end, bool) or not isinstance(end, int) or end < 1):
+            return ToolResult.of("start and end must be integers >= 1", is_error=True)
+        if start is not None and end is not None and end < start:
+            return ToolResult.of("end must be >= start", is_error=True)
         text = await read_text(session, args["path"], self.encoding)
         if start is not None or end is not None:
             # Convert 1-based inclusive [start, end] bounds to 0-based slice;
@@ -194,6 +210,6 @@ class EditFileTool(FileTool):
             return ToolResult.of(
                 f"the old string must occur exactly once, found {count}", is_error=True
             )
-        text = text.replace(args["old"], args["new"])
+        text = text.replace(args["old"], args["new"], 1)
         await write_text(session, args["path"], text, self.encoding)
         return ToolResult.of(f"edited {args['path']}")

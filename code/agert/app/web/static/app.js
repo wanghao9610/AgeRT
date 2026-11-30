@@ -618,7 +618,7 @@ function showAttachments() {
   const count = uploads();
   const box = $("attachments");
   box.hidden = items.length === 0 && count === 0;
-  const nodes = items.map((item, idx) => {
+  const nodes = items.map((item) => {
     const chip = el("div", "att-pending");
     if (item.inline && item.preview_url?.startsWith("media/")) {
       const img = document.createElement("img");
@@ -634,7 +634,7 @@ function showAttachments() {
       el("span", "att-size muted", formatSize(item.size)),
     );
     const remove = button("att-remove", "×", () => {
-      const list = attached().filter((_, at) => at !== idx);
+      const list = attached().filter((entry) => entry.uri !== item.uri);
       if (list.length) attachments.set(chat, list);
       else attachments.delete(chat);
       showAttachments();
@@ -682,7 +682,8 @@ async function upload(files) {
     try {
       const form = new FormData();
       // Clipboard blobs often lack a filename; synthesize one from the MIME subtype.
-      const name = file.name || `pasted.${((file.type || "").split("/")[1] || "bin").replace(/[^a-z0-9]/gi, "")}`;
+      const subtype = ((file.type || "").split("/")[1]?.split(";")[0] || "").replace(/[^a-z0-9]/gi, "");
+      const name = file.name || `pasted.${subtype || "bin"}`;
       form.append("file", file, name);
       const res = await fetch(`upload?chat=${encodeURIComponent(target)}`, {
         method: "POST",
@@ -1091,7 +1092,9 @@ function submit() {
  * @returns {void}
  */
 function recall(step) {
-  const prompts = [...texts.values()].filter((entry) => entry.kind === "user").map((entry) => entry.text);
+  const prompts = [...texts.values()]
+    .filter((entry) => entry.kind === "user" && entry.text)
+    .map((entry) => entry.text);
   const at = (recalled ?? prompts.length) + step;
   if (at < 0 || at > prompts.length) return;
   recalled = at === prompts.length ? null : at;
@@ -1230,23 +1233,24 @@ $("composer").addEventListener("dragleave", () => {
 });
 
 $("composer").addEventListener("drop", (event) => {
-  if (!event.dataTransfer?.files?.length) return;
-  event.preventDefault();
   drag = 0;
   $("composer").classList.remove("drag-over");
-  upload(event.dataTransfer.files);
+  if (!event.dataTransfer?.types?.includes("Files")) return;
+  event.preventDefault();
+  if (event.dataTransfer.files.length) upload(event.dataTransfer.files);
 });
 
 $("ask").addEventListener("keydown", (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   const nodes = [...$("ask-options").querySelectorAll("button")];
   if (!nodes.length) return;
-  const number = Number(event.key) - 1;
+  const number = /^[1-9]$/.test(event.key) ? Number(event.key) - 1 : -1;
   const at = nodes.indexOf(document.activeElement);
   if (event.key === "ArrowUp" || event.key === "ArrowDown") {
     if ($("ask-body").contains(event.target)) return;
     const step = event.key === "ArrowUp" ? -1 : 1;
-    nodes[(at + step + nodes.length) % nodes.length].focus();
+    const next = at < 0 ? (step > 0 ? 0 : nodes.length - 1) : (at + step + nodes.length) % nodes.length;
+    nodes[next].focus();
   } else if (number >= 0 && number < nodes.length) {
     answer(number);
   } else {
@@ -1297,6 +1301,7 @@ $("unlock").addEventListener("submit", (event) => {
   const hash = raw.includes("#") ? raw.slice(raw.indexOf("#") + 1) : raw;
   const parsed = new URLSearchParams(hash);
   token = parsed.get("token") ?? raw;
+  if (parsed.has("chat")) chat = parsed.get("chat") || chat;
   keep("agert.token", token);
   const old = socket;
   connect();

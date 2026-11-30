@@ -206,10 +206,15 @@ class Registry:
             attribute lookup fails.
         """
         module_name, _, attr = key.rpartition(".")
+        if not module_name or not attr:
+            return None, ValueError(f"invalid dotted path: {key!r}")
         try:
-            return getattr(importlib.import_module(module_name), attr), None
+            obj = getattr(importlib.import_module(module_name), attr)
         except Exception as exc:
             return None, exc
+        if not callable(obj):
+            return None, TypeError(f"{key!r} resolved to non-callable {type(obj).__name__}")
+        return obj, None
 
     def _diagnose(
         self,
@@ -396,10 +401,13 @@ def build_from_cfg(
             the resolved class rejects an unexpected configuration field.
     """
     if isinstance(cfg, dict):
-        # Shallow-copy before popping "type" so caller-owned configs stay intact.
-        cfg = dict(cfg)
-        key = cfg.pop("type")
-        kwargs = {**_build_nested(cfg, registry), **kwargs}
+        if "type" not in cfg:
+            raise KeyError(f"{registry.name}.build config dict must contain a 'type' key")
+        key = cfg["type"]
+        # Skip nested entries overridden by explicit caller kwargs so overridden
+        # sub-configs are not eagerly instantiated.
+        rest = {k: v for k, v in cfg.items() if k != "type" and k not in kwargs}
+        kwargs = {**_build_nested(rest, registry), **kwargs}
     elif is_dataclass(cfg) and not isinstance(cfg, type):
         items = {f.name: getattr(cfg, f.name) for f in fields(cfg)}
         key = items.pop("type")
@@ -411,11 +419,16 @@ def build_from_cfg(
         )
     obj_cls = registry.get(key)
     # Signature check borrowed from mmengine: catch the common case of an
-    # unexpected config field early with a readable error.
+    # unexpected config field early with a readable error, without masking
+    # TypeErrors raised inside ``obj_cls.__init__`` itself.
     try:
         return obj_cls(*args, **kwargs)
     except TypeError as exc:
-        if inspect.isclass(obj_cls):
+        if (
+            inspect.isclass(obj_cls)
+            and exc.__traceback__ is not None
+            and exc.__traceback__.tb_next is None
+        ):
             raise TypeError(
                 f"{obj_cls.__name__} got an unexpected config field: {exc}"
             ) from exc
@@ -441,6 +454,8 @@ def build_flat(cfg: Any, *args: Any, registry: Registry, **kwargs: Any) -> Any:
     """
     if not isinstance(cfg, dict):
         return build_from_cfg(cfg, *args, registry=registry, **kwargs)
+    if "type" not in cfg:
+        raise KeyError(f"{registry.name}.build config dict must contain a 'type' key")
     # Copy before popping "type" so the caller's config dict is not mutated.
     cfg = dict(cfg)
     key = cfg.pop("type")

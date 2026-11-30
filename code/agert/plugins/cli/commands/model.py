@@ -116,7 +116,14 @@ class EffortCommand(Command):
         terminal = plugin.terminal
         if args:
             terminal.use_model(effort=args)
-        effort = terminal.config.agent.model.get("effort")
+        effort = getattr(terminal.session.model, "effort", None)
+        if effort is None and terminal.config is not None:
+            model_cfg = terminal.config.agent.model
+            effort = (
+                model_cfg.get("effort")
+                if isinstance(model_cfg, dict)
+                else getattr(model_cfg, "effort", None)
+            )
         terminal.say(f"effort: {effort or 'the default of the server'}")
 
 

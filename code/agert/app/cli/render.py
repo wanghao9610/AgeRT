@@ -699,7 +699,7 @@ def transcript(messages: Iterable[Message]) -> Group:
     for message in messages:
         if message.role == "user":
             media = [
-                f"[{b.mime}: {b.meta.get('name') or b.uri}]"
+                f"[{b.mime}: {b.meta.get('name') or b.meta.get('caption') or ('inline' if b.uri.startswith('data:') else b.uri)}]"
                 for b in message.blocks
                 if isinstance(b, MediaBlock)
             ]
@@ -713,11 +713,13 @@ def transcript(messages: Iterable[Message]) -> Group:
                 if block.text.strip():
                     parts += ["", Hang(theme.SPARK, Text(block.text.strip(), "thought"))]
             elif isinstance(block, ToolResultBlock):
-                call = calls[block.id]
+                call = calls.get(block.id)
+                call_name = call.name if call is not None else (block.name or "tool")
+                call_args = call.args if call is not None else {}
                 parts += [
                     "",
-                    tool_call(call.name, call.args, "bad" if block.is_error else "good"),
-                    tool_result(call.name, call.args, block, limit=None),
+                    tool_call(call_name, call_args, "bad" if block.is_error else "good"),
+                    tool_result(call_name, call_args, block, limit=None),
                 ]
         if message.role == "assistant" and message.text.strip():
             parts.append(assistant(message.text))

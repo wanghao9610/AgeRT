@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 from agert.core.config import AgentConfig
 from agert.core.hook.schema import Stop
-from agert.core.message import Block, Message
+from agert.core.message import Block, Message, TextBlock
 from agert.core.registry import CONTEXTS, HOOKS, LOOPS, MODELS, PLUGINS
 from agert.core.session import RunResult, Session
 
@@ -148,6 +148,7 @@ class Agent:
             message transcript, accumulated usage, turn count, and stop reason.
         """
         session = session or self.session()
+        user: Message | None = None
         message, stop = None, ""
         try:
             async with session:
@@ -164,12 +165,15 @@ class Agent:
             # Hooks raise Stop to terminate the run cleanly; capture the reason
             # rather than propagating an exception to callers.
             stop = signal.reason
-        if message is None:
+        if message is None and user is not None:
             # When Stop aborted the loop before returning, recover the latest
-            # assistant message already recorded in the session transcript.
-            message = next(
-                (m for m in reversed(session.messages) if m.role == "assistant"), None
-            )
+            # assistant message produced after this run's prompt.
+            for item in reversed(session.messages):
+                if item is user:
+                    break
+                if item.role == "assistant":
+                    message = item
+                    break
         return RunResult(
             message, tuple(session.messages), session.usage, session.turn, stop
         )
@@ -189,10 +193,12 @@ def _prompt_message(prompt: str | Sequence[Block]) -> Message:
     """
     if isinstance(prompt, str):
         return Message.of("user", prompt)
-    if isinstance(prompt, (bytes, bytearray)):
+    if isinstance(prompt, (bytes, bytearray, memoryview)):
         raise TypeError("prompt must be str or Sequence[Block], not bytes")
     blocks = tuple(prompt)
     for block in blocks:
         if not isinstance(block, Block):
             raise TypeError(f"prompt blocks must be Block instances, got {type(block).__name__}")
+    if not blocks:
+        blocks = (TextBlock(""),)
     return Message("user", blocks)

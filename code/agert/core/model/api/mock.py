@@ -7,6 +7,7 @@ exhausted. Registered under ``"mock"`` in ``agert.core.registry.MODELS``.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 from agert.core.message import Message
@@ -61,4 +62,6 @@ class MockModel(Model):
             )
         if isinstance(reply, str):
             reply = Message.of("assistant", reply)
+        elif isinstance(reply, Mapping):
+            reply = Message.from_dict(reply)
         return ModelResponse(reply, Usage(), "stop")

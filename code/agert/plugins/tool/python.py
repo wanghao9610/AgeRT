@@ -7,6 +7,7 @@ on the host via ``run_process``.
 
 from __future__ import annotations
 
+import math
 import shlex
 import sys
 from typing import TYPE_CHECKING, Any
@@ -80,9 +81,19 @@ class PythonTool(Tool):
         # Treat missing or zero timeout overrides as requesting the tool default;
         # reject explicit negative timeouts instead of passing them to subprocesses.
         raw_timeout = args.get("timeout")
-        if raw_timeout is not None and raw_timeout < 0:
-            return ToolResult.of(f"timeout must be positive, got {raw_timeout}", is_error=True)
-        timeout = raw_timeout if raw_timeout is not None and raw_timeout > 0 else self.timeout
+        if raw_timeout is not None:
+            if (
+                isinstance(raw_timeout, bool)
+                or not isinstance(raw_timeout, (int, float))
+                or not math.isfinite(raw_timeout)
+                or raw_timeout < 0
+            ):
+                return ToolResult.of(
+                    f"timeout must be a positive number, got {raw_timeout!r}", is_error=True
+                )
+        timeout = float(raw_timeout) if raw_timeout is not None and raw_timeout > 0 else self.timeout
+        if timeout <= 0 or not math.isfinite(timeout):
+            return ToolResult.of(f"timeout must be positive, got {timeout}", is_error=True)
         sandbox = session.resources.get("sandbox")
         # Host and LocalSandbox share the agent's Python environment, whereas
         # container sandboxes may not have sys.executable at the same path.

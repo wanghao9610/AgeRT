@@ -51,6 +51,7 @@ class MCPClient(Client):
                 raised before the MCP handshake completes.
         """
         ready: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+        self._stop.clear()
         self._task = asyncio.create_task(self._serve(ready))
         try:
             await ready
@@ -98,12 +99,22 @@ class MCPClient(Client):
         if self._client is None:
             task.cancel()
         self._stop.set()
-        try:
-            await task
-        except asyncio.CancelledError:
-            # Suppress cancellation we triggered above; propagate unexpected cancels.
-            if not task.cancelled():
-                raise
+        interrupted = False
+        while not task.done():
+            try:
+                await asyncio.shield(task)
+            except asyncio.CancelledError:
+                if not task.done():
+                    interrupted = True
+                    task.cancel()
+            except Exception:
+                break
+        if not task.cancelled():
+            exc = task.exception()
+            if exc is not None and not interrupted:
+                raise exc
+        if interrupted:
+            raise asyncio.CancelledError
 
     async def _serve(self, ready: asyncio.Future[None]) -> None:
         """Own the MCP context lifecycle inside a single task until stopped.

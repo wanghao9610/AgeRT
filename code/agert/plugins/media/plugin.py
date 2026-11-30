@@ -115,12 +115,14 @@ class MediaPlugin(Plugin):
             self._tempdir = None
             session.resources["media"] = store
         else:
-            self._tempdir = tempfile.TemporaryDirectory(prefix="agert-media-")
+            self._tempdir = tempfile.TemporaryDirectory(
+                prefix="agert-media-", ignore_cleanup_errors=True
+            )
             store = MediaStore(self._tempdir.name)
             session.resources["media"] = store
 
         policy = session.resources.setdefault("media_policy", self.policy)
-        session.hooks.add(MediaHook(store, policy))
+        session.hooks.add(MediaHook(store, policy), priority=100)
 
     async def close(self) -> None:
         """Remove the session-scoped temporary media directory if owned."""
@@ -272,10 +274,16 @@ class MediaHook(Hook):
             One or more replacement blocks (inline ``MediaBlock`` payloads,
             expanded video frames, or graceful ``TextBlock`` fallback notices).
         """
-        media_id = block.id or parse_media_uri(block.uri) or ""
+        media_id = parse_media_uri(block.uri) or block.id or ""
         kind = block.mime.partition("/")[0]
 
         if kind == "image":
+            if "image" not in media_kinds:
+                return [
+                    TextBlock(
+                        f"[Image attachment ({block.mime}, {block.uri}) cannot be sent directly to this model]\n"
+                    )
+                ]
             # Honor per-block max_edge overrides (e.g., cropped details) above 64 px.
             edge = block.meta.get("max_edge")
             max_edge = (
@@ -288,7 +296,7 @@ class MediaHook(Hook):
             if cached is None:
                 try:
                     raw = self.store.get(media_id)
-                except FileNotFoundError:
+                except (FileNotFoundError, ValueError, OSError):
                     return [
                         TextBlock(
                             f"[Image {block.uri} is no longer available in the media store]\n"
@@ -315,18 +323,18 @@ class MediaHook(Hook):
                     # Check file size on disk first to avoid reading huge videos into RAM.
                     try:
                         size = self.store.stat(media_id).size
-                    except FileNotFoundError:
+                        if size <= self.policy.max_video_bytes:
+                            raw = self.store.get(media_id)
+                    except (FileNotFoundError, ValueError, OSError):
                         return [
                             TextBlock(
                                 f"[Video {block.uri} is no longer available in the media store]\n"
                             )
                         ]
-                    if size <= self.policy.max_video_bytes:
-                        raw = self.store.get(media_id)
                 else:
                     try:
                         raw = self.store.get(media_id)
-                    except FileNotFoundError:
+                    except (FileNotFoundError, ValueError, OSError):
                         return [
                             TextBlock(
                                 f"[Video {block.uri} is no longer available in the media store]\n"
@@ -339,6 +347,13 @@ class MediaHook(Hook):
                     url = data_url(raw, block.mime)
                     return [replace(block, uri=url)]
 
+            if "image" not in media_kinds:
+                return [
+                    TextBlock(
+                        f"[Video attachment ({block.mime}, {block.uri}) cannot be sent directly to this model]\n"
+                    )
+                ]
+
             # Fallback to timestamped JPEG frames for non-video backends or oversized videos.
             key = ("video_frames", media_id, self.policy.video_frames, self.policy.max_frame_edge)
             cached = self._cache_get(key)
@@ -348,7 +363,7 @@ class MediaHook(Hook):
                         source: Any = self.store.path(media_id)
                     else:
                         source = raw if raw is not None else self.store.get(media_id)
-                except FileNotFoundError:
+                except (FileNotFoundError, ValueError, OSError):
                     return [
                         TextBlock(
                             f"[Video {block.uri} is no longer available in the media store]\n"
@@ -435,7 +450,7 @@ class MediaHook(Hook):
 
         try:
             url = data_url(self.store.get(media_id), block.mime)
-        except FileNotFoundError:
+        except (FileNotFoundError, ValueError, OSError):
             return [
                 TextBlock(
                     f"[Media {block.uri} ({block.mime}) is no longer available in the media store]\n"

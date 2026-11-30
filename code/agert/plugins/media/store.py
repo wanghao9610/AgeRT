@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
+from agert.core.registry import MEDIAS
 from agert.utils.files.persistence import write_atomic
 from agert.utils.media.mime import detect_file_mime
 
@@ -33,7 +34,7 @@ def parse_media_uri(uri: str) -> str | None:
         64-character lowercase hex ID when ``uri`` is a valid ``media://`` URI,
         otherwise ``None``.
     """
-    if not uri.startswith(SCHEME):
+    if not isinstance(uri, str) or not uri.startswith(SCHEME):
         return None
     media_id = uri[len(SCHEME) :]
     return media_id if _HEX_RE.fullmatch(media_id) else None
@@ -57,6 +58,7 @@ def store_put(store: Media, data: bytes, mime: str, *, name: str = "") -> MediaR
     return store.put(data, mime)
 
 
+@MEDIAS.register("store")
 class MediaStore(Media):
     """Filesystem-backed ``Media`` store keyed by SHA-256 content digest.
 
@@ -75,7 +77,7 @@ class MediaStore(Media):
         Args:
             root: Directory path under which content-addressed files are saved.
         """
-        self.root: Path = Path(root)
+        self.root: Path = Path(root).expanduser()
 
     def put(self, data: bytes, mime: str, *, name: str = "") -> MediaRef:
         """Persist ``data`` under its SHA-256 digest and return a ``MediaRef``.
@@ -103,6 +105,8 @@ class MediaStore(Media):
             try:
                 existing = json.loads(meta.read_text(encoding="utf-8"))
             except (OSError, ValueError):
+                existing = {}
+            if not isinstance(existing, dict):
                 existing = {}
             if not existing.get("name"):
                 existing.update(mime=existing.get("mime") or mime, name=name, size=len(data))
@@ -179,10 +183,11 @@ class MediaStore(Media):
         if meta.is_file():
             try:
                 info = json.loads(meta.read_text(encoding="utf-8"))
-                mime = str(info.get("mime") or "")
-                name = str(info.get("name") or "")
-                if mime:
-                    return MediaRef(media_id, SCHEME + media_id, mime, name, size)
+                if isinstance(info, dict):
+                    mime = str(info.get("mime") or "")
+                    name = str(info.get("name") or "")
+                    if mime:
+                        return MediaRef(media_id, SCHEME + media_id, mime, name, size)
             except (OSError, ValueError):
                 pass
         # Fallback for legacy blobs without sidecar metadata.

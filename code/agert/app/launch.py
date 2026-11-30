@@ -153,8 +153,8 @@ def _take_cwd(args: list[str]) -> tuple[str | None, list[str]]:
             index += 1
         else:
             break
-    if cwd == "":
-        sys.exit("working directory must not be empty")
+        if cwd == "":
+            sys.exit("working directory must not be empty")
     return cwd, args[index:]
 
 
@@ -197,7 +197,9 @@ def _looks_like_recipe(app: str, args: Sequence[str], run_script: Path | None) -
     first = args[0]
     if first.startswith(_RECIPE_PREFIXES):
         return True
-    return run_script is not None and (run_script.parent / first / "cli.json").is_file()
+    return run_script is not None and any(
+        (run_script.parent / first / name).is_file() for name in ("sdk.json", "cli.json")
+    )
 
 
 def _run_module(app: str, argv: list[str]) -> None:

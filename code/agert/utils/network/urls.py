@@ -33,8 +33,14 @@ def is_remote_url(value: str) -> bool:
         ``True`` when the parsed scheme is in ``_REMOTE_SCHEMES``, else
         ``False``.
     """
-    parsed = urlparse(value.strip())
-    return parsed.scheme.lower() in _REMOTE_SCHEMES
+    if not isinstance(value, str):
+        return False
+    cleaned = value.strip()
+    try:
+        scheme = urlparse(cleaned).scheme
+    except ValueError:
+        scheme = cleaned.partition(":")[0] if ":" in cleaned else ""
+    return scheme.lower() in _REMOTE_SCHEMES
 
 
 def url_origin(url: str) -> str:
@@ -49,13 +55,16 @@ def url_origin(url: str) -> str:
     """
     if not isinstance(url, str):
         return "***"
+    raw = url.strip()
     try:
-        parts = urlsplit(url)
+        parts = urlsplit(raw)
         host = parts.hostname
         port = parts.port
     except ValueError:
         return "***"
-    if not parts.scheme or not host:
+    if not parts.scheme or not host or any(ch.isspace() or ord(ch) < 32 for ch in host):
+        return "***"
+    if "@" not in parts.netloc and not parts.path and ("@" in parts.query or "@" in parts.fragment):
         return "***"
     netloc = f"[{host}]" if ":" in host else host
     if port is not None:

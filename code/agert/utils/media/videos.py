@@ -269,7 +269,8 @@ def _av_meta(container: Any, size: int) -> tuple[Any, VideoMeta]:
     if not container.streams.video:
         raise ValueError("file contains no video stream")
     stream = container.streams.video[0]
-    fps_val = float(stream.average_rate or stream.guessed_rate or 0.0)
+    raw_fps = float(stream.average_rate or stream.guessed_rate or 0.0)
+    fps_val = raw_fps if math.isfinite(raw_fps) and raw_fps > 0 else 0.0
     duration = 0.0
     if stream.duration is not None and stream.time_base is not None:
         duration = float(stream.duration * stream.time_base)
@@ -312,7 +313,12 @@ def _inspect_av(source: Path | bytes) -> VideoMeta:
     except Exception as error:
         raise ValueError(f"failed to open video: {error}") from error
     with container:
-        _, meta = _av_meta(container, size)
+        try:
+            _, meta = _av_meta(container, size)
+        except ValueError:
+            raise
+        except Exception as error:
+            raise ValueError(f"failed to inspect video: {error}") from error
         return meta
 
 
@@ -350,116 +356,124 @@ def _extract_av(
     except Exception as error:
         raise ValueError(f"failed to open video: {error}") from error
 
-    with container:
-        stream, meta = _av_meta(container, size)
-        _, _, targets = _compute_targets(
-            meta.duration, start, end, num_frames, fps, max_frames
-        )
-
-        # For short videos (<= 30s or unknown duration) a single sequential pass is
-        # both fast and avoids keyframe-seek edge cases; for longer videos, seek per target.
-        frames: list[VideoFrame] = []
-        seen_pts: set[int] = set()
-        tb = float(stream.time_base) if stream.time_base else 0.0
-
-        def frame_ts(frame: Any, idx: int) -> float:
-            """Return presentation timestamp in seconds for a decoded frame."""
-            if frame.pts is not None and tb > 0:
-                return float(frame.pts * tb)
-            if meta.fps > 0:
-                return idx / meta.fps
-            return 0.0
-
-        def record(frame: Any, ts: float) -> None:
-            """Deduplicate by PTS and append a resized JPEG ``VideoFrame``."""
-            key = int(frame.pts) if frame.pts is not None else round(ts * 1000)
-            if key in seen_pts:
-                return
-            seen_pts.add(key)
-            data, w, h = _encode_av_frame(frame, max_edge)
-            frames.append(VideoFrame(ts, data, "image/jpeg", w, h))
-
-        if 0.0 < meta.duration <= 30.0:
-            # Single O(1)-memory sequential pass matching sorted target timestamps
-            # against at most the previous and current decoded frames.
-            target_idx = 0
-            prev_frame: Any = None
-            prev_ts = 0.0
-            any_decoded = False
-            for idx, frame in enumerate(container.decode(video=0)):
-                any_decoded = True
-                ts = frame_ts(frame, idx)
-                while target_idx < len(targets) and ts >= targets[target_idx]:
-                    target = targets[target_idx]
-                    if prev_frame is not None and abs(prev_ts - target) <= abs(ts - target):
-                        record(prev_frame, prev_ts)
-                    else:
-                        record(frame, ts)
-                    target_idx += 1
-                prev_frame, prev_ts = frame, ts
-                if target_idx >= len(targets):
-                    break
-            if not any_decoded:
-                raise ValueError("video contains no decodable frames")
-            if target_idx < len(targets) and prev_frame is not None:
-                record(prev_frame, prev_ts)
-        elif meta.duration <= 0.0:
-            # Unknown duration: decode once to establish duration and select closest frames.
-            decoded: list[tuple[float, Any]] = []
-            for idx, frame in enumerate(container.decode(video=0)):
-                decoded.append((frame_ts(frame, idx), frame))
-            if not decoded:
-                raise ValueError("video contains no decodable frames")
-            est_duration = max(decoded[-1][0], len(decoded) / (meta.fps or 1.0))
-            meta = VideoMeta(
-                duration=est_duration,
-                width=meta.width or decoded[0][1].width,
-                height=meta.height or decoded[0][1].height,
-                fps=meta.fps,
-                frame_count=max(meta.frame_count, len(decoded)),
-                has_audio=meta.has_audio,
-                codec=meta.codec,
-                size=meta.size,
-            )
+    try:
+        with container:
+            stream, meta = _av_meta(container, size)
             _, _, targets = _compute_targets(
                 meta.duration, start, end, num_frames, fps, max_frames
             )
-            for target in targets:
-                best_ts, best_frame = min(decoded, key=lambda item: abs(item[0] - target))
-                record(best_frame, best_ts)
-        else:
-            for target in targets:
-                try:
-                    # Seek to nearest keyframe at or before target (in AV_TIME_BASE microseconds).
-                    container.seek(max(0, int(target * 1_000_000)), backward=True, any_frame=False)
-                except Exception:
-                    container.seek(0)
-                chosen_frame = None
-                chosen_ts = target
-                prev_frame = None
-                prev_ts = 0.0
-                for frame in container.decode(video=0):
-                    if frame.pts is not None and tb > 0:
-                        ts = float(frame.pts * tb)
-                    else:
-                        # Missing PTS after seek: keep the first decoded frame instead
-                        # of scanning the rest of the stream from timestamp 0.
-                        chosen_frame, chosen_ts = frame, target
-                        break
-                    if ts >= target - 1e-3:
-                        if prev_frame is not None and abs(prev_ts - target) < abs(ts - target):
-                            chosen_frame, chosen_ts = prev_frame, prev_ts
-                        else:
-                            chosen_frame, chosen_ts = frame, ts
-                        break
-                    prev_frame, prev_ts = frame, ts
-                    chosen_frame, chosen_ts = frame, ts
-                if chosen_frame is not None:
-                    record(chosen_frame, chosen_ts)
 
-        if not frames:
-            raise ValueError("could not decode any frames from video")
-        return meta, frames
+            # For short videos (<= 30s or unknown duration) a single sequential pass is
+            # both fast and avoids keyframe-seek edge cases; for longer videos, seek per target.
+            frames: list[VideoFrame] = []
+            seen_pts: set[int] = set()
+            tb = float(stream.time_base) if stream.time_base else 0.0
+
+            def frame_ts(frame: Any, idx: int) -> float:
+                """Return presentation timestamp in seconds for a decoded frame."""
+                if frame.pts is not None and tb > 0:
+                    return float(frame.pts * tb)
+                if meta.fps > 0:
+                    return idx / meta.fps
+                return 0.0
+
+            def record(frame: Any, ts: float) -> None:
+                """Deduplicate by PTS and append a resized JPEG ``VideoFrame``."""
+                key = int(frame.pts) if frame.pts is not None else round(ts * 1000)
+                if key in seen_pts:
+                    return
+                seen_pts.add(key)
+                data, w, h = _encode_av_frame(frame, max_edge)
+                frames.append(VideoFrame(ts, data, "image/jpeg", w, h))
+
+            if 0.0 < meta.duration <= 30.0:
+                # Single O(1)-memory sequential pass matching sorted target timestamps
+                # against at most the previous and current decoded frames.
+                target_idx = 0
+                prev_frame: Any = None
+                prev_ts = 0.0
+                any_decoded = False
+                for idx, frame in enumerate(container.decode(video=0)):
+                    any_decoded = True
+                    ts = frame_ts(frame, idx)
+                    while target_idx < len(targets) and ts >= targets[target_idx]:
+                        target = targets[target_idx]
+                        if prev_frame is not None and abs(prev_ts - target) <= abs(ts - target):
+                            record(prev_frame, prev_ts)
+                        else:
+                            record(frame, ts)
+                        target_idx += 1
+                    prev_frame, prev_ts = frame, ts
+                    if target_idx >= len(targets):
+                        break
+                if not any_decoded:
+                    raise ValueError("video contains no decodable frames")
+                if target_idx < len(targets) and prev_frame is not None:
+                    record(prev_frame, prev_ts)
+            elif meta.duration <= 0.0:
+                # Unknown duration: decode once to establish duration and select closest frames.
+                decoded: list[tuple[float, Any]] = []
+                for idx, frame in enumerate(container.decode(video=0)):
+                    decoded.append((frame_ts(frame, idx), frame))
+                if not decoded:
+                    raise ValueError("video contains no decodable frames")
+                est_duration = max(decoded[-1][0], len(decoded) / (meta.fps or 1.0))
+                meta = VideoMeta(
+                    duration=est_duration,
+                    width=meta.width or decoded[0][1].width,
+                    height=meta.height or decoded[0][1].height,
+                    fps=meta.fps,
+                    frame_count=max(meta.frame_count, len(decoded)),
+                    has_audio=meta.has_audio,
+                    codec=meta.codec,
+                    size=meta.size,
+                )
+                _, _, targets = _compute_targets(
+                    meta.duration, start, end, num_frames, fps, max_frames
+                )
+                for target in targets:
+                    best_ts, best_frame = min(decoded, key=lambda item: abs(item[0] - target))
+                    record(best_frame, best_ts)
+            else:
+                for target in targets:
+                    try:
+                        # Seek to nearest keyframe at or before target (in AV_TIME_BASE microseconds).
+                        container.seek(max(0, int(target * 1_000_000)), backward=True, any_frame=False)
+                    except Exception:
+                        try:
+                            container.seek(0)
+                        except Exception:
+                            pass
+                    chosen_frame = None
+                    chosen_ts = target
+                    prev_frame = None
+                    prev_ts = 0.0
+                    for frame in container.decode(video=0):
+                        if frame.pts is not None and tb > 0:
+                            ts = float(frame.pts * tb)
+                        else:
+                            # Missing PTS after seek: keep the first decoded frame instead
+                            # of scanning the rest of the stream from timestamp 0.
+                            chosen_frame, chosen_ts = frame, target
+                            break
+                        if ts >= target - 1e-3:
+                            if prev_frame is not None and abs(prev_ts - target) < abs(ts - target):
+                                chosen_frame, chosen_ts = prev_frame, prev_ts
+                            else:
+                                chosen_frame, chosen_ts = frame, ts
+                            break
+                        prev_frame, prev_ts = frame, ts
+                        chosen_frame, chosen_ts = frame, ts
+                    if chosen_frame is not None:
+                        record(chosen_frame, chosen_ts)
+
+            if not frames:
+                raise ValueError("could not decode any frames from video")
+            return meta, frames
+    except ValueError:
+        raise
+    except Exception as error:
+        raise ValueError(f"failed to decode video: {error}") from error
 
 
 def _cv2_source_path(source: Path | bytes) -> tuple[str, int, str | None]:
@@ -482,12 +496,24 @@ def _cv2_source_path(source: Path | bytes) -> tuple[str, int, str | None]:
             raise ValueError("video data is empty")
         fd, tmp = tempfile.mkstemp(prefix="agert-vid-", suffix=".mp4")
         try:
-            os.write(fd, source)
-        finally:
-            os.close(fd)
+            try:
+                view = memoryview(source)
+                while view:
+                    view = view[os.write(fd, view) :]
+            finally:
+                os.close(fd)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
         return tmp, len(source), tmp
     path = Path(source)
-    size = path.stat().st_size
+    try:
+        size = path.stat().st_size
+    except OSError as error:
+        raise ValueError(f"failed to open video: {error}") from error
     if size == 0:
         raise ValueError(f"video file is empty: {path}")
     return str(path), size, None
@@ -514,10 +540,12 @@ def _inspect_cv2(source: Path | bytes) -> VideoMeta:
         if not cap.isOpened():
             raise ValueError("failed to open video with OpenCV")
         try:
-            fps = float(cap.get(cv2.CAP_PROP_FPS) or 0.0)
-            frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
-            width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
-            height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
+            raw_fps = float(cap.get(cv2.CAP_PROP_FPS) or 0.0)
+            fps = raw_fps if math.isfinite(raw_fps) and raw_fps > 0 else 0.0
+            raw_count = float(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0.0)
+            frame_count = int(raw_count) if math.isfinite(raw_count) and raw_count > 0 else 0
+            width = max(0, int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0))
+            height = max(0, int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0))
             duration = frame_count / fps if fps > 0 and frame_count > 0 else 0.0
             # Unpack the little-endian 32-bit FOURCC integer into a 4-character codec tag.
             fourcc = int(cap.get(cv2.CAP_PROP_FOURCC) or 0)
@@ -577,10 +605,12 @@ def _extract_cv2(
         if not cap.isOpened():
             raise ValueError("failed to open video with OpenCV")
         try:
-            vid_fps = float(cap.get(cv2.CAP_PROP_FPS) or 0.0)
-            frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
-            width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
-            height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
+            raw_fps = float(cap.get(cv2.CAP_PROP_FPS) or 0.0)
+            vid_fps = raw_fps if math.isfinite(raw_fps) and raw_fps > 0 else 0.0
+            raw_count = float(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0.0)
+            frame_count = int(raw_count) if math.isfinite(raw_count) and raw_count > 0 else 0
+            width = max(0, int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0))
+            height = max(0, int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0))
             duration = frame_count / vid_fps if vid_fps > 0 and frame_count > 0 else 0.0
             # Unpack the little-endian 32-bit FOURCC integer into a 4-character codec tag.
             fourcc = int(cap.get(cv2.CAP_PROP_FOURCC) or 0)
@@ -595,30 +625,70 @@ def _extract_cv2(
                 codec=codec,
                 size=size,
             )
-            _, _, targets = _compute_targets(
-                duration, start, end, num_frames, fps, max_frames
-            )
             frames: list[VideoFrame] = []
-            seen_idx: set[int] = set()
-            for target in targets:
-                if vid_fps > 0:
-                    idx = max(0, round(target * vid_fps))
-                    if frame_count > 0:
-                        idx = min(frame_count - 1, idx)
-                    if idx in seen_idx:
+            if duration <= 0.0:
+                # Header lacks frame count / duration (e.g. streamed WebM/MKV): scan once.
+                _compute_targets(0.0, start, end, num_frames, fps, max_frames)
+                decoded: list[tuple[float, int, Any]] = []
+                idx = 0
+                while True:
+                    ok, bgr = cap.read()
+                    if not ok or bgr is None:
+                        break
+                    ms = float(cap.get(cv2.CAP_PROP_POS_MSEC) or 0.0)
+                    ts = ms / 1000.0 if math.isfinite(ms) and ms > 0 else (idx / vid_fps if vid_fps > 0 else 0.0)
+                    decoded.append((ts, idx, bgr))
+                    idx += 1
+                if not decoded:
+                    raise ValueError("video contains no decodable frames")
+                est_duration = max(decoded[-1][0], len(decoded) / (vid_fps or 1.0))
+                h0, w0 = decoded[0][2].shape[:2]
+                meta = VideoMeta(
+                    duration=est_duration,
+                    width=width or w0,
+                    height=height or h0,
+                    fps=vid_fps,
+                    frame_count=max(frame_count, len(decoded)),
+                    has_audio=False,
+                    codec=codec,
+                    size=size,
+                )
+                _, _, targets = _compute_targets(
+                    meta.duration, start, end, num_frames, fps, max_frames
+                )
+                seen_seq: set[int] = set()
+                for target in targets:
+                    best_ts, best_idx, best_bgr = min(decoded, key=lambda item: abs(item[0] - target))
+                    if best_idx in seen_seq:
                         continue
-                    seen_idx.add(idx)
-                    cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
-                else:
-                    cap.set(cv2.CAP_PROP_POS_MSEC, target * 1000.0)
-                ok, bgr = cap.read()
-                if not ok or bgr is None:
-                    continue
-                actual_ms = float(cap.get(cv2.CAP_PROP_POS_MSEC) or 0.0)
-                ts = actual_ms / 1000.0 if actual_ms > 0 else target
-                rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
-                data, out_w, out_h = _encode_rgb_array(rgb, max_edge)
-                frames.append(VideoFrame(ts, data, "image/jpeg", out_w, out_h))
+                    seen_seq.add(best_idx)
+                    rgb = cv2.cvtColor(best_bgr, cv2.COLOR_BGR2RGB)
+                    data, out_w, out_h = _encode_rgb_array(rgb, max_edge)
+                    frames.append(VideoFrame(best_ts, data, "image/jpeg", out_w, out_h))
+            else:
+                _, _, targets = _compute_targets(
+                    duration, start, end, num_frames, fps, max_frames
+                )
+                seen_idx: set[int] = set()
+                for target in targets:
+                    if vid_fps > 0:
+                        idx = max(0, round(target * vid_fps))
+                        if frame_count > 0:
+                            idx = min(frame_count - 1, idx)
+                        if idx in seen_idx:
+                            continue
+                        seen_idx.add(idx)
+                        cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
+                    else:
+                        cap.set(cv2.CAP_PROP_POS_MSEC, target * 1000.0)
+                    ok, bgr = cap.read()
+                    if not ok or bgr is None:
+                        continue
+                    actual_ms = float(cap.get(cv2.CAP_PROP_POS_MSEC) or 0.0)
+                    ts = actual_ms / 1000.0 if actual_ms > 0 else target
+                    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+                    data, out_w, out_h = _encode_rgb_array(rgb, max_edge)
+                    frames.append(VideoFrame(ts, data, "image/jpeg", out_w, out_h))
             if not frames:
                 raise ValueError("could not decode any frames from video")
             return meta, frames
