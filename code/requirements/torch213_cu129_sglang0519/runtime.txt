@@ -1,0 +1,27 @@
+# NVIDIA CUDA 12.9 framework stack. Install with the overrides in this directory.
+--find-links https://download.pytorch.org/whl/cu129/torch/
+--find-links https://download.pytorch.org/whl/cu129/torchaudio/
+--find-links https://download.pytorch.org/whl/cu129/torchcodec/
+--find-links https://download.pytorch.org/whl/cu129/torchvision/
+--find-links https://docs.sglang.ai/whl/cu129/sglang-kernel/
+--find-links https://docs.sglang.ai/whl/cu129/sgl-deep-ep/
+--find-links https://docs.sglang.ai/whl/cu129/sgl-deep-gemm/
+# NVIDIA hosts the cuda-tile wheel pinned by SGLang.
+--find-links https://pypi.nvidia.com/cuda-tile/
+torch==2.13.0+cu129
+torchaudio==2.11.0+cu129
+torchcodec==0.15.0+cu129 ; platform_machine == "x86_64"
+torchvision==0.28.0+cu129
+sglang==0.5.19
+sglang-kernel==0.4.6.post1+cu129
+sgl-deep-ep==0.1.2+cu129
+sgl-deep-gemm==0.1.7+cu129
+transformers==5.12.1
+# Newer cuDNN frontends require the CUDA 13 CUTLASS extra.
+nvidia-cudnn-frontend==1.28.0
+
+# AgeRT CLI and skill loader, run from the source tree with PYTHONPATH=code.
+markdown-it-py
+prompt-toolkit>=3.0
+PyYAML>=6.0
+rich>=13.0

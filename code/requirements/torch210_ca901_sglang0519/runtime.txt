@@ -1,0 +1,24 @@
+# Ascend CANN/ATB 9.0.1, CPython 3.11. Follow README.md in this directory.
+--find-links https://download.pytorch.org/whl/cpu/torch/
+--find-links https://download.pytorch.org/whl/cpu/torchvision/
+--find-links https://download.pytorch.org/whl/cpu/torchaudio/
+--find-links https://triton-ascend.osinfra.cn/pypi/simple/triton-ascend/
+torch==2.10.0+cpu
+torchvision==0.25.0+cpu
+torchaudio==2.10.0+cpu
+torch-npu==2.10.0.post2
+# Install the base first. The Ascend wheel overlays its NPU compiler and runtime.
+triton==3.2.0 ; platform_machine == "x86_64"
+triton-ascend==3.2.1
+setuptools<80
+transformers==5.12.1
+# Use the v0.5.19 checkout prepared with pyproject_npu.toml.
+sglang @ file://${SGLANG_NPU_SRC}/python
+sglang==0.5.19
+
+# AgeRT CLI and skill loader, run with PYTHONPATH=code (install code with --no-deps
+# per README.md so SGLang's pinned openai==2.6.1 stays intact despite pyproject.toml's openai>=2.54).
+markdown-it-py
+prompt-toolkit>=3.0
+PyYAML>=6.0
+rich>=13.0

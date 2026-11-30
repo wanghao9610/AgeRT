@@ -1,0 +1,12 @@
+# Ascend CANN/ATB 9.0.1 framework stack.
+# For Conda compilers on x86_64, install into the environment that provides CC:
+# conda install --file code/requirements/torch210_ca901_vllm023/conda-linux-64.txt
+-e ./code
+--extra-index-url https://download.pytorch.org/whl/cpu
+--extra-index-url https://triton-ascend.osinfra.cn/pypi/simple/
+torch==2.10.0+cpu
+torch-npu==2.10.0.post2
+triton-ascend==3.2.1
+vllm==0.23.0+empty
+vllm-ascend==0.23.0rc1
+transformers==5.5.4

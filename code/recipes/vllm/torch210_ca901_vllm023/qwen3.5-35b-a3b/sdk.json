@@ -1,0 +1,30 @@
+{
+  "model": {
+    "type": "vllm/qwen",
+    "model": "${VLLM_MODEL}",
+    "base_url": "${VLLM_BASE_URL}",
+    "thinking": true,
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "include_reasoning": true,
+    "max_completion_tokens": 6144
+  },
+  "loop": {"type": "react"},
+  "context": {"type": "compact", "max_tokens": 8000, "keep": 12},
+  "plugins": [
+    {"type": "sandbox", "sandbox": {"type": "local", "workdir": "."}},
+    {
+      "type": "tool",
+      "tools": [
+        {"type": "bash", "timeout": 120},
+        {"type": "read_file"},
+        {"type": "write_file"},
+        {"type": "edit_file"}
+      ]
+    },
+    {"type": "subagent", "max_depth": 1},
+    {"type": "cli", "mode": "ask", "allow": ["read_file", "task", "now"]}
+  ],
+  "system": "You are AgeRT, an agent that a program runs on the user's machine.\n\n- Reply in the user's language. Be brief and concrete.\n- Look at the files before you change them, and make only the changes asked for.\n- Check your work, and say plainly what you did not check."
+}

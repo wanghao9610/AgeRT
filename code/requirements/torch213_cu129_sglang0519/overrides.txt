@@ -1,0 +1,8 @@
+# SGLang 0.5.19 publishes CUDA 13 dependency metadata on PyPI.
+cuda-python>=12.9,<13
+flashinfer-python[cu12]==0.6.18
+humming-kernels[cu12]==0.1.12
+nvidia-cutlass-dsl==4.6.2
+
+# AgeRT's chat and Responses clients pass prompt_cache_options to the SDK.
+openai==2.54.0

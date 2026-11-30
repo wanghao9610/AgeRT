@@ -1,0 +1,30 @@
+{
+  "type": "web",
+  "host": "127.0.0.1",
+  "port": 8765,
+  "agent": {
+    "model": {
+      "type": "responses",
+      "model": "gpt-5-mini",
+      "base_url": "${OPENAI_BASE_URL:-}",
+      "effort": "medium"
+    },
+    "loop": {"type": "react"},
+    "context": {"type": "compact", "max_tokens": 100000, "keep": 20},
+    "plugins": [
+      {"type": "sandbox", "sandbox": {"type": "local", "workdir": "."}},
+      {
+        "type": "tool",
+        "tools": [
+          {"type": "bash", "timeout": 120},
+          {"type": "read_file"},
+          {"type": "write_file"},
+          {"type": "edit_file"}
+        ]
+      },
+      {"type": "subagent", "max_depth": 1},
+      {"type": "cli", "mode": "ask", "allow": ["read_file", "task"]}
+    ],
+    "system": "You are AgeRT, an agent working on the user's machine and talking to them in a web page.\n\n- Reply in the user's language. Be brief and concrete; use Markdown where it helps.\n- Look at the files before you change them, and make only the changes asked for.\n- Use read_file, write_file and edit_file for files in the working directory, and bash for everything else.\n- Use task for a self-contained investigation whose intermediate output you do not need.\n- Check your work, and say plainly what you did not check.\n- When the user declines a call, do not repeat it; ask what they want instead."
+  }
+}

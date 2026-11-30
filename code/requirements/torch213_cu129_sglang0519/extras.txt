@@ -1,0 +1,4 @@
+# Optional AgeRT Claude, MCP, and Web UI dependencies.
+anthropic>=2.4
+mcp>=2.0,<3
+aiohttp>=3.10

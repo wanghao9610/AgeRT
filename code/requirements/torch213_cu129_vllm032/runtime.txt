@@ -1,0 +1,7 @@
+# NVIDIA CUDA 12.9 framework stack.
+-e ./code
+--extra-index-url https://download.pytorch.org/whl/cu129
+--extra-index-url https://wheels.vllm.ai/0.32.0/cu129
+torch==2.13.0+cu129
+vllm==0.32.0+cu129
+transformers==5.16.1
