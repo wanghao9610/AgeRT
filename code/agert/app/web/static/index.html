@@ -81,10 +81,14 @@
       <form id="composer">
         <!-- Floating autocomplete listbox for slash commands, file paths, and shortcuts -->
         <div id="menu" role="listbox" aria-label="Suggestions" hidden></div>
+        <!-- Staged media/document attachments queued for the next prompt -->
+        <div id="attachments" aria-label="Attachments" hidden></div>
         <div id="field">
           <span id="mark" aria-hidden="true">❯</span>
-          <textarea id="prompt" rows="1" aria-label="Prompt" placeholder="Ask anything, or / for commands"
+          <textarea id="prompt" rows="1" aria-label="Prompt" placeholder="Ask anything, / for commands, or drop/paste files"
             autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+          <input type="file" id="file-input" multiple accept="image/*,video/*,.pdf,.docx,.pptx,.xlsx" hidden>
+          <button type="button" id="attach" title="Attach image, video, PDF, or Office file" aria-label="Attach files">+</button>
           <button type="submit" id="send" aria-label="Send">↵</button>
         </div>
         <!-- Composer footer: permission mode group, active model label, and context meter -->

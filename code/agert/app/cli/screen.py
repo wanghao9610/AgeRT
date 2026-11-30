@@ -356,7 +356,15 @@ class Screen:
         Returns:
             Muted ``StyleAndTextTuples`` showing the first line of each queued input.
         """
-        return [("class:muted", "\n".join(f"  {theme.PROMPT} {t.splitlines()[0]}" for t in self.cli.queue))]
+        return [
+            (
+                "class:muted",
+                "\n".join(
+                    f"  {theme.PROMPT} {(t.splitlines() or ['[attachment]'])[0]}"
+                    for t in self.cli.queue
+                ),
+            )
+        ]
 
     def _rule(self) -> StyleAndTextTuples:
         """Render a full-width horizontal divider colored by current input/mode.

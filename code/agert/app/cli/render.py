@@ -22,7 +22,7 @@ from rich.syntax import Syntax
 from rich.table import Table
 from rich.text import Text
 
-from agert.core.message import ThinkBlock, ToolResultBlock
+from agert.core.message import MediaBlock, ThinkBlock, ToolResultBlock
 from agert.plugins.cli import EDITS
 from agert.utils.files.paths import short_path as short_path
 from agert.utils.process.output import COMMAND_RESULT as _COMMAND_RESULT
@@ -57,6 +57,9 @@ TOOLS: dict[str, tuple[str, str]] = {
     "bash": ("Bash", "command"),
     "python": ("Python", "code"),
     "read_file": ("Read", "path"),
+    "read_document": ("Document", "path"),
+    "read_image": ("Image", "path"),
+    "read_video": ("Video", "path"),
     "write_file": ("Write", "path"),
     "edit_file": ("Edit", "path"),
     "task": ("Task", "prompt"),
@@ -695,7 +698,15 @@ def transcript(messages: Iterable[Message]) -> Group:
     calls: dict[str, ToolCallBlock] = {}
     for message in messages:
         if message.role == "user":
-            parts.append(user(message.text))
+            media = [
+                f"[{b.mime}: {b.meta.get('name') or b.uri}]"
+                for b in message.blocks
+                if isinstance(b, MediaBlock)
+            ]
+            body = message.text
+            if media:
+                body = (body + "\n" if body else "") + " ".join(media)
+            parts.append(user(body))
             continue
         for block in message.blocks:
             if isinstance(block, ThinkBlock):

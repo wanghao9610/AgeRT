@@ -13,7 +13,7 @@ import inspect
 import os
 import signal
 import sys
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -21,11 +21,12 @@ from mcp.server.mcpserver.exceptions import ToolError
 from agert.app.sdk import Client, EventKind, RunError
 from agert.core import Agent
 from agert.plugins.cli import CLIPlugin
+from agert.plugins.media.ingest import build_user_message
 
 from .schema import Chat, Reply
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncIterator, Sequence
 
     from agert.configs import MCPConfig
     from agert.plugins.cli import Approval
@@ -64,8 +65,8 @@ class MCP:
         # Ordered by recency (LRU at front, most recently used at back).
         self.chats: dict[str, Chat] = {}
         self.server: MCPServer = MCPServer("agert", lifespan=self._lifespan, log_level="WARNING")
-        for tool in (self.agert, self.agert_reply):
-            self.server.add_tool(tool, description=inspect.getdoc(tool))
+        for name, tool in (("agert", self._ask), ("agert_reply", self._reply)):
+            self.server.add_tool(tool, name=name, description=inspect.getdoc(tool))
 
     async def run(self) -> None:
         """Serve MCP requests on stdio until EOF or ``SIGINT`` / ``SIGTERM``."""
@@ -120,7 +121,12 @@ class MCP:
             if error is not None:
                 print(f"{type(error).__name__}: {error}", file=sys.stderr)
 
-    async def agert(self, prompt: str, ctx: Context) -> Reply:
+    async def _ask(
+        self,
+        prompt: str,
+        ctx: Context,
+        attachments: list[str] | None = None,
+    ) -> Reply:
         """Give a task to AgeRT, an agent with its own tools, in a new session.
 
         It knows only what the prompt says, and works in the directory of this server.
@@ -128,14 +134,22 @@ class MCP:
         Args:
             prompt: Initial task instruction or user prompt to send to the agent.
             ctx: MCP request context used to report tool-call progress.
+            attachments: Optional list of workspace file paths (images, videos,
+                PDF, or Office documents) to attach to the prompt.
 
         Returns:
             ``Reply`` containing the new ``session_id``, final reply text, and
             any early-stop reason.
         """
-        return await self._send(await self._open(), prompt, ctx)
+        return await self._send(await self._open(), prompt, ctx, attachments or ())
 
-    async def agert_reply(self, session_id: str, prompt: str, ctx: Context) -> Reply:
+    async def _reply(
+        self,
+        session_id: str,
+        prompt: str,
+        ctx: Context,
+        attachments: list[str] | None = None,
+    ) -> Reply:
         """Go on with a session of AgeRT, which remembers what was said and done in it.
 
         Args:
@@ -143,6 +157,7 @@ class MCP:
                 ``agert_reply`` call.
             prompt: Follow-up prompt or instruction for the existing session.
             ctx: MCP request context used to report tool-call progress.
+            attachments: Optional list of workspace file paths to attach.
 
         Returns:
             ``Reply`` containing the ``session_id``, final reply text, and any
@@ -157,7 +172,7 @@ class MCP:
         if chat is None:
             raise ToolError(f"there is no session {session_id!r} (any more); start one with agert")
         self.chats[session_id] = chat
-        return await self._send(chat, prompt, ctx)
+        return await self._send(chat, prompt, ctx, attachments or ())
 
     async def _open(self) -> Chat:
         """Open a fresh ``Chat`` session, evicting the oldest idle session if full.
@@ -191,28 +206,47 @@ class MCP:
         """
         await chat.client.__aexit__(None, None, None)
 
-    async def _send(self, chat: Chat, prompt: str, ctx: Context) -> Reply:
+    async def _send(
+        self,
+        chat: Chat,
+        prompt: str,
+        ctx: Context,
+        attachments: Sequence[str] = (),
+    ) -> Reply:
         """Execute ``prompt`` on ``chat`` under its lock and stream MCP progress.
 
         Args:
             chat: Target ``Chat`` session handling the prompt.
             prompt: User prompt text sent to the underlying ``Client``.
             ctx: MCP request context receiving incremental progress reports.
+            attachments: Optional workspace file paths validated through the
+                session sandbox and staged via the media pipeline.
 
         Returns:
             Formatted ``Reply`` summarizing the turn outcome and refusal/stop
             status.
 
         Raises:
-            ToolError: If the agent run fails with a ``RunError``.
+            ToolError: If attachment ingestion or the agent run fails.
         """
         client, calls = chat.client, 0
         async with chat.lock:
             # Ensure any run left behind by a cancelled caller finishes unwinding first.
             await client.interrupt()
+            payload: str | tuple[Any, ...] = prompt
+            if attachments:
+                try:
+                    message = await build_user_message(
+                        prompt, client.session, attachments, sandbox_check=True
+                    )
+                except Exception as error:
+                    raise ToolError(
+                        f"{type(error).__name__}: {error} (session_id: {client.session.id})"
+                    ) from error
+                payload = message.blocks
             completed = False
             try:
-                async for event in client.send(prompt):
+                async for event in client.send(payload):
                     if event.kind in (EventKind.TOOL_CALL, EventKind.CHILD_CALL):
                         calls += 1
                         await ctx.report_progress(calls, message=event.data.name)

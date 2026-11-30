@@ -1853,6 +1853,160 @@ details .title {
   }
 }
 
+/* === Attachments & Media Previews === */
+
+/* Accent border ring shown on the composer field during file drag-and-drop. */
+#composer.drag-over #field {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+/* Wrapping tray of staged pre-submit attachments above the prompt textarea. */
+#attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 2px 8px;
+}
+
+/* Pending attachment pill showing an inline preview or kind badge, filename, size, and remove button. */
+.att-pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 260px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  font: 12.5px/1.4 var(--mono);
+}
+
+.att-mini {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  object-fit: cover;
+  flex: none;
+}
+
+.att-tag {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--band);
+  color: var(--accent);
+  font-size: 11px;
+}
+
+.att-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.att-size {
+  flex: none;
+  font-size: 11.5px;
+}
+
+.att-remove {
+  flex: none;
+  padding: 0 3px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.att-remove:hover {
+  color: var(--bad);
+}
+
+/* Composer file-picker trigger button next to the send button. */
+#attach {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin: 6px 0 6px 4px;
+  border-radius: 7px;
+  color: var(--muted);
+  font: 600 18px/1 var(--mono);
+}
+
+#attach:hover:not(:disabled) {
+  background: var(--band);
+  color: var(--ink);
+}
+
+#attach:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Committed attachment lists inside user messages and thumbnail strips in tool results. */
+.att-list,
+.media-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.entry.user .att-list {
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+
+.entry.user .att-list:last-child {
+  margin-bottom: 0;
+}
+
+/* Non-image attachment chip rendered in committed conversation entries. */
+.att-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  font: 12.5px/1.4 var(--mono);
+}
+
+.att-chip b {
+  color: var(--accent);
+  font-size: 11px;
+}
+
+/* Framed raster preview card with truncated caption for inline image attachments and tool outputs. */
+.thumb-card {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 220px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.thumb-card figcaption {
+  color: var(--muted);
+  font: 11.5px/1.35 var(--mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thumb {
+  display: block;
+  max-width: 208px;
+  max-height: 160px;
+  border-radius: 5px;
+  object-fit: contain;
+  background: var(--bg);
+}
+
 /* Disable motion effects and switch #phase from gradient animation to solid accent. */
 @media (prefers-reduced-motion: reduce) {
   *,

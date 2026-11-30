@@ -8,7 +8,9 @@ handling.
 
 from __future__ import annotations
 
+from agert.plugins.media.schema import Attachment
+
 from .client import Client, Run, load_config, run, stream
 from .schema import EventKind, RunError
 
-__all__ = ["Client", "EventKind", "Run", "RunError", "load_config", "run", "stream"]
+__all__ = ["Attachment", "Client", "EventKind", "Run", "RunError", "load_config", "run", "stream"]

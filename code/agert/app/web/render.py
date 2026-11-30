@@ -32,7 +32,10 @@ from agert.app.cli.render import (
     title,
     tokens,
 )
+from agert.core.message import MediaBlock
 from agert.plugins.cli import EDITS
+from agert.plugins.media.store import parse_media_uri
+from agert.utils.media.mime import SAFE_INLINE_IMAGE_MIMES
 from agert.utils.process.output import COMMAND_RESULT, clip_output
 from agert.utils.text.diff import diff_lines
 from agert.utils.text.formatting import count, duration, visible_controls as visible
@@ -192,16 +195,50 @@ def prose(text: str) -> str:
     return f'<div class="prose">{_MARKDOWN.render(text)}</div>'
 
 
-def user(text: str) -> str:
-    """Render a submitted user prompt bubble.
+def user(text: str, attachments: Sequence[Any] = (), chat_id: str = "") -> str:
+    """Render a submitted user prompt bubble with optional attachment previews.
 
     Args:
         text: Raw user input text.
+        attachments: Optional staged ``IngestedAttachment`` items attached to
+            this user turn.
+        chat_id: Owning chat identifier used to build same-origin ``media/...``
+            thumbnail URLs under the strict ``img-src 'self'`` CSP.
 
     Returns:
-        HTML ``<div class="said">`` element with escaped prompt text.
+        HTML fragment containing the escaped prompt text and any attachment
+        thumbnails or metadata chips.
     """
-    return f'<div class="said">{escape(text)}</div>'
+    parts: list[str] = []
+    if attachments:
+        cards: list[str] = []
+        for item in attachments:
+            label = escape(str(item.label))
+            summary = escape(str(item.summary)) if item.summary else ""
+            ref = item.ref
+            # Render verified raster images as lazy same-origin thumbnails; other files use chips.
+            if (
+                chat_id
+                and ref is not None
+                and item.kind == "image"
+                and ref.mime in SAFE_INLINE_IMAGE_MIMES
+            ):
+                src = escape(f"media/{chat_id}/{ref.id}")
+                cards.append(
+                    f'<figure class="thumb-card">'
+                    f'<img class="thumb" src="{src}" alt="{label}" loading="lazy">'
+                    f"<figcaption>{label}</figcaption></figure>"
+                )
+            else:
+                badge = escape(str(item.kind).upper())
+                meta = f' <span class="muted">{summary}</span>' if summary else ""
+                cards.append(
+                    f'<span class="att-chip"><b>{badge}</b> {label}{meta}</span>'
+                )
+        parts.append(f'<div class="att-list">{"".join(cards)}</div>')
+    if text:
+        parts.append(f'<div class="said">{escape(text)}</div>')
+    return "".join(parts) or '<div class="said"></div>'
 
 
 def thought(text: str, seconds: float) -> str:
@@ -248,28 +285,71 @@ def tool_call(name: str, args: dict[str, Any]) -> str:
     return f'<div class="title"><b>{escape(label)}</b>{shown}</div>'
 
 
+def _media_strip(result: ToolResultBlock | ToolResult, chat_id: str) -> str:
+    """Render same-origin ``<img>`` thumbnails for stored raster images in a tool result.
+
+    Args:
+        result: Completed ``ToolResultBlock`` or ``ToolResult`` to scan for
+            ``MediaBlock`` entries.
+        chat_id: Owning chat identifier used to build authenticated
+            ``media/<chat_id>/<media_id>`` preview URLs.
+
+    Returns:
+        HTML ``<div class="media-strip">`` fragment containing thumbnail cards,
+        or ``""`` when no previewable raster media blocks are present.
+    """
+    if not chat_id:
+        return ""
+    cards: list[str] = []
+    for block in result.blocks:
+        if not isinstance(block, MediaBlock):
+            continue
+        if block.mime not in SAFE_INLINE_IMAGE_MIMES:
+            continue
+        media_id = parse_media_uri(block.uri)
+        if not media_id:
+            continue
+        caption = str(block.meta.get("caption") or block.meta.get("name") or block.mime)
+        src = escape(f"media/{chat_id}/{media_id}")
+        alt = escape(caption)
+        cards.append(
+            f'<figure class="thumb-card">'
+            f'<img class="thumb" src="{src}" alt="{alt}" loading="lazy">'
+            f"<figcaption>{alt}</figcaption></figure>"
+        )
+    return f'<div class="media-strip">{"".join(cards)}</div>' if cards else ""
+
+
 def tool_result(
     name: str,
     args: dict[str, Any],
     result: ToolResultBlock | ToolResult,
     change: Change | None = None,
+    chat_id: str = "",
 ) -> str:
     """Render the outcome body of a finished tool execution or shell command.
 
     Formats bash/shell structured outputs with ANSI color spans, read-file
     outputs as collapsible syntax-highlighted code, file edits as unified diffs,
-    and errors/generic outputs as folded preformatted blocks.
+    returned raster media blocks as same-origin thumbnails, and errors/generic
+    outputs as folded preformatted blocks.
 
     Args:
         name: Tool name associated with the result.
         args: Original tool call arguments (used to infer language for ``read_file``).
         result: Completed ``ToolResultBlock`` or ``ToolResult`` returned by the tool.
         change: Optional before/after file snapshot for edit/write operations.
+        chat_id: Optional chat ID enabling same-origin ``media/...`` previews.
 
     Returns:
         HTML ``<div class="branch">`` wrapping the formatted tool output.
     """
-    text = "".join(getattr(block, "text", f"[{block.kind}]") for block in result.blocks)
+    text = "".join(
+        block.text for block in result.blocks if hasattr(block, "text")
+    )
+    media = _media_strip(result, chat_id)
+    if not text and not media:
+        text = "".join(getattr(block, "text", f"[{block.kind}]") for block in result.blocks)
     # Match structured command output before clipping so the trailing exit code
     # line is preserved even when combined stdout + stderr exceeds RESULT_CHARS.
     command = COMMAND_RESULT.fullmatch(text)
@@ -291,9 +371,11 @@ def tool_result(
             body = diff(change, DIFF_LINES)
         elif text.strip():
             body = _output(escape(text.strip("\n")))
-        else:
+        elif not media:
             body = '<div class="muted">(no output)</div>'
-    return f'<div class="branch">{body}</div>'
+        else:
+            body = ""
+    return f'<div class="branch">{body}{media}</div>'
 
 
 def call(
@@ -302,6 +384,7 @@ def call(
     result: ToolResultBlock,
     change: Change | None,
     children: Sequence[tuple[str, dict[str, Any]]],
+    chat_id: str = "",
 ) -> str:
     """Render a completed tool call together with any subagent child calls and result.
 
@@ -311,6 +394,7 @@ def call(
         result: Final ``ToolResultBlock`` produced by the tool.
         change: Optional file diff captured before and after the call.
         children: Sequence of ``(tool_name, args)`` pairs invoked by nested subagents.
+        chat_id: Optional chat ID enabling same-origin ``media/...`` previews.
 
     Returns:
         Concatenated HTML fragment for the call header, optional full arguments,
@@ -324,7 +408,7 @@ def call(
         label = f"{len(children)} tool call{'s' * (len(children) != 1)}"
         rows = "".join(tool_call(*child) for child in children)
         parts.append(f'<div class="branch"><details><summary>{label}</summary>{rows}</details></div>')
-    parts.append(tool_result(name, args, result, change))
+    parts.append(tool_result(name, args, result, change, chat_id=chat_id))
     return "".join(parts)
 
 

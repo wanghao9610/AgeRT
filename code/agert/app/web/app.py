@@ -215,7 +215,7 @@ class Chat(Interface):
             "context": self.context,
             "limit": getattr(self.agent.context, "max_tokens", None),
             "working": self.working,
-            "queue": list(self.queue),
+            "queue": [item or "[attachment]" for item in self.queue],
         }
 
     # User input and control handling.
@@ -348,16 +348,27 @@ class Chat(Interface):
 
     # Agent lifecycle rendering hooks required by Interface / Follower.
 
-    def _show_input(self, text: str, shell: bool = False) -> None:
+    def _show_input(
+        self, text: str, shell: bool = False, attachments: Sequence[Any] = ()
+    ) -> None:
         """Record the user prompt entry and derive a chat title if needed.
 
         Args:
             text: Submitted user prompt or ``!`` shell command string.
             shell: When ``True``, omits binding the entry to ``session.messages``
                 until the following user prompt carries its output.
+            attachments: Staged ``IngestedAttachment`` objects attached to this
+                prompt.
         """
-        self._name(text)
-        self.print("user", render.user(text), text, message=not shell)
+        heading = text or (attachments[0].label if attachments else "")
+        if heading:
+            self._name(heading)
+        self.print(
+            "user",
+            render.user(text, attachments=attachments, chat_id=self.id),
+            text,
+            message=not shell,
+        )
 
     def _show_output(self, result: ToolResult) -> None:
         """Render the output of a user-initiated ``!`` shell command.
@@ -404,7 +415,7 @@ class Chat(Interface):
         if result is None:
             self.print("call warn", render.tool_call(call.name, call.args), message=True)
             return
-        html = render.call(call.name, call.args, result, change, children)
+        html = render.call(call.name, call.args, result, change, children, chat_id=self.id)
         self.print("call bad" if result.is_error else "call good", html, message=True)
 
     def _show_notice(self, text: str, style: str) -> None:
@@ -630,9 +641,9 @@ class Web:
                 return
             # Move orphaned pages to the newest remaining chat, or open one if none remain.
             following = next(reversed(self.chats.values()), None) or await self.new()
+            self.refresh()
             for page in chat.pages:
                 page.show(following)
-            self.refresh()
 
     async def _end(self, chat: Chat) -> None:
         """Unregister ``chat``, add its session usage/turns, and close its session.

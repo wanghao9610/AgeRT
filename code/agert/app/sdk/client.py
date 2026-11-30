@@ -15,12 +15,14 @@ from typing import TYPE_CHECKING, Any, TypeVar
 
 from agert.app.base import settle
 from agert.core import Agent
+from agert.core.agent.base import _prompt_message
 from agert.core.config import AgentConfig
 from agert.core.hook import Stop
-from agert.core.message import Message, ThinkBlock
+from agert.core.message import Block, Message, ThinkBlock
 from agert.core.model.schema import Usage
 from agert.core.session import Event, RunResult
 from agert.plugins.cli import Answer, CLIPlugin, Follower, Permission, TerminalHook
+from agert.plugins.media.ingest import build_user_message
 from agert.plugins.replay import ReplayPlugin, Tape
 from agert.plugins.subagent import DEPTH
 from agert.plugins.tool import Tool, ToolPlugin, tool
@@ -37,6 +39,7 @@ if TYPE_CHECKING:
         Coroutine,
         Generator,
         Iterable,
+        Sequence,
     )
     import os
     from types import TracebackType
@@ -47,6 +50,7 @@ if TYPE_CHECKING:
     from agert.core.plugin import Plugin
     from agert.core.session import Session
     from agert.plugins.cli import Approval, Mode
+    from agert.plugins.media.ingest import AttachmentInput
 
 _T = TypeVar("_T")
 
@@ -213,11 +217,21 @@ class Client(Follower):
         """
         return self.session.usage
 
-    def send(self, prompt: str) -> Run:
+    def send(
+        self,
+        prompt: str | Sequence[Block],
+        *,
+        attachments: Sequence[AttachmentInput] = (),
+    ) -> Run:
         """Start an agent run for ``prompt`` and return its ``Run`` handle.
 
         Args:
-            prompt: User prompt string appended to the session history.
+            prompt: User prompt string or explicit ``Sequence[Block]`` appended
+                to the session history.
+            attachments: Optional sequence of attachments (local file paths,
+                ``MediaBlock`` objects, ``Attachment`` payloads, or
+                ``(bytes, mime[, name])`` tuples) staged through the shared
+                media ingestion pipeline.
 
         Returns:
             ``Run`` object that can be streamed via ``async for`` and/or awaited
@@ -233,10 +247,26 @@ class Client(Follower):
             raise RuntimeError("the client is at work; await its run or interrupt it first")
         session = self.session
         self._declined, self._error, self._wrote = False, None, False
-        message = Message.of("user", prompt)
-        session.add(message)
-        work = asyncio.create_task(self.agent.loop.run(session))
-        self._run = Run(work, self._finish(work, message, session.usage, session.turn))
+        if not attachments:
+            message = _prompt_message(prompt)
+            session.add(message)
+            holder: list[Message] = [message]
+            work = asyncio.create_task(self.agent.loop.run(session))
+        else:
+            # Record the built user message only after staging succeeds so _finish
+            # knows whether to roll back session.messages on early abort.
+            holder = []
+            items = tuple(attachments)
+
+            async def _run_attached() -> Message:
+                """Stage attachments, append the user message, and run the loop."""
+                msg = await build_user_message(prompt, session, items)
+                holder.append(msg)
+                session.add(msg)
+                return await self.agent.loop.run(session)
+
+            work = asyncio.create_task(_run_attached())
+        self._run = Run(work, self._finish(work, holder, session.usage, session.turn))
         return self._run
 
     async def interrupt(self) -> None:
@@ -247,7 +277,7 @@ class Client(Follower):
     async def _finish(
         self,
         work: asyncio.Task[Message],
-        message: Message,
+        holder: list[Message],
         usage: Usage,
         turn: int,
     ) -> RunResult:
@@ -255,7 +285,8 @@ class Client(Follower):
 
         Args:
             work: Background task running ``agent.loop.run(session)``.
-            message: Initial user ``Message`` that started this run.
+            holder: Single-element list receiving the initial user ``Message``
+                once appended (empty if attachment ingestion failed before append).
             usage: Session ``Usage`` snapshot captured before the run began.
             turn: Session turn counter captured before the run began.
 
@@ -276,16 +307,23 @@ class Client(Follower):
         else:
             error = error or work.exception()
         settle(session.messages, self._declined)
+        message = holder[0] if holder else None
         reply = None
-        for last in reversed(session.messages):
-            if last is message:
-                break
-            if last.role == "assistant":
-                reply = last
-                break
-        if (stop or error) and session.messages[-1] is message and not self._wrote:
-            # Roll back the user prompt when nothing was produced before stopping.
-            session.messages.pop()
+        if message is not None:
+            for last in reversed(session.messages):
+                if last is message:
+                    break
+                if last.role == "assistant":
+                    reply = last
+                    break
+            if (
+                (stop or error)
+                and session.messages
+                and session.messages[-1] is message
+                and not self._wrote
+            ):
+                # Roll back the user prompt when nothing was produced before stopping.
+                session.messages.pop()
         result = RunResult(
             reply,
             self.messages,
@@ -539,15 +577,18 @@ class Run:
 
 
 async def run(
-    prompt: str,
+    prompt: str | Sequence[Block],
     agent: Agent | AgentConfig | dict[str, Any],
+    *,
+    attachments: Sequence[AttachmentInput] = (),
     **options: Any,
 ) -> RunResult:
     """Run a single prompt in a temporary ``Client`` session and return its result.
 
     Args:
-        prompt: User prompt string to execute.
+        prompt: User prompt string or ``Sequence[Block]`` to execute.
         agent: Pre-built ``Agent``, ``AgentConfig``, or config dictionary.
+        attachments: Optional sequence of attachments staged for the prompt.
         **options: Keyword arguments forwarded to ``Client`` (such as
             ``approve``, ``tools``, ``hooks``, ``resume``, or ``turn``).
 
@@ -555,19 +596,22 @@ async def run(
         Completed ``RunResult`` from the single-prompt session.
     """
     async with Client(agent, **options) as client:
-        return await client.send(prompt)
+        return await client.send(prompt, attachments=attachments)
 
 
 async def stream(
-    prompt: str,
+    prompt: str | Sequence[Block],
     agent: Agent | AgentConfig | dict[str, Any],
+    *,
+    attachments: Sequence[AttachmentInput] = (),
     **options: Any,
 ) -> AsyncIterator[Event]:
     """Run a single prompt in a temporary ``Client`` session and yield events.
 
     Args:
-        prompt: User prompt string to execute.
+        prompt: User prompt string or ``Sequence[Block]`` to execute.
         agent: Pre-built ``Agent``, ``AgentConfig``, or config dictionary.
+        attachments: Optional sequence of attachments staged for the prompt.
         **options: Keyword arguments forwarded to ``Client`` (such as
             ``approve``, ``tools``, ``hooks``, ``resume``, or ``turn``).
 
@@ -576,5 +620,5 @@ async def stream(
         ``EventKind.END``.
     """
     async with Client(agent, **options) as client:
-        async for event in client.send(prompt):
+        async for event in client.send(prompt, attachments=attachments):
             yield event

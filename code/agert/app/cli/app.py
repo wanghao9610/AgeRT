@@ -101,6 +101,7 @@ class CLI(Interface):
                 self.session = session
                 self.context = 0
                 self.queue.clear()
+                self.attachments.clear()
                 self.shell.clear()
                 self.console.print(render.welcome(self.agent.model))
                 try:
@@ -231,15 +232,26 @@ class CLI(Interface):
             # Keep only the trailing window so live rendering stays O(1) per frame.
             self.live.thought = self.live.thought[-THOUGHT_CHARS:]
 
-    def _show_input(self, text: str, shell: bool = False) -> None:
+    def _show_input(
+        self, text: str, shell: bool = False, attachments: Sequence[Any] = ()
+    ) -> None:
         """Render a submitted user prompt or ``!`` shell command line.
 
         Args:
             text: Submitted prompt text (including ``!`` prefix for shell runs).
             shell: Unused in the terminal CLI; preserved for ``Interface``
                 compatibility.
+            attachments: Staged ``IngestedAttachment`` objects auto-attached
+                from ``@file`` mentions.
         """
-        self.print(render.user(text))
+        if text:
+            self.print(render.user(text))
+        if attachments:
+            labels = ", ".join(
+                f"{item.label} ({item.summary})" if item.summary else item.label
+                for item in attachments
+            )
+            self.print(render.notice(f"Attached {labels}"))
 
     def _show_output(self, result: ToolResult) -> None:
         """Render the output of a user-initiated ``!`` shell command.

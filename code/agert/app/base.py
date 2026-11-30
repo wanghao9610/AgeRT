@@ -19,6 +19,7 @@ from agert.core.message import Message, TextBlock, ThinkBlock, ToolResultBlock
 from agert.core.model.schema import Usage
 from agert.core.registry import MODELS
 from agert.plugins.cli import EDITS, Answer, CLIPlugin, Terminal
+from agert.plugins.media.ingest import ingest_attachment, resolve_at_attachments
 from agert.plugins.tool.bash import command_result
 from agert.plugins.tool.file import read_text
 from agert.utils.process.execution import run_process
@@ -68,6 +69,7 @@ class Interface(Terminal):
         pending: Active ``Pending`` question or tool-approval prompt awaiting
             user input, or ``None``.
         queue: Pending user inputs submitted while ``working`` is ``True``.
+        attachments: Queued attachment URI tuples paired with ``queue``.
         shell: Captured user shell-command outputs prepended to the next prompt.
         declined: Whether the active or most recent run ended because the user
             declined a tool call.
@@ -100,6 +102,8 @@ class Interface(Terminal):
         self.pending: Pending | None = None
         # Inputs queued while ``working`` is True, replayed FIFO when idle.
         self.queue: list[str] = []
+        # Attachment URI tuples paired 1:1 with queued inputs in ``self.queue``.
+        self.attachments: list[tuple[str, ...]] = []
         # User shell command outputs attached to the next submitted prompt.
         self.shell: list[TextBlock] = []
         self.declined: bool = False
@@ -119,13 +123,17 @@ class Interface(Terminal):
         """
 
     @abstractmethod
-    def _show_input(self, text: str, shell: bool = False) -> None:
+    def _show_input(
+        self, text: str, shell: bool = False, attachments: Sequence[Any] = ()
+    ) -> None:
         """Display a submitted user prompt or ``!`` shell command.
 
         Args:
             text: Submitted input text (including ``!`` when ``shell`` is True).
             shell: Whether ``text`` represents a user shell escape rather than
                 an agent prompt.
+            attachments: Optional staged ``IngestedAttachment`` items accompanying
+                the prompt.
         """
 
     @abstractmethod
@@ -232,7 +240,7 @@ class Interface(Terminal):
 
     # User input dispatch and cancellation handling.
 
-    def submit(self, text: str) -> None:
+    def submit(self, text: str, attachments: Sequence[str] = ()) -> None:
         """Route submitted user input to commands, shell escapes, queue, or prompts.
 
         Non-idle slash commands run immediately even while ``working`` is True;
@@ -241,24 +249,36 @@ class Interface(Terminal):
 
         Args:
             text: Raw input line or multi-line text submitted by the user.
+            attachments: Optional sequence of pre-uploaded ``media://`` URIs or
+                paths submitted alongside ``text``.
         """
+        attached = tuple(attachments)
         name, _, args = text[1:].partition(" ")
-        command = self.plugin.commands.get(name) if text.startswith("/") else None
+        command = (
+            self.plugin.commands.get(name)
+            if (text.startswith("/") and not attached)
+            else None
+        )
         if command is not None and not command.idle:
             self._spawn(self._attempt(self._command(command, args.strip())))
         elif (
-            command is None and text.startswith("/") and not args and "/" not in name
+            command is None
+            and not attached
+            and text.startswith("/")
+            and not args
+            and "/" not in name
         ):
             self.say(f"unknown command: {text}", error=True)
         elif self.working:
             self.queue.append(text)
-        elif text != SHELL:
+            self.attachments.append(attached)
+        elif text != SHELL or attached:
             if command is not None:
                 work = self._command(command, args.strip())
-            elif text.startswith(SHELL):
+            elif text.startswith(SHELL) and not attached:
                 work = self._run_shell(text[1:].strip())
             else:
-                work = self.prompt(text)
+                work = self.prompt(text, attachments=attached)
             self.working = True
             self._spawn(self._occupy(work))
         self.refresh()
@@ -286,7 +306,9 @@ class Interface(Terminal):
         finally:
             self.working = False
         if self.queue:
-            self.submit(self.queue.pop(0))
+            text = self.queue.pop(0)
+            files = self.attachments.pop(0) if self.attachments else ()
+            self.submit(text, attachments=files)
         self.refresh()
 
     async def _command(self, command: Command, args: str) -> None:
@@ -301,8 +323,11 @@ class Interface(Terminal):
     def interrupt(self) -> None:
         """Cancel active work and restore any queued inputs back to the editor."""
         if self.queue:
-            self.fill("\n".join(self.queue))
+            restored = "\n".join(item for item in self.queue if item)
+            if restored:
+                self.fill(restored)
             self.queue.clear()
+            self.attachments.clear()
         if self.work is not None:
             self.work.cancel()
         self.refresh()
@@ -322,7 +347,7 @@ class Interface(Terminal):
         result = command_result(*task.result())
         self._show_output(result)
         text = f"I ran `{command}` in the shell:\n{result.blocks[0].text}\n\n"
-        self.shell.append(TextBlock(text))
+        self.shell.append(TextBlock(text, meta={"shell": command}))
 
     # Interactive primitives exposed to slash commands via Terminal.
 
@@ -379,23 +404,64 @@ class Interface(Terminal):
 
     # Prompt execution and live session tracking.
 
-    async def prompt(self, text: str, loop: Loop | None = None) -> None:
-        """Submit ``text`` to the active session and stream its execution.
+    async def prompt(
+        self,
+        text: str,
+        loop: Loop | None = None,
+        attachments: Sequence[str] = (),
+    ) -> None:
+        """Submit ``text`` and staged attachments to the active session and stream execution.
 
-        Prepends any accumulated user shell outputs, drives the loop as an
-        interruptible task, flushes partial live state on interruption/error,
-        settles unanswered tool calls, and rolls back unstarted prompts.
+        Prepends any accumulated user shell outputs and staged attachments (from
+        explicit uploads plus multimodal/rich-document ``@path`` mentions),
+        drives the loop as an interruptible task, flushes partial live state on
+        interruption/error, settles unanswered tool calls, and rolls back
+        unstarted prompts.
 
         Args:
             text: User prompt string to append and process.
             loop: Optional override ``Loop`` (for example from ``/plan``), or
                 ``None`` to use ``self.agent.loop``.
+            attachments: Optional explicit attachment URIs/paths submitted with
+                ``text``.
         """
         session, before = self.session, self.session.usage
-        message = Message("user", (*self.shell, TextBlock(text)))
+        ingested = []
+        seen: set[str] = set()
+        warnings: list[str] = []
+
+        # Stage explicit attachments first, deduplicating identical media:// URIs.
+        for item in attachments:
+            try:
+                staged = await ingest_attachment(item, session, sandbox_check=False)
+                if staged.ref is not None:
+                    if staged.ref.uri in seen:
+                        continue
+                    seen.add(staged.ref.uri)
+                ingested.append(staged)
+            except Exception as error:
+                warnings.append(f"could not attach {item}: {error}")
+
+        # Auto-attach rich @path mentions from the prompt text without duplicating uploads.
+        mentions, notes = await resolve_at_attachments(text, session)
+        warnings.extend(notes)
+        for staged in mentions:
+            if staged.ref is not None and staged.ref.uri in seen:
+                continue
+            if staged.ref is not None:
+                seen.add(staged.ref.uri)
+            ingested.append(staged)
+
+        # Preserve shell blocks separately so an unstarted rollback restores only shell output.
+        shell = tuple(self.shell)
         self.shell.clear()
+        attached = tuple(block for item in ingested for block in item.blocks)
+        tail = (TextBlock(text),) if (text or not attached) else ()
+        message = Message("user", (*shell, *attached, *tail))
         self.declined = False
-        self._show_input(text)
+        self._show_input(text, attachments=ingested)
+        for warning in warnings:
+            self._show_notice(warning, "warn")
         session.add(message)
         work = (loop or self.agent.loop).run(session)
         task, live = await self._follow("Thinking", work)
@@ -419,11 +485,12 @@ class Interface(Terminal):
         settle(session.messages, self.declined)
         if note:
             self._show_notice(*note)
-            if session.messages[-1] is message and not shown:
+            if session.messages and session.messages[-1] is message and not shown:
                 # Nothing was emitted before aborting; restore prompt and shell blocks.
                 session.messages.pop()
-                self.shell[:0] = message.blocks[:-1]
-                self._give_back(text)
+                self.shell[:0] = shell
+                if text:
+                    self._give_back(text)
         else:
             spent = Usage(
                 session.usage.input - before.input, session.usage.output - before.output

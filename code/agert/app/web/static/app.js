@@ -58,6 +58,12 @@ let commands = [];
 let shortcuts = [];
 /** @type {Map<string | null, string>} Unsent composer drafts keyed by chat ID. */
 const drafts = new Map();
+/** @type {Map<string | null, Array<{id: string, uri: string, mime: string, name: string, size: number, kind: string, inline?: boolean, preview_url: string}>>} Staged upload attachments keyed by chat ID. */
+const attachments = new Map();
+/** @type {Map<string, number>} Number of in-flight HTTP file uploads per chat ID. */
+const uploading = new Map();
+/** @type {number} Monotonic counter invalidating superseded connect attempts. */
+let attempt = 0;
 
 /** @type {Array<{label: string, text: string, value?: string}>} Active popup menu rows. */
 let menu = [];
@@ -136,15 +142,38 @@ function kept(key) {
 // ============================================================================
 
 /**
- * Open a WebSocket connection and attach lifecycle handlers.
+ * Exchange the Bearer token for an HttpOnly SameSite=Strict cookie so same-origin
+ * `<img>` thumbnails under `/media/...` authenticate cleanly under `img-src 'self'`.
  *
- * Guards against stale socket events when `connect()` is called again (for
- * example after a hash change or manual unlock) by verifying `opened === socket`.
- *
- * @returns {void}
+ * @returns {Promise<void>}
  */
-function connect() {
+async function auth() {
+  if (!token) return;
+  try {
+    await fetch("auth", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {}
+}
+
+/**
+ * Exchange the auth cookie, open a WebSocket connection, and attach handlers.
+ *
+ * Guards against superseded connect attempts via `attempt` and stale socket
+ * events (for example after a hash change or manual unlock) by verifying
+ * `opened === socket`.
+ *
+ * @returns {Promise<void>}
+ */
+async function connect() {
+  const seq = ++attempt;
+  // Clear active socket before awaiting /auth so closing a superseded socket
+  // cannot fire stale onclose/showGate handlers during the async gap.
+  socket = null;
   setOnline(false);
+  await auth();
+  if (seq !== attempt) return;
   const url = new URL("ws", location.href);
   url.protocol = url.protocol.replace("http", "ws");
   url.hash = url.search = "";
@@ -240,6 +269,18 @@ const HANDLERS = {
   /** Replace the sidebar chat list and refresh active-chat indicators. */
   chats(message) {
     chats = message.chats;
+    // Evict staged attachments, upload counters, and drafts for closed chats.
+    const active = new Set(chats.map((item) => item.id));
+    for (const id of [...attachments.keys()]) {
+      if (!active.has(id)) attachments.delete(id);
+    }
+    for (const id of [...uploading.keys()]) {
+      if (!active.has(id)) uploading.delete(id);
+    }
+    for (const id of [...drafts.keys()]) {
+      if (!active.has(id)) drafts.delete(id);
+    }
+    if (chat && !active.has(chat)) showAttachments();
     showChats();
   },
 
@@ -247,7 +288,7 @@ const HANDLERS = {
   chat(message) {
     if (message.chat !== chat) {
       // Preserve unsent input for the previous chat and restore the target's draft.
-      drafts.set(chat, $("prompt").value);
+      if (alive(chat)) drafts.set(chat, $("prompt").value);
       setPrompt(drafts.get(message.chat) ?? "");
       document.body.classList.remove("side");
     }
@@ -259,6 +300,7 @@ const HANDLERS = {
     $("log").replaceChildren();
     message.entries.forEach(addEntry);
     apply(message.state);
+    showAttachments();
     showLink();
     showChats();
     showWelcome();
@@ -513,22 +555,166 @@ function showWelcome() {
 }
 
 /**
+ * Return the number of in-flight HTTP file uploads for the active chat.
+ *
+ * @returns {number} Active upload count (0 when idle or no chat is selected).
+ */
+function uploads() {
+  return chat ? uploading.get(chat) ?? 0 : 0;
+}
+
+/**
  * Sync the primary composer button between "Send" and "Interrupt" modes.
  *
- * While the agent is working and the prompt is empty, the button switches to
- * an interrupt stop control; typing text switches it back to "Send next".
+ * While the agent is working and both prompt text and staged attachments are
+ * empty, the button switches to an interrupt stop control; typing text or
+ * attaching files switches it back to "Send next", and in-flight uploads keep
+ * submission disabled until complete.
  *
  * @returns {void}
  */
 function showSend() {
   const status = state.status;
   const typed = $("prompt").value.trim();
-  const stop = Boolean(status?.working) && !typed;
+  const hasFiles = attached().length > 0;
+  const busy = uploads() > 0;
+  const stop = Boolean(status?.working) && !typed && !hasFiles;
   $("send").classList.toggle("stop", stop);
   $("send").textContent = stop ? "■" : "↵";
   $("send").title = stop ? "Interrupt (esc)" : status?.working ? "Send next (enter)" : "Send (enter)";
   $("send").setAttribute("aria-label", stop ? "Interrupt" : "Send");
-  $("send").disabled = !online || (!stop && !typed);
+  $("send").disabled = !online || busy || (!stop && !typed && !hasFiles);
+  $("attach").disabled = !online || !chat;
+}
+
+/**
+ * Return staged upload items pending for the active chat.
+ *
+ * @returns {Array<{id: string, uri: string, mime: string, name: string, size: number, kind: string, inline?: boolean, preview_url: string}>} Pending attachment records.
+ */
+function attached() {
+  return attachments.get(chat) ?? [];
+}
+
+/**
+ * Format a byte count into a compact label for attachment chips.
+ *
+ * @param {number} bytes - Payload size in bytes.
+ * @returns {string} Human-readable size string (`B`, `KB`, or `MB`).
+ */
+function formatSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/**
+ * Render staged attachments above the composer input field.
+ *
+ * @returns {void}
+ */
+function showAttachments() {
+  const items = attached();
+  const count = uploads();
+  const box = $("attachments");
+  box.hidden = items.length === 0 && count === 0;
+  const nodes = items.map((item, idx) => {
+    const chip = el("div", "att-pending");
+    if (item.inline && item.preview_url?.startsWith("media/")) {
+      const img = document.createElement("img");
+      img.className = "att-mini";
+      img.src = item.preview_url;
+      img.alt = item.name;
+      chip.append(img);
+    } else {
+      chip.append(el("b", "att-tag", item.kind.toUpperCase()));
+    }
+    chip.append(
+      el("span", "att-name", item.name),
+      el("span", "att-size muted", formatSize(item.size)),
+    );
+    const remove = button("att-remove", "×", () => {
+      const list = attached().filter((_, at) => at !== idx);
+      if (list.length) attachments.set(chat, list);
+      else attachments.delete(chat);
+      showAttachments();
+      showSend();
+    });
+    remove.setAttribute("aria-label", `Remove ${item.name}`);
+    chip.append(remove);
+    return chip;
+  });
+  if (count > 0) {
+    nodes.push(el("div", "att-pending muted", `Uploading ${count} file${count === 1 ? "" : "s"}…`));
+  }
+  box.replaceChildren(...nodes);
+  showSend();
+}
+
+/**
+ * Check whether a chat ID is still open in the sidebar chat list.
+ *
+ * @param {string | null} id - Chat identifier to verify.
+ * @returns {boolean} True while the chat remains open.
+ */
+function alive(id) {
+  return Boolean(id) && chats.some((item) => item.id === id);
+}
+
+/**
+ * Upload one or more selected/dropped/pasted files to the active chat's MediaStore.
+ *
+ * @param {FileList | File[]} files - Files selected by the user.
+ * @returns {Promise<void>}
+ */
+async function upload(files) {
+  const list = [...files];
+  const target = chat;
+  if (!list.length || !alive(target) || !online) return;
+  uploading.set(target, (uploading.get(target) ?? 0) + list.length);
+  showAttachments();
+  for (const file of list) {
+    if (!alive(target)) {
+      uploading.delete(target);
+      showAttachments();
+      break;
+    }
+    try {
+      const form = new FormData();
+      // Clipboard blobs often lack a filename; synthesize one from the MIME subtype.
+      const name = file.name || `pasted.${((file.type || "").split("/")[1] || "bin").replace(/[^a-z0-9]/gi, "")}`;
+      form.append("file", file, name);
+      const res = await fetch(`upload?chat=${encodeURIComponent(target)}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: form,
+      });
+      const data = await res.json().catch(() => ({}));
+      // Drop late responses if the target chat closed while the upload was in flight.
+      if (!alive(target)) break;
+      if (!res.ok) {
+        toast(data.error || `Upload failed (${res.status})`);
+      } else {
+        const existing = attachments.get(target) ?? [];
+        if (!existing.some((item) => item.uri === data.uri)) {
+          attachments.set(target, [...existing, data]);
+        }
+      }
+    } catch (error) {
+      if (alive(target)) {
+        toast(`Upload failed: ${error?.message || error}`);
+      }
+    } finally {
+      if (!alive(target)) {
+        uploading.delete(target);
+      } else {
+        const left = Math.max(0, (uploading.get(target) ?? 1) - 1);
+        if (left > 0) uploading.set(target, left);
+        else uploading.delete(target);
+      }
+      showAttachments();
+    }
+  }
 }
 
 /**
@@ -882,9 +1068,16 @@ function submit() {
     return;
   }
   const text = field.value.trim();
-  if (!text || text === "?") return;
+  const files = attached();
+  if (uploads() > 0) return;
+  if ((!text && !files.length) || text === "?") return;
   // Preserve the user's draft if offline so nothing is lost on send failure.
-  if (!send("submit", { text })) return;
+  const payload = files.length
+    ? { text, attachments: files.map((item) => item.uri) }
+    : { text };
+  if (!send("submit", payload)) return;
+  attachments.delete(chat);
+  showAttachments();
   recalled = null;
   setPrompt("");
   showLatest();
@@ -978,6 +1171,70 @@ $("composer").addEventListener("submit", (event) => {
   event.preventDefault();
   if ($("send").classList.contains("stop")) send("interrupt");
   else submit();
+});
+
+// File picker button delegates to the hidden <input type="file"> element.
+$("attach").addEventListener("click", () => $("file-input").click());
+
+$("file-input").addEventListener("change", (event) => {
+  if (event.target.files?.length) upload(event.target.files);
+  // Reset value so re-selecting the same file still fires `change`.
+  event.target.value = "";
+});
+
+/**
+ * Extract pasted `File` objects from a clipboard payload across browsers.
+ *
+ * Prefers `clipboard.files` when populated and falls back to `clipboard.items`
+ * for browsers that expose pasted screenshots only as DataTransferItem entries.
+ *
+ * @param {DataTransfer | null} clipboard - Clipboard payload from a `paste` event.
+ * @returns {File[]} Extracted file objects (possibly empty).
+ */
+function pasted(clipboard) {
+  const direct = [...(clipboard?.files ?? [])];
+  if (direct.length) return direct;
+  return [...(clipboard?.items ?? [])]
+    .filter((item) => item.kind === "file")
+    .map((item) => item.getAsFile())
+    .filter(Boolean);
+}
+
+document.addEventListener("paste", (event) => {
+  if (!$("gate").hidden || !online) return;
+  const files = pasted(event.clipboardData);
+  if (!files.length) return;
+  // Preserve default text paste when both text and image representations exist.
+  if (!event.clipboardData?.getData("text")) event.preventDefault();
+  upload(files);
+});
+
+// Track nested dragenter/dragleave depth across child nodes so the drop highlight
+// does not flicker when dragging files over elements inside #composer.
+let drag = 0;
+$("composer").addEventListener("dragenter", (event) => {
+  if (!event.dataTransfer?.types?.includes("Files")) return;
+  event.preventDefault();
+  drag += 1;
+  $("composer").classList.add("drag-over");
+});
+
+$("composer").addEventListener("dragover", (event) => {
+  if (!event.dataTransfer?.types?.includes("Files")) return;
+  event.preventDefault();
+});
+
+$("composer").addEventListener("dragleave", () => {
+  drag = Math.max(0, drag - 1);
+  if (drag === 0) $("composer").classList.remove("drag-over");
+});
+
+$("composer").addEventListener("drop", (event) => {
+  if (!event.dataTransfer?.files?.length) return;
+  event.preventDefault();
+  drag = 0;
+  $("composer").classList.remove("drag-over");
+  upload(event.dataTransfer.files);
 });
 
 $("ask").addEventListener("keydown", (event) => {
