@@ -30,7 +30,7 @@ class CLIPluginConfig(Config):
     # "edits" adds file edits, and "auto" approves all tools.
     mode: str = "ask"
     # Tool names that never prompt for user confirmation.
-    allow: tuple[str, ...] = ("read_file",)
+    allow: tuple[str, ...] = ("read_file", "read_document", "read_image", "read_video")
 
 
 @dataclass(kw_only=True)

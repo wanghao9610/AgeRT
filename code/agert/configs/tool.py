@@ -98,6 +98,51 @@ class EditFileToolConfig(Config):
 
 
 @dataclass(kw_only=True)
+class ReadDocumentToolConfig(Config):
+    """Tool configuration for reading PDF, Office, and plain-text documents.
+
+    Attributes:
+        type: Registry key identifying the document tool (``"read_document"``).
+        max_chars: Character cap per tool call when returning extracted text.
+        max_render_pages: Maximum PDF pages rendered per ``mode="images"`` call.
+        encoding: Fallback character encoding for plain-text documents.
+    """
+
+    type: str = "read_document"
+    # Extracted text character cap per tool call before truncation.
+    max_chars: int = 24000
+    # Maximum PDF pages rendered as images in one ``mode="images"`` call.
+    max_render_pages: int = 5
+    # Fallback character encoding when decoding plain-text documents.
+    encoding: str = "utf-8"
+
+
+@dataclass(kw_only=True)
+class ReadImageToolConfig(Config):
+    """Tool configuration for reading and optionally cropping images.
+
+    Attributes:
+        type: Registry key identifying the image tool (``"read_image"``).
+    """
+
+    type: str = "read_image"
+
+
+@dataclass(kw_only=True)
+class ReadVideoToolConfig(Config):
+    """Tool configuration for inspecting videos and sampling frames.
+
+    Attributes:
+        type: Registry key identifying the video tool (``"read_video"``).
+        max_frames: Upper bound on frames extracted in a single tool call.
+    """
+
+    type: str = "read_video"
+    # Hard upper bound on sampled frames returned by a single ``read_video`` call.
+    max_frames: int = 24
+
+
+@dataclass(kw_only=True)
 class ToolPluginConfig(Config):
     """Plugin configuration registering a list of tools on the session.
 

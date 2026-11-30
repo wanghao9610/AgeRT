@@ -24,6 +24,8 @@ class LocalSearchConfig(Config):
             index.
         suffixes: Filename extensions included when scanning directories; paths
             pointing directly to a file are always indexed regardless of suffix.
+            Document formats (``.pdf``, ``.docx``, ``.pptx``, ``.xlsx``) are
+            parsed automatically when explicitly passed or added to ``suffixes``.
         separator: Delimiter used to split file contents into searchable hit
             chunks (for example ``"\\n"`` indexes individual lines).
         encoding: Text encoding used when reading indexed files.
