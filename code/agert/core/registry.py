@@ -104,7 +104,7 @@ class Registry:
             KeyError: If any key is already registered and ``force`` is false.
         """
         if not callable(module):
-            raise TypeError(f"module must be callable, got {type(module)}")
+            raise TypeError(f"module must be callable, got {type(module).__name__}")
         for key in keys or (module.__name__,):
             if not force and key in self._items:
                 existed = self._items[key]

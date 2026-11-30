@@ -59,7 +59,7 @@ From configuration load to session teardown, a run follows four stages:
 ### `Agent` and `Session`
 
 - `Agent.build(cfg)` accepts an `AgentConfig` or plain `dict`, builds `model`, `loop`, `context`, `hooks`, and `plugins` through their registries, and freezes them in `Spec`.
-- `await agent.run(prompt, session=None)` runs one prompt and returns a `RunResult(message, messages, usage, turns, stop)`.
+- `await agent.run(prompt, session=None, *, attachments=())` runs one prompt (with optional file, image, video, or document attachments) and returns a `RunResult(message, messages, usage, turns, stop)`.
 - `Session` holds per-run state: `id`, `messages`, `turn`, `usage`, `tool_calls`, `tools`, `hooks`, `contributors`, and `resources`. Because `Agent` holds no conversation state, one instance can serve concurrent sessions.
 
 ### Message Model (`agert.core.message`)
@@ -83,7 +83,7 @@ A conversation is a list of `Message` objects, each with a `role` and a tuple of
 
 - `FullContext` (`"full"`): sends the whole history.
 - `WindowContext` (`"window"`): keeps the first user message and the most recent messages, up to `max_messages`. The latest tool call and its result are never split, even if keeping the pair exceeds the limit.
-- `CompactContext` (`"compact"`): estimates tokens from UTF-8 byte length (`bytes_per_token`, default `3.0`). Above `max_tokens`, it emits `HookPoint.BEFORE_SUMMARY` and asks the model to summarize older turns, keeping the latest `keep` messages, media blocks, and tool call/result pairs as they are.
+- `CompactContext` (`"compact"`): estimates text and tool payloads from UTF-8 JSON byte length (`bytes_per_token`, default `3.0`) and charges `MediaBlock` items by modality instead of URI or base64 length. Above `max_tokens`, it emits `HookPoint.BEFORE_SUMMARY` and asks the model to summarize older turns, keeping the latest `keep` messages, media blocks, and tool call/result pairs intact.
 
 ### Lifecycle Hooks (`agert.core.hook`)
 
@@ -105,13 +105,13 @@ Built-in hooks:
 
 - `BudgetHook` (`"budget"`): enforces `max_turns`, `max_tokens`, and `max_tool_calls`, raising `Stop(reason)` when a limit is hit.
 - `TraceHook` (`"trace"`): appends events and `TURN_END` snapshots to a JSONL file under a file lock; `ReplayPlugin` (`"replay"`) resumes a session from that file.
-- `MediaHook` (`"media"`): attached by `MediaPlugin` to expand `media://` references before outgoing model or summary calls.
+- `MediaHook` (`"media"`): attached by `MediaPlugin` to expand `media://` references before outgoing model or summary calls, downscaling images and adapting videos to native `video_url` or sampled JPEG frames per model capability.
 
 ## Lazy Registry Mechanism (`agert.core.registry`)
 
 All pluggable component families use a `Registry`:
 
-- **Lazy imports**: each registry imports the modules in `locations` on first lookup, so optional SDKs (`anthropic`, `mcp`, `aiohttp`) stay unloaded unless selected.
+- **Lazy imports**: each registry imports the modules in `locations` on first lookup, so optional packages (`anthropic`, `mcp`, `aiohttp`, `Pillow`, `av`, `pypdf`) stay unloaded unless selected.
 - **Dotted-path lookup**: a `type` value may be a registered key (such as `"deepseek"` or `"sandbox"`) or a dotted Python path (`"my_pkg.my_module.MyPlugin"`), imported dynamically on lookup.
 - **Import diagnostics**: failed lazy imports are recorded and included in lookup errors alongside the list of registered keys.
 
@@ -125,7 +125,7 @@ All pluggable component families use a `Registry`:
 | `CONTEXTS` | `full`, `window`, `compact` | `agert.core.context` |
 | `HOOKS` | `budget`, `trace`, `media` | `agert.core.hook`, `agert.plugins.media` |
 | `PLUGINS` | `cli`, `mcp`, `media`, `memory`, `parser`, `replay`, `sandbox`, `search`, `skill`, `subagent`, `tool` | `agert.plugins.*` |
-| `TOOLS` | `bash`, `python`, `read_file`, `write_file`, `edit_file` | `agert.plugins.tool` |
+| `TOOLS` | `bash`, `python`, `read_file`, `write_file`, `edit_file`, `read_document`, `read_image`, `read_video` | `agert.plugins.tool` |
 | `SANDBOXES` | `local`, `docker` | `agert.plugins.sandbox` |
 | `PARSERS` | `hermes`, `qwen` | `agert.plugins.parser` |
 | `SEARCHES` | `local` | `agert.plugins.search` |

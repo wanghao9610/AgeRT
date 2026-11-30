@@ -17,8 +17,8 @@ from agert.app import schema
 SHORTCUTS: tuple[tuple[str, str], ...] = (
     ("enter", "send; while the agent works, send next"),
     ("!", "run a shell command and show its output to the agent"),
-    ("@", "complete the path of a file"),
-    ("shift+enter, ctrl+j, \\ enter", "new line"),
+    ("@", "complete a file path or attach media and documents"),
+    ("shift+enter, alt+enter, ctrl+j, \\ enter", "new line"),
     ("up, down", "earlier prompts of the chat"),
     ("esc", "interrupt"),
     ("shift+tab", "permissions: ask, accept edits, approve all"),

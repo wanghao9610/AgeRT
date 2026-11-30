@@ -235,7 +235,9 @@ class ResponsesModel(CompatModel):
         reason = data["status"]
         output = data.get("output") or ()
         if reason == "failed":
-            raise RuntimeError(f"the model failed: {(data.get('error') or {}).get('message')}")
+            message = (data.get("error") or {}).get("message")
+            detail = f": {message}" if message else ""
+            raise RuntimeError(f"the model failed{detail}")
         if reason != "completed":
             if reason == "incomplete":
                 reason = (data.get("incomplete_details") or {}).get("reason") or reason

@@ -26,10 +26,10 @@ if [[ -x "$agert_prefix" && ! -d "$agert_prefix" ]]; then agert_python="$agert_p
 "$agert_python" -m pip install -e code
 ```
 
-按需添加可选依赖组：`claude`（Anthropic API 客户端）、`mcp`（MCP 客户端与服务端）、`web`（Web 界面）或 `dev`（`pytest` 测试工具）。例如同时安装测试工具与 MCP 支持：
+按需添加可选依赖组：`claude`（Anthropic API 客户端）、`docs`（PDF 与 Office 文档解析：`pypdf`、`pypdfium2`、`python-docx`、`python-pptx`、`openpyxl`）、`mcp`（MCP 客户端与服务端：`mcp`、`pydantic`）、`media`（图像与视频处理：`Pillow`、`av`）、`web`（浏览器 Web 界面：`aiohttp`、`Pygments`）或 `dev`（`pytest` 测试工具）。例如同时安装多模态媒体、文档解析与 MCP 支持：
 
 ```bash
-"$agert_python" -m pip install -e 'code[dev,mcp]'
+"$agert_python" -m pip install -e 'code[docs,mcp,media]'
 ```
 
 ## 本地 vLLM 环境
@@ -40,7 +40,7 @@ vLLM 与 SGLang 模型后端本身是 HTTP 客户端，推理服务端应安装�
 | --- | --- |
 | `runtime.txt` | AgeRT 及对应加速卡框架栈依赖 |
 | `test.txt` | 离线测试工具 |
-| `extras.txt` | 可选服务客户端依赖 |
+| `extras.txt` | 可选的 Claude、MCP、Web 界面、媒体与文档解析依赖 |
 | `overrides.txt` / `conda-linux-64.txt` | 栈专属覆盖约束（CUDA SGLang）或 Conda sysroot 头文件（`x86_64` Ascend vLLM） |
 
 若使用 vLLM，请在仓库根目录选择对应的 GPU 或 NPU 清单并安装：
@@ -57,7 +57,7 @@ agert_stack=torch213_cu129_vllm032
 conda install --file code/requirements/torch210_ca901_vllm023/conda-linux-64.txt
 ```
 
-vLLM 目录下的 `extras.txt` 用于安装 Claude 与 MCP 客户端；若启用 Docker 沙箱，需要宿主机具备可用的 Docker CLI 与守护进程。
+vLLM 目录下的 `extras.txt` 会安装 `code[claude,docs,mcp,media,web]`（CUDA 栈同时安装 `opencv-python-headless`；Ascend 主机由 NPU 环境提供 OpenCV，若手动安装需保持 `<4.12` 以兼容 `numpy<2`）。若启用 Docker 沙箱，需要宿主机具备可用的 Docker CLI 与守护进程。
 
 ## CUDA 12.9 上的 SGLang
 
@@ -74,6 +74,6 @@ python -m pip install --no-deps --no-build-isolation -e code
 agert --help
 ```
 
-使用 `--no-deps` 可编辑安装会在当前环境注册 `agert` 命令，且不改动覆写后的 SGLang / OpenAI 版本；启动时传入配方名或 `--config <配置文件>`（加 `-C DIR` 可切换到其他项目目录）。如需同时安装 MCP 客户端或测试工具，可在同一条 `uv pip install` 命令中追加 `-r "$agert_stack/extras.txt"` 或 `-r "$agert_stack/test.txt"`。
+使用 `--no-deps` 可编辑安装会在当前环境注册 `agert` 命令，且不改动覆写后的 SGLang / OpenAI 版本；启动时传入配方名或 `--config <配置文件>`（加 `-C DIR` 可切换到其他项目目录）。如需同时安装可选的 Claude、MCP、Web 界面、媒体与文档解析依赖或测试工具，可在同一条 `uv pip install` 命令中追加 `-r "$agert_stack/extras.txt"` 或 `-r "$agert_stack/test.txt"`。
 
 若需编译算子内核，请将 `CUDA_HOME` 指向本地 CUDA 12.9 工具链。在系统 C++ 标准库缺少 `GLIBCXX_3.4.29` 的主机上，激活该环境时需将 `$CONDA_PREFIX/lib/libstdc++.so.6` 预置到 `LD_PRELOAD`，以便 TorchCodec 正常加载 FFmpeg。

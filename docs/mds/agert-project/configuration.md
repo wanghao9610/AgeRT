@@ -124,7 +124,7 @@ No other form is supported; `${VAR:-fallback}` is left untouched in the text. Fo
 | `WindowContextConfig` | `"window"` | `max_messages: int` (required) |
 | `CompactContextConfig` | `"compact"` | `max_tokens: int` and `keep: int` (required); `instruction: str \| None = None`; `bytes_per_token: float = 3.0` |
 
-`max_tokens` counts estimated history tokens only (not the system prompt or tool definitions), so leave headroom below the model's context limit.
+`max_tokens` counts estimated history tokens only (not the system prompt or tool definitions), charging text/tool payloads via `bytes_per_token` and `MediaBlock` items by modality; leave headroom below the model's context limit.
 
 ### Hooks (`HOOKS`)
 

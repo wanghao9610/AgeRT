@@ -257,7 +257,7 @@ function showLink() {
  * @returns {void}
  */
 function showGate() {
-  $("gate-error").textContent = $("gate").hidden ? "" : "That link is not of the AgeRT that runs now.";
+  $("gate-error").textContent = $("gate").hidden ? "" : "That link does not match the running AgeRT server.";
   $("gate").hidden = false;
   $("link").focus();
 }

@@ -344,7 +344,7 @@
                     <span class="plugin-name"><span class="plugin-check"><svg class="ico" aria-hidden="true"><use href="#ico-check"/></svg></span>tool</span>
                     <span class="plugin-reg">TOOLS</span>
                   </span>
-                  <span class="plugin-desc">Registers <code class="inline-code">bash</code>, <code class="inline-code">python</code>, file tools, and custom <code class="inline-code">@tool</code> functions.</span>
+                  <span class="plugin-desc">Registers <code class="inline-code">bash</code>, <code class="inline-code">python</code>, file tools, multimodal readers, and <code class="inline-code">@tool</code> callables.</span>
                 </button>
               </div>
             </div>
@@ -404,7 +404,7 @@
                     <span class="plugin-name"><span class="plugin-check"><svg class="ico" aria-hidden="true"><use href="#ico-check"/></svg></span>search</span>
                     <span class="plugin-reg">SEARCHES</span>
                   </span>
-                  <span class="plugin-desc">Local full-text chunk index over <code class="inline-code">.txt</code>, <code class="inline-code">.md</code>, and <code class="inline-code">.jsonl</code> files.</span>
+                  <span class="plugin-desc">Local full-text chunk index over <code class="inline-code">.txt</code>, <code class="inline-code">.md</code>, <code class="inline-code">.jsonl</code>, and optional PDF/Office docs.</span>
                 </button>
               </div>
             </div>
@@ -418,7 +418,7 @@
                     <span class="plugin-name"><span class="plugin-check"><svg class="ico" aria-hidden="true"><use href="#ico-check"/></svg></span>media</span>
                     <span class="plugin-reg">MediaHook</span>
                   </span>
-                  <span class="plugin-desc">Stores hashed files as lightweight <code class="inline-code">media://</code> URIs; expands base64 right before model calls.</span>
+                  <span class="plugin-desc">Stages attachments as <code class="inline-code">media://</code> URIs; resizes images and adapts videos on send.</span>
                 </button>
 
                 <button type="button" class="plugin-tile" data-plugin="parser" aria-pressed="false">
@@ -568,7 +568,7 @@
             </div>
             <ul class="fe-bullets">
               <li>Interactive terminal rail (<code class="inline-code">❯ ● ✦ ⎿</code>) with mid-tone colors validated on both light and dark terminals.</li>
-              <li>Keyboard ergonomics: <code class="inline-code">shift+tab</code> cycles permission modes, <code class="inline-code">!</code> runs local shell commands into context, <code class="inline-code">@</code> completes file paths, <code class="inline-code">ctrl+o</code> expands full diffs.</li>
+              <li>Keyboard ergonomics: <code class="inline-code">shift+tab</code> cycles permission modes, <code class="inline-code">!</code> runs local shell commands into context, <code class="inline-code">@</code> completes paths and attaches images/videos/docs, <code class="inline-code">ctrl+o</code> expands full diffs.</li>
               <li>Queue follow-up prompts while a turn is running or interrupt cleanly with <code class="inline-code">esc</code> / <code class="inline-code">ctrl+c</code>.</li>
             </ul>
             <div class="code-frame">
@@ -609,9 +609,9 @@
               <span class="badge">Strict CSP + Token URL</span>
             </div>
             <ul class="fe-bullets">
-              <li>Self-contained browser SPA served from <code class="inline-code">agert/app/web/static/</code> with strict CSP and a fresh single-use access token printed at startup.</li>
+              <li>Self-contained browser SPA served from <code class="inline-code">agert/app/web/static/</code> with strict CSP and a random access token (<code class="inline-code">#token=...</code>) printed at startup.</li>
               <li>Run parallel conversations side by side — each chat gets a deep-copied config so <code class="inline-code">/model</code> or <code class="inline-code">/permissions</code> stay isolated.</li>
-              <li>Interactive tool approval cards render inline 3-column diffs, context breakdown bars, and light/dark themes.</li>
+              <li>Attach images, videos, and PDF/Office files via <code class="inline-code">+</code>, drag-and-drop, paste, or <code class="inline-code">@path</code>; inspect inline 3-column diffs and context breakdown bars.</li>
             </ul>
             <div class="code-frame">
               <div class="code-bar">
@@ -624,7 +624,7 @@
           </div>
 
           <div class="fe-preview">
-            <div class="fe-preview-bar"><span>http://127.0.0.1:8765/?token=••••</span><span>WebSocket · 3 chats</span></div>
+            <div class="fe-preview-bar"><span>http://127.0.0.1:8765/#token=••••</span><span>WebSocket · 3 chats</span></div>
             <div class="fe-preview-body">
               <div class="mini-web">
                 <div class="mini-web-side">
@@ -676,12 +676,12 @@
             <div class="fe-preview-bar"><span>stdio · MCP tool surface</span><span>sessions: 8 (LRU)</span></div>
             <div class="fe-preview-body">
               <div class="mcp-tool-card">
-                <div><span class="tok-f">agert</span>(<span class="tok-k">prompt</span>: <span class="tok-s">str</span>) → <span class="tok-n">Reply(session_id, text)</span></div>
-                <div class="muted" style="font-family:var(--sans); font-size:12.5px; margin-top:4px;">Opens a new isolated AgeRT session, runs the prompt, and returns a resumable session handle.</div>
+                <div><span class="tok-f">agert</span>(<span class="tok-k">prompt</span>: <span class="tok-s">str</span>, <span class="tok-k">attachments</span>: <span class="tok-s">list[str] | None</span> = <span class="tok-n">None</span>) → <span class="tok-n">Reply(session_id, text)</span></div>
+                <div class="muted" style="font-family:var(--sans); font-size:12.5px; margin-top:4px;">Opens an isolated AgeRT session with optional workspace file attachments and returns a resumable handle.</div>
               </div>
               <div class="mcp-tool-card">
-                <div><span class="tok-f">agert_reply</span>(<span class="tok-k">session_id</span>: <span class="tok-s">str</span>, <span class="tok-k">prompt</span>: <span class="tok-s">str</span>) → <span class="tok-n">Reply</span></div>
-                <div class="muted" style="font-family:var(--sans); font-size:12.5px; margin-top:4px;">Continues an open session with preserved conversation history, sandbox, and plugin state.</div>
+                <div><span class="tok-f">agert_reply</span>(<span class="tok-k">session_id</span>: <span class="tok-s">str</span>, <span class="tok-k">prompt</span>: <span class="tok-s">str</span>, <span class="tok-k">attachments</span>: <span class="tok-s">list[str] | None</span> = <span class="tok-n">None</span>) → <span class="tok-n">Reply</span></div>
+                <div class="muted" style="font-family:var(--sans); font-size:12.5px; margin-top:4px;">Continues an open session with preserved conversation history, sandbox, media store, and plugin state.</div>
               </div>
             </div>
           </div>
@@ -696,8 +696,8 @@
               <span class="badge">CLI runner included</span>
             </div>
             <ul class="fe-bullets">
-              <li>Top-level <code class="inline-code">agert</code> lazily exports <code class="inline-code">Client</code>, <code class="inline-code">run()</code>, <code class="inline-code">stream()</code>, <code class="inline-code">load_config()</code>, <code class="inline-code">@tool</code>, and <code class="inline-code">EventKind</code>.</li>
-              <li>Attach ad-hoc Python <code class="inline-code">@tool</code> callables per session without modifying JSON recipe files.</li>
+              <li>Top-level <code class="inline-code">agert</code> lazily exports <code class="inline-code">Client</code>, <code class="inline-code">Attachment</code>, <code class="inline-code">run()</code>, <code class="inline-code">stream()</code>, <code class="inline-code">load_config()</code>, <code class="inline-code">@tool</code>, and <code class="inline-code">EventKind</code>.</li>
+              <li>Attach ad-hoc Python <code class="inline-code">@tool</code> callables and <code class="inline-code">attachments=[...]</code> per session without modifying JSON recipe files.</li>
               <li>Also ships an executable runner (<code class="inline-code">python -m agert.app.sdk</code>) for scripted pipelines and evaluation harnesses.</li>
             </ul>
             <div class="code-frame">
@@ -875,7 +875,7 @@ cfg = load_config(<span class="tok-s">"code/recipes/api/deepseek-v4.1-flash/sdk.
           <div class="sec-kicker">05 · Quick Start</div>
           <h2>From clone to streaming agent in three steps.</h2>
           <p class="sec-lead">
-            Requires Python 3.11+. Install only the optional extras you use (<code class="inline-code">code[web,mcp]</code>, <code class="inline-code">code[claude]</code>); lazy registries never import unselected SDKs.
+            Requires Python 3.11+. Install only the optional extras you use (<code class="inline-code">code[web,mcp]</code>, <code class="inline-code">code[media,docs]</code>, <code class="inline-code">code[claude]</code>); lazy registries never import unselected packages.
           </p>
         </div>
 
@@ -890,7 +890,7 @@ cfg = load_config(<span class="tok-s">"code/recipes/api/deepseek-v4.1-flash/sdk.
                 </div>
                 <pre id="qs-install"><span class="tok-f">git</span> <span class="tok-k">clone</span> <span class="tok-s">https://github.com/wanghao9610/AgeRT</span> <span class="tok-k">&amp;&amp;</span> <span class="tok-f">cd</span> AgeRT
 <span class="tok-f">python</span> <span class="tok-n">-m</span> pip <span class="tok-k">install</span> <span class="tok-n">-e</span> <span class="tok-s">code</span>
-<span class="tok-c"># Optional extras: python -m pip install -e 'code[web,mcp,claude]'</span>
+<span class="tok-c"># Optional extras: python -m pip install -e 'code[web,mcp,media,docs,claude]'</span>
 <span class="tok-f">cp</span> <span class="tok-s">.env.example</span> <span class="tok-s">.env</span></pre>
               </div>
             </div>
@@ -972,13 +972,13 @@ asyncio.run(main())</pre>
             <a class="doc-card" href="https://github.com/wanghao9610/AgeRT/blob/main/docs/mds/agert-project/plugins-and-extension.md" target="_blank" rel="noopener">
               <div class="doc-card-top"><span>03 · PLUGINS</span><svg class="ico doc-arrow" aria-hidden="true"><use href="#ico-arrow-up-right"/></svg></div>
               <h3>Plugins &amp; Extension Guide</h3>
-              <p>Plugin lifecycle, built-in plugins by category, slash commands, and authoring custom <code class="inline-code">Tool</code>, <code class="inline-code">Plugin</code>, <code class="inline-code">Hook</code>, and <code class="inline-code">Model</code> classes.</p>
+              <p>Plugin lifecycle, built-in plugins &amp; multimodal tools, slash commands, and authoring custom <code class="inline-code">Tool</code>, <code class="inline-code">Plugin</code>, <code class="inline-code">Hook</code>, and <code class="inline-code">Model</code> classes.</p>
             </a>
 
             <a class="doc-card" href="https://github.com/wanghao9610/AgeRT/blob/main/docs/mds/agert-project/apps-and-recipes.md" target="_blank" rel="noopener">
               <div class="doc-card-top"><span>04 · APPS</span><svg class="ico doc-arrow" aria-hidden="true"><use href="#ico-arrow-up-right"/></svg></div>
               <h3>Applications &amp; Recipes</h3>
-              <p>Comparing CLI, Web UI, MCP, and Python SDK, keyboard shortcuts, WebSocket auth, and <code class="inline-code">agert</code> / <code class="inline-code">run.sh</code> recipes.</p>
+              <p>Comparing CLI, Web UI, MCP, and Python SDK, file/image/video attachments, shortcuts, WebSocket auth, and <code class="inline-code">agert</code> / <code class="inline-code">run.sh</code> recipes.</p>
             </a>
 
             <a class="doc-card" href="https://github.com/wanghao9610/AgeRT/blob/main/docs/mds/agert-project/models-and-serving.md" target="_blank" rel="noopener">

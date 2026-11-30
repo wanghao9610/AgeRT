@@ -67,7 +67,7 @@ PYTHONPATH=code python -m agert.app.web \
 ```
 
 - Serves a single-page app from `agert/app/web/static/` with a strict Content-Security-Policy and pushes updates over a WebSocket at `/ws`.
-- Prints a startup URL containing a random access token; `/ws` accepts only connections presenting that token. Anyone who has the URL and can reach the host has full access over plain HTTP, so keep the default `127.0.0.1` unless the network is trusted.
+- Prints a startup URL containing a random access token (`#token=...`); `/ws` accepts only connections presenting that token. Anyone who has the URL and can reach the host has full access over plain HTTP, so keep the default `127.0.0.1` unless the network is trusted.
 - Runs multiple chats concurrently. Each chat uses its own deep copy of the config, so `/model` or `/permissions` changes stay local to that chat.
 - Tool approvals appear as cards with a diff of the file change, and the same slash commands work as in the CLI.
 - Supports attaching images, videos, and PDF/Office files via the composer `+` button, drag-and-drop, clipboard paste (`Ctrl+V` / `Cmd+V`), or `@path` mentions. Raster images preview inline under the strict CSP, and attachments can be submitted with or without text.

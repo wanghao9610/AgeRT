@@ -22,7 +22,7 @@ __all__ = ["SHORTCUTS", "Change", "Item", "Pending"]
 SHORTCUTS: tuple[tuple[str, str], ...] = (
     ("enter", "send; while the agent works, send next"),
     ("!", "run a shell command and show its output to the agent"),
-    ("@", "complete the path of a file"),
+    ("@", "complete a file path or attach media and documents"),
     ("ctrl+j, alt+enter, \\ enter", "new line"),
     ("esc, ctrl+c", "interrupt"),
     ("shift+tab", "permissions: ask, accept edits, approve all"),

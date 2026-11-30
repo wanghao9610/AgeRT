@@ -382,8 +382,9 @@ class ClaudeModel(Model):
         stop = data["stop_reason"] or ""
         calls = [block for block in data["content"] if block["type"] == "tool_use"]
         if stop == "refusal":
-            details = data.get("stop_details") or {}
-            raise RuntimeError(f"the model refused the request: {details.get('category')}")
+            category = (data.get("stop_details") or {}).get("category")
+            detail = f": {category}" if category else ""
+            raise RuntimeError(f"the model refused the request{detail}")
         if calls and stop not in {"end_turn", "tool_use", "stop_sequence", "pause_turn"}:
             reason = stop or "missing stop reason"
             raise RuntimeError(f"the reply was cut inside a tool call: {reason}")

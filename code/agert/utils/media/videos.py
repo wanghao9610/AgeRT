@@ -17,7 +17,7 @@ from typing import Any
 
 # User-facing installation guidance raised when neither PyAV nor OpenCV is present.
 _INSTALL_HINT = (
-    "Video frame extraction requires 'av' (PyAV) or 'opencv-python'. "
+    "Video processing requires 'av' (PyAV) or 'opencv-python'. "
     "Install with: pip install 'agert[media]'"
 )
 

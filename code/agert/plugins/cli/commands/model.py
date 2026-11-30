@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from agert.plugins.cli.plugin import CLIPlugin
 
 _PLAN: str = (
-    "Make a short plan for the request above: the steps, the files involved and how to "
+    "Make a short plan for the request above: the steps, the files involved, and how to "
     "check the result. Reply with the plan in plain text only; no tools are available "
     "in this step."
 )
@@ -74,7 +74,7 @@ class ModelCommand(Command):
         idle: Must wait until idle before rebuilding the agent's model.
     """
 
-    description: str = "Show the model, or use another one of the endpoint"
+    description: str = "Show the model, or switch to another model on the endpoint"
     usage: str = "[name]"
     idle: bool = True
 

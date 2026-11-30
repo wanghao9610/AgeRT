@@ -29,7 +29,7 @@ ln -sf "$(dirname "$(which python)")/agert" ~/.local/bin/agert
 Lazy registries import optional SDKs only on code paths that use them, so install only the extras you need:
 
 ```bash
-# Browser Web UI (aiohttp) and MCP client/server (mcp)
+# Browser Web UI (aiohttp, Pygments) and MCP client/server (mcp, pydantic)
 python -m pip install -e 'code[web,mcp]'
 
 # Image/video processing (Pillow, PyAV) and PDF/Office parsing (pypdf, pypdfium2, python-docx, python-pptx, openpyxl)
@@ -186,7 +186,7 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-To add memory, skills, subagents, or external MCP servers, append their entries to `plugins`.
+To add memory, skills, subagents, media handling, or external MCP servers, append their entries to `plugins`.
 
 ## 5. Run Without `run.sh` (`agert --config` / `python -m`)
 

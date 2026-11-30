@@ -49,7 +49,7 @@ AgeRT 在 `agert.core.registry.PLUGINS` 中提供内置插件，在 `COMMANDS` �
 | `type` | 配置类 | 后端 | 作用 |
 | --- | --- | --- | --- |
 | `"cli"` | `CLIPluginConfig` | `COMMANDS`：内置斜杠命令 | 执行工具审批策略（`ask`、`edits`、`auto`），把工作目录、操作系统和日期加入系统提示词，并提供斜杠命令。 |
-| `"subagent"` | `SubagentPluginConfig` | — | 提供 `task(prompt)`，在独立子会话中运行提示词，最大嵌套深度为 `max_depth`。 |
+| `"subagent"` | `SubagentPluginConfig` | — | 提供 `task(prompt)`，在独立子会话中运行提示词（共享父会话的 `MediaStore` 并将 token 用量合并回父会话），最大嵌套深度为 `max_depth`。 |
 | `"mcp"` | `MCPPluginConfig` | `MCPServer`：stdio 或 streamable HTTP | 连接外部 MCP 服务端，以 `<server>__<tool>` 暴露工具。需要 `pip install -e 'code[mcp]'`。 |
 
 ### 知识、记忆与检索

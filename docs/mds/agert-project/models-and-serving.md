@@ -49,14 +49,15 @@ Offline `mock` (no network access):
 | `"grok"` | `GrokModelConfig` | `https://api.x.ai/v1` | `XAI_API_KEY` | Responses API |
 | `"hunyuan"` | `HunyuanModelConfig` | `https://api.hunyuan.cloud.tencent.com/v1` | `HUNYUAN_API_KEY` | — |
 | `"kimi"` | `KimiModelConfig` | `https://api.moonshot.ai/v1` | `MOONSHOT_API_KEY` | `reasoning_content` |
-| `"minimax"` | `MiniMaxModelConfig` | `https://api.minimax.io/v1` | `MINIMAX_API_KEY` | `reasoning_content` |
-| `"mistral"` | `MistralModelConfig` | `https://api.mistral.ai/v1` | `MISTRAL_API_KEY` | — |
+| `"minimax"` | `MiniMaxModelConfig` | `https://api.minimax.io/v1` | `MINIMAX_API_KEY` | `reasoning_content`; `image` & `video` |
+| `"mistral"` | `MistralModelConfig` | `https://api.mistral.ai/v1` | `MISTRAL_API_KEY` | Structured `"thinking"` chunks (`mistral_signature`) |
 | `"qwen"` | `QwenModelConfig` | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `DASHSCOPE_API_KEY` | `reasoning_content` |
 | `"mock"` | `MockModelConfig` | — | — | Offline; no network access |
 
 Notes:
 
 - **Reasoning field**: the provider message field carrying reasoning text, read into a `ThinkBlock`.
+- **Multimodal input**: all 13 cloud API backends accept `image` input, and `"minimax"` also accepts native `video`. When the `media` plugin is enabled, videos sent to image-only backends (or exceeding `max_video_bytes` / `inline_video_seconds`) are automatically sampled into timestamped JPEG frames.
 - **Endpoint and key overrides**: every backend except `mock` accepts `base_url` and `api_key_env` (for example, GLM in mainland China uses `https://open.bigmodel.cn/api/paas/v4`).
 - **Claude**: `ClaudeModel` uses the `anthropic` SDK (`pip install -e 'code[claude]'`) and preserves thinking blocks and signatures across turns.
 - **Offline testing**: `MockModel` returns `replies=(...)` in order and echoes the latest user message once they run out.

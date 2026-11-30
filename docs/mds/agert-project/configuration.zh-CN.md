@@ -124,7 +124,7 @@ agent = Agent.build(cfg)
 | `WindowContextConfig` | `"window"` | `max_messages: int`（必填） |
 | `CompactContextConfig` | `"compact"` | `max_tokens: int` 与 `keep: int`（必填）；`instruction: str \| None = None`；`bytes_per_token: float = 3.0` |
 
-`max_tokens` 只统计历史消息的估算 token 数，不含系统提示词和工具定义，需在模型上下文上限之下留出余量。
+`max_tokens` 只统计历史消息的估算 token 数（文本与工具载荷按 `bytes_per_token` 估算，`MediaBlock` 按模态估算），不含系统提示词和工具定义，需在模型上下文上限之下留出余量。
 
 ### 钩子（`HOOKS`）
 

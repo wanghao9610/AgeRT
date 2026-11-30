@@ -61,7 +61,7 @@ chmod go-w "$agert_site/attentions/plugin/libPTAExtensionOPS.so"
 python -m pip install --no-deps --no-build-isolation -e code
 ```
 
-On `x86_64`, install `triton==3.2.0` before `triton-ascend==3.2.1` so the Ascend compiler and runtime layers populate the `triton` module cleanly. The `attentions` loader requires group/other write bits to be cleared on `libPTAExtensionOPS.so`. Installing `code` with `--no-deps` registers the `agert` command without changing SGLang's pinned `openai==2.6.1`. Add `-r "$agert_stack/extras.txt"` or `-r "$agert_stack/test.txt"` to the `uv pip install` command if you need optional service clients or test tools.
+On `x86_64`, install `triton==3.2.0` before `triton-ascend==3.2.1` so the Ascend compiler and runtime layers populate the `triton` module cleanly. The `attentions` loader requires group/other write bits to be cleared on `libPTAExtensionOPS.so`. Installing `code` with `--no-deps` registers the `agert` command without changing SGLang's pinned `openai==2.6.1`. Add `-r "$agert_stack/extras.txt"` or `-r "$agert_stack/test.txt"` to the `uv pip install` command if you need optional Claude, MCP, Web UI, media, and document dependencies or test tools.
 
 Some DeepEP wheels place the compiled extension inside the `deep_ep` package while importing `deep_ep_cpp` at the top level. If the interpreter cannot import `deep_ep_cpp`, create a symlink in `site-packages` per [the DeepEP README](https://github.com/sgl-project/sgl-kernel-npu/blob/2026.05.01.post3/python/deep_ep/README.md):
 

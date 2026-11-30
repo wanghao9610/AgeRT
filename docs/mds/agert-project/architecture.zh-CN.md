@@ -59,7 +59,7 @@ AgeRT 按职责划分为以下包：`agert.app` 是前端，`agert.core` 是运�
 ### `Agent` 与 `Session`
 
 - `Agent.build(cfg)` 接收 `AgentConfig` 或普通 `dict`，经由各注册表实例化 `model`、`loop`、`context`、`hooks` 和 `plugins`，冻结保存在 `Spec` 中。
-- `await agent.run(prompt, session=None)` 运行一条提示词，返回 `RunResult(message, messages, usage, turns, stop)`。
+- `await agent.run(prompt, session=None, *, attachments=())` 运行一条提示词（可附带文件、图像、视频或富文档附件），返回 `RunResult(message, messages, usage, turns, stop)`。
 - `Session` 保存单次运行的状态：`id`、`messages`、`turn`、`usage`、`tool_calls`、`tools`、`hooks`、`contributors` 和 `resources`。`Agent` 不持有对话状态，因此一个实例可以并发服务多个会话。
 
 ### 消息模型（`agert.core.message`）
@@ -83,7 +83,7 @@ AgeRT 按职责划分为以下包：`agert.app` 是前端，`agert.core` 是运�
 
 - `FullContext`（`"full"`）：发送完整历史。
 - `WindowContext`（`"window"`）：发送首条用户消息和最近的若干条消息，总数不超过 `max_messages`。最近一次工具调用及其结果不会被拆开，即使成对保留会超出上限。
-- `CompactContext`（`"compact"`）：按历史消息的 UTF-8 字节数估算 token（`bytes_per_token`，默认 `3.0`）。超过 `max_tokens` 时触发 `HookPoint.BEFORE_SUMMARY`，请模型为较早消息生成摘要，同时原样保留最近 `keep` 条消息、媒体块以及成对的工具调用与结果。
+- `CompactContext`（`"compact"`）：文本与工具载荷按 UTF-8 JSON 字节数估算 token（`bytes_per_token`，默认 `3.0`），`MediaBlock` 按对应模态单独估算而非统计 URI 或 base64 长度。超过 `max_tokens` 时触发 `HookPoint.BEFORE_SUMMARY`，请模型为较早消息生成摘要，同时原样保留最近 `keep` 条消息、媒体块以及成对的工具调用与结果。
 
 ### 生命周期钩子（`agert.core.hook`）
 
@@ -105,13 +105,13 @@ AgeRT 按职责划分为以下包：`agert.app` 是前端，`agert.core` 是运�
 
 - `BudgetHook`（`"budget"`）：限制 `max_turns`、`max_tokens` 和 `max_tool_calls`，达到上限时抛出 `Stop(reason)`。
 - `TraceHook`（`"trace"`）：在文件锁保护下将事件和 `TURN_END` 快照追加写入 JSONL 文件；`ReplayPlugin`（`"replay"`）可从该文件恢复会话。
-- `MediaHook`（`"media"`）：由 `MediaPlugin` 挂载，在发送模型或摘要请求前展开 `media://` 引用。
+- `MediaHook`（`"media"`）：由 `MediaPlugin` 挂载，在发送模型或摘要请求前展开 `media://` 引用，按模型能力缩放图像并在原生 `video_url` 与抽帧 JPEG 之间自适应切换。
 
 ## 延迟注册表机制（`agert.core.registry`）
 
 所有可插拔组件都使用 `Registry` 管理：
 
-- **惰性导入**：每个注册表在首次查找时才导入 `locations` 中声明的模块，未选中的可选 SDK（`anthropic`、`mcp`、`aiohttp`）不会被加载。
+- **惰性导入**：每个注册表在首次查找时才导入 `locations` 中声明的模块，未选中的可选依赖包（`anthropic`、`mcp`、`aiohttp`、`Pillow`、`av`、`pypdf`）不会被加载。
 - **点分路径查找**：`type` 既可以是注册键（如 `"deepseek"`、`"sandbox"`），也可以直接写成 `"my_pkg.my_module.MyPlugin"`，查找时动态导入。
 - **导入诊断**：惰性导入失败会被记录下来，查找失败时连同已注册键列表一并输出，不会静默丢失。
 
@@ -125,7 +125,7 @@ AgeRT 按职责划分为以下包：`agert.app` 是前端，`agert.core` 是运�
 | `CONTEXTS` | `full`、`window`、`compact` | `agert.core.context` |
 | `HOOKS` | `budget`、`trace`、`media` | `agert.core.hook`、`agert.plugins.media` |
 | `PLUGINS` | `cli`、`mcp`、`media`、`memory`、`parser`、`replay`、`sandbox`、`search`、`skill`、`subagent`、`tool` | `agert.plugins.*` |
-| `TOOLS` | `bash`、`python`、`read_file`、`write_file`、`edit_file` | `agert.plugins.tool` |
+| `TOOLS` | `bash`、`python`、`read_file`、`write_file`、`edit_file`、`read_document`、`read_image`、`read_video` | `agert.plugins.tool` |
 | `SANDBOXES` | `local`、`docker` | `agert.plugins.sandbox` |
 | `PARSERS` | `hermes`、`qwen` | `agert.plugins.parser` |
 | `SEARCHES` | `local` | `agert.plugins.search` |

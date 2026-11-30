@@ -120,7 +120,7 @@
           </p>
 
           <p class="hero-lead">
-            内核只负责无状态的智能体规格、相互隔离的会话，以及可替换的执行原语（<code class="inline-code">Loop</code>、<code class="inline-code">Context</code>、<code class="inline-code">Hooks</code>）。工具、沙箱、权限审批、子智能体、MCP、技能、记忆、媒体与回放全部以插件拼装，经由延迟注册表按需加载——一份配置同时驱动 CLI、Web UI、MCP 与 Python SDK，并无缝切换多种云端 API 或本地 SGLang / vLLM 推理服务。
+            内核只负责无状态的智能体规格、相互隔离的会话，以及可替换的执行原语（<code class="inline-code">Loop</code>、<code class="inline-code">Context</code>、<code class="inline-code">Hooks</code>）。工具、沙箱、权限审批、子智能体、MCP、技能、记忆、媒体与回放全部以插件拼装，经由延迟注册表按需加载——一份配置同时驱动 CLI、Web UI、MCP 与 Python SDK，并对接各类云端 API 或本地 SGLang / vLLM 推理服务。
           </p>
 
           <div class="btn-row">
@@ -208,7 +208,7 @@
           <div class="sec-kicker">01 · 架构与极简内核</div>
           <h2>四层微内核结构，清晰的确定性单轮流转。</h2>
           <p class="sec-lead">
-            <code class="inline-code">agert.core</code> 刻意保持极简：只做轮次编排、上下文编译、生命周期钩子派发与延迟查找。循环之外的一切能力在会话进入时挂载，退出时严格按逆序清理。
+            <code class="inline-code">agert.core</code> 只负责轮次编排、上下文编译、生命周期钩子派发与延迟查找；插件在会话进入时挂载，退出时按 LIFO 逆序关闭。
           </p>
         </div>
 
@@ -277,7 +277,7 @@
               <span class="badge iris">统一消息块</span>
             </div>
             <p>
-              内置 <code class="inline-code">react</code> / <code class="inline-code">plan</code> 循环与 <code class="inline-code">full</code> / <code class="inline-code">window</code> / <code class="inline-code">compact</code> 上下文策略（裁剪与压缩时绝不拆开成对工具调用）。不可变的 <code class="inline-code">Text</code>、<code class="inline-code">Think</code>（保留服务商思考签名）、<code class="inline-code">ToolCall</code>、<code class="inline-code">ToolResult</code> 与 <code class="inline-code">media://</code> 块统一所有后端。
+              内置 <code class="inline-code">react</code> / <code class="inline-code">plan</code> 循环与 <code class="inline-code">full</code> / <code class="inline-code">window</code> / <code class="inline-code">compact</code> 上下文策略（裁剪与压缩时不拆开成对工具调用）。不可变的 <code class="inline-code">Text</code>、<code class="inline-code">Think</code>（保留服务商思考签名）、<code class="inline-code">ToolCall</code>、<code class="inline-code">ToolResult</code> 与 <code class="inline-code">media://</code> 块统一所有后端。
             </p>
           </article>
 
@@ -311,7 +311,7 @@
           <div class="sec-kicker">02 · 一切皆插件</div>
           <h2>内置插件按需拼装，组合任意智能体形态。</h2>
           <p class="sec-lead">
-            勾选下方插件，实时查看 <code class="inline-code">session.setup()</code> 挂载的工具、钩子与注册表，并一键复制有效的 <code class="inline-code">AgentConfig</code> JSON。
+            勾选下方插件，实时查看 <code class="inline-code">session.setup()</code> 挂载的工具、钩子与注册表，并复制生成的 <code class="inline-code">AgentConfig</code> JSON。
           </p>
         </div>
 
@@ -344,7 +344,7 @@
                     <span class="plugin-name"><span class="plugin-check"><svg class="ico" aria-hidden="true"><use href="#ico-check"/></svg></span>tool</span>
                     <span class="plugin-reg">TOOLS</span>
                   </span>
-                  <span class="plugin-desc">注册 <code class="inline-code">bash</code>、<code class="inline-code">python</code>、文件读写编辑以及 <code class="inline-code">@tool</code> 自定义函数。</span>
+                  <span class="plugin-desc">注册 <code class="inline-code">bash</code>、<code class="inline-code">python</code>、文件读写、多模态读取工具与 <code class="inline-code">@tool</code> 自定义函数。</span>
                 </button>
               </div>
             </div>
@@ -404,7 +404,7 @@
                     <span class="plugin-name"><span class="plugin-check"><svg class="ico" aria-hidden="true"><use href="#ico-check"/></svg></span>search</span>
                     <span class="plugin-reg">SEARCHES</span>
                   </span>
-                  <span class="plugin-desc">本地文本分块检索工具，默认扫描索引 <code class="inline-code">.txt</code>、<code class="inline-code">.md</code> 与 <code class="inline-code">.jsonl</code>。</span>
+                  <span class="plugin-desc">本地文本分块检索工具，索引 <code class="inline-code">.txt</code>、<code class="inline-code">.md</code>、<code class="inline-code">.jsonl</code> 及可选 PDF/Office 文档。</span>
                 </button>
               </div>
             </div>
@@ -418,7 +418,7 @@
                     <span class="plugin-name"><span class="plugin-check"><svg class="ico" aria-hidden="true"><use href="#ico-check"/></svg></span>media</span>
                     <span class="plugin-reg">MediaHook</span>
                   </span>
-                  <span class="plugin-desc">历史仅存轻量 <code class="inline-code">media://</code> 引用，发往模型前由 <code class="inline-code">MediaHook</code> 实时展开 base64。</span>
+                  <span class="plugin-desc">以短引用 <code class="inline-code">media://</code> 暂存附件，发送前由 <code class="inline-code">MediaHook</code> 缩放图像并适配视频。</span>
                 </button>
 
                 <button type="button" class="plugin-tile" data-plugin="parser" aria-pressed="false">
@@ -531,7 +531,7 @@
       <div class="container">
         <div class="sec-head mark-dot reveal">
           <div class="sec-kicker">03 · 一套配置，多个前端</div>
-          <h2>一次配置，无缝运行在多种交互形态背后。</h2>
+          <h2>一次配置，运行在多种交互形态背后。</h2>
           <p class="sec-lead">
             <code class="inline-code">agert.app</code> 以同一份 <code class="inline-code">AgentConfig</code> 驱动多个前端，在 <code class="inline-code">agert</code> 或 <code class="inline-code">code/recipes/run.sh</code> 中切换 <code class="inline-code">cli</code> / <code class="inline-code">web</code> / <code class="inline-code">mcp</code> / <code class="inline-code">sdk</code>，并用 <code class="inline-code">-C DIR</code> 指定目标项目目录。
           </p>
@@ -568,7 +568,7 @@
             </div>
             <ul class="fe-bullets">
               <li>终端左侧轨道（<code class="inline-code">❯ ● ✦ ⎿</code>）搭配针对明暗终端校准的中间调色板，长时间阅读清晰克制。</li>
-              <li>高频键盘流：<code class="inline-code">shift+tab</code> 循环切换权限模式，<code class="inline-code">!</code> 运行本地命令并把输出送入会话，<code class="inline-code">@</code> 补全文件路径，<code class="inline-code">ctrl+o</code> 展开完整 diff。</li>
+              <li>高频键盘流：<code class="inline-code">shift+tab</code> 循环切换权限模式，<code class="inline-code">!</code> 运行本地命令并把输出送入会话，<code class="inline-code">@</code> 补全路径并自动附加图像/视频/文档，<code class="inline-code">ctrl+o</code> 展开完整 diff。</li>
               <li>智能体运行期间可继续排队发送下一条提示词，按 <code class="inline-code">esc</code> / <code class="inline-code">ctrl+c</code> 随时中断当前轮次。</li>
             </ul>
             <div class="code-frame">
@@ -609,9 +609,9 @@
               <span class="badge">严格 CSP + 令牌鉴权</span>
             </div>
             <ul class="fe-bullets">
-              <li>由 <code class="inline-code">agert/app/web/static/</code> 提供零外部依赖的单页应用，启动时生成随机访问令牌，仅放行持证的 <code class="inline-code">/ws</code> 连接。</li>
-              <li>原生支持多对话并行，每个对话独立深拷贝配置——在一处执行 <code class="inline-code">/model</code> 或 <code class="inline-code">/permissions</code> 互不干扰。</li>
-              <li>审批卡片直接渲染三列文件 diff、7 色上下文用量条与明暗双主题切换。</li>
+              <li>由 <code class="inline-code">agert/app/web/static/</code> 提供零外部依赖的单页应用，带严格 CSP，启动时打印含随机访问令牌（<code class="inline-code">#token=...</code>）的链接，仅放行持证 <code class="inline-code">/ws</code> 连接。</li>
+              <li>支持多对话并行，每个对话独立深拷贝配置——在一处执行 <code class="inline-code">/model</code> 或 <code class="inline-code">/permissions</code> 互不干扰。</li>
+              <li>支持通过 <code class="inline-code">+</code>、拖拽、剪贴板粘贴或 <code class="inline-code">@路径</code> 附加图像、视频与 PDF/Office 文档，并内联展示三列文件 diff 与上下文用量条。</li>
             </ul>
             <div class="code-frame">
               <div class="code-bar">
@@ -619,12 +619,12 @@
                 <button type="button" class="copy-btn" data-copy-target="cmd-web"><svg class="ico ico-copy" aria-hidden="true"><use href="#ico-copy"/></svg><svg class="ico ico-check" aria-hidden="true"><use href="#ico-check"/></svg><span class="copy-label">复制</span></button>
               </div>
               <pre id="cmd-web"><span class="tok-p">$</span> <span class="tok-f">agert</span> <span class="tok-k">web</span> <span class="tok-s">api/gemini-3.5-flash</span> <span class="tok-n">--host</span> <span class="tok-s">127.0.0.1</span> <span class="tok-n">--port</span> <span class="tok-n">8765</span>
-<span class="tok-c"># 加 -C /path/to/project 可指定工作目录；启动后打印带一次性令牌的本地 URL</span></pre>
+<span class="tok-c"># 加 -C /path/to/project 可指定工作目录；启动后打印带随机访问令牌的本地 URL</span></pre>
             </div>
           </div>
 
           <div class="fe-preview">
-            <div class="fe-preview-bar"><span>http://127.0.0.1:8765/?token=••••</span><span>WebSocket · 3 个并行对话</span></div>
+            <div class="fe-preview-bar"><span>http://127.0.0.1:8765/#token=••••</span><span>WebSocket · 3 个并行对话</span></div>
             <div class="fe-preview-body">
               <div class="mini-web">
                 <div class="mini-web-side">
@@ -676,12 +676,12 @@
             <div class="fe-preview-bar"><span>stdio · MCP 暴露工具</span><span>sessions: 8 (LRU)</span></div>
             <div class="fe-preview-body">
               <div class="mcp-tool-card">
-                <div><span class="tok-f">agert</span>(<span class="tok-k">prompt</span>: <span class="tok-s">str</span>) → <span class="tok-n">Reply(session_id, text)</span></div>
-                <div class="muted" style="font-family:var(--sans); font-size:12.5px; margin-top:4px;">开启全新隔离会话执行提示词，并返回可继续多轮追问的 <code class="inline-code">session_id</code>。</div>
+                <div><span class="tok-f">agert</span>(<span class="tok-k">prompt</span>: <span class="tok-s">str</span>, <span class="tok-k">attachments</span>: <span class="tok-s">list[str] | None</span> = <span class="tok-n">None</span>) → <span class="tok-n">Reply(session_id, text)</span></div>
+                <div class="muted" style="font-family:var(--sans); font-size:12.5px; margin-top:4px;">开启隔离会话执行提示词（支持工作区文件附件），返回可继续追问的 <code class="inline-code">session_id</code>。</div>
               </div>
               <div class="mcp-tool-card">
-                <div><span class="tok-f">agert_reply</span>(<span class="tok-k">session_id</span>: <span class="tok-s">str</span>, <span class="tok-k">prompt</span>: <span class="tok-s">str</span>) → <span class="tok-n">Reply</span></div>
-                <div class="muted" style="font-family:var(--sans); font-size:12.5px; margin-top:4px;">在已有会话上继续对话，完整保留上下文历史、沙箱与已挂载插件状态。</div>
+                <div><span class="tok-f">agert_reply</span>(<span class="tok-k">session_id</span>: <span class="tok-s">str</span>, <span class="tok-k">prompt</span>: <span class="tok-s">str</span>, <span class="tok-k">attachments</span>: <span class="tok-s">list[str] | None</span> = <span class="tok-n">None</span>) → <span class="tok-n">Reply</span></div>
+                <div class="muted" style="font-family:var(--sans); font-size:12.5px; margin-top:4px;">在已有会话上继续对话，保留上下文历史、沙箱、媒体存储与已挂载插件状态。</div>
               </div>
             </div>
           </div>
@@ -696,8 +696,8 @@
               <span class="badge">内置命令行运行器</span>
             </div>
             <ul class="fe-bullets">
-              <li>顶层包 <code class="inline-code">agert</code> 延迟导出 <code class="inline-code">Client</code>、<code class="inline-code">run()</code>、<code class="inline-code">stream()</code>、<code class="inline-code">load_config()</code>、<code class="inline-code">@tool</code> 与 <code class="inline-code">EventKind</code>。</li>
-              <li>无需改动 JSON 配方文件，可在创建会话时动态注入 Python <code class="inline-code">@tool</code> 工具函数。</li>
+              <li>顶层包 <code class="inline-code">agert</code> 延迟导出 <code class="inline-code">Client</code>、<code class="inline-code">Attachment</code>、<code class="inline-code">run()</code>、<code class="inline-code">stream()</code>、<code class="inline-code">load_config()</code>、<code class="inline-code">@tool</code> 与 <code class="inline-code">EventKind</code>。</li>
+              <li>无需改动 JSON 配方文件，可在创建会话时动态注入 Python <code class="inline-code">@tool</code> 工具函数与 <code class="inline-code">attachments=[...]</code> 附件。</li>
               <li>自带命令行入口（<code class="inline-code">python -m agert.app.sdk</code>），方便嵌入脚本、批处理流水线与评测任务。</li>
             </ul>
             <div class="code-frame">
@@ -875,7 +875,7 @@ cfg = load_config(<span class="tok-s">"code/recipes/api/deepseek-v4.1-flash/sdk.
           <div class="sec-kicker">05 · 快速开始</div>
           <h2>三步完成安装、配方启动与 SDK 集成。</h2>
           <p class="sec-lead">
-            需要 Python 3.11+。按需安装可选依赖（<code class="inline-code">code[web,mcp]</code>、<code class="inline-code">code[claude]</code>），未选中的 SDK 绝不会被延迟注册表导入。
+            需要 Python 3.11+。按需安装可选依赖（<code class="inline-code">code[web,mcp]</code>、<code class="inline-code">code[media,docs]</code>、<code class="inline-code">code[claude]</code>），未选中的依赖包不会被延迟注册表导入。
           </p>
         </div>
 
@@ -890,7 +890,7 @@ cfg = load_config(<span class="tok-s">"code/recipes/api/deepseek-v4.1-flash/sdk.
                 </div>
                 <pre id="qs-install"><span class="tok-f">git</span> <span class="tok-k">clone</span> <span class="tok-s">https://github.com/wanghao9610/AgeRT</span> <span class="tok-k">&amp;&amp;</span> <span class="tok-f">cd</span> AgeRT
 <span class="tok-f">python</span> <span class="tok-n">-m</span> pip <span class="tok-k">install</span> <span class="tok-n">-e</span> <span class="tok-s">code</span>
-<span class="tok-c"># 按需安装可选依赖：python -m pip install -e 'code[web,mcp,claude]'</span>
+<span class="tok-c"># 按需安装可选依赖：python -m pip install -e 'code[web,mcp,media,docs,claude]'</span>
 <span class="tok-f">cp</span> <span class="tok-s">.env.example</span> <span class="tok-s">.env</span></pre>
               </div>
             </div>
@@ -972,13 +972,13 @@ asyncio.run(main())</pre>
             <a class="doc-card" href="https://github.com/wanghao9610/AgeRT/blob/main/docs/mds/agert-project/plugins-and-extension.zh-CN.md" target="_blank" rel="noopener">
               <div class="doc-card-top"><span>03 · 插件</span><svg class="ico doc-arrow" aria-hidden="true"><use href="#ico-arrow-up-right"/></svg></div>
               <h3>插件与扩展指南</h3>
-              <p>插件生命周期、按能力分组的内置插件、斜杠命令，以及编写自定义 <code class="inline-code">Tool</code> / <code class="inline-code">Plugin</code> / <code class="inline-code">Hook</code> / <code class="inline-code">Model</code>。</p>
+              <p>插件生命周期、内置插件与多模态工具、斜杠命令，以及编写自定义 <code class="inline-code">Tool</code> / <code class="inline-code">Plugin</code> / <code class="inline-code">Hook</code> / <code class="inline-code">Model</code>。</p>
             </a>
 
             <a class="doc-card" href="https://github.com/wanghao9610/AgeRT/blob/main/docs/mds/agert-project/apps-and-recipes.zh-CN.md" target="_blank" rel="noopener">
               <div class="doc-card-top"><span>04 · 前端</span><svg class="ico doc-arrow" aria-hidden="true"><use href="#ico-arrow-up-right"/></svg></div>
               <h3>前端与配方</h3>
-              <p>CLI / Web UI / MCP / SDK 对比与用法、终端快捷键、WebSocket 鉴权，以及 <code class="inline-code">agert</code> / <code class="inline-code">run.sh</code> 配方启动器规则。</p>
+              <p>CLI / Web UI / MCP / SDK 对比、文件/图像/视频附件、快捷键、WebSocket 鉴权与 <code class="inline-code">agert</code> / <code class="inline-code">run.sh</code> 配方规则。</p>
             </a>
 
             <a class="doc-card" href="https://github.com/wanghao9610/AgeRT/blob/main/docs/mds/agert-project/models-and-serving.zh-CN.md" target="_blank" rel="noopener">

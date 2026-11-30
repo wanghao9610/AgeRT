@@ -108,7 +108,7 @@ class CompactCommand(Command):
             resources and invokes the model.
     """
 
-    description: str = "Replace the history sent to the model by a summary"
+    description: str = "Replace the history sent to the model with a summary"
     usage: str = "[what to dwell on]"
     idle: bool = True
 

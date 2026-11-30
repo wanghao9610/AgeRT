@@ -1,4 +1,4 @@
-# SGLang 0.5.19 on Ascend CANN 9.0.1
+# Ascend CANN 9.0.1 上的 SGLang 0.5.19
 
 **语言：** [English](README.md) | 简体中文
 
@@ -13,7 +13,7 @@ python -m pip install 'uv>=0.12'
 agert_stack=code/requirements/torch210_ca901_sglang0519
 ```
 
-### 910B / x86_64 原生算子
+## 910B / x86_64 原生算子
 
 SGLang v0.5.19 的镜像构建固定使用 `20260826`。下列命令将这批 CANN 9.0.0 算子安装到当前 Conda 环境，以便在 CANN 9.0.1 上测试。其他芯片和主机架构需选择对应的发布文件。[镜像构建配置](https://github.com/sgl-project/sglang/blob/v0.5.19/.github/workflows/release-docker-npu.yml) · [算子发布文件](https://github.com/sgl-project/sgl-kernel-npu/releases/tag/20260826)
 
@@ -40,7 +40,7 @@ source "$agert_ops/opp/vendors/custom_transformer/bin/set_env.bash"
 source "$agert_ops/opp/vendors/customize/bin/set_env.bash"
 ```
 
-### 安装与验证
+## 安装与验证
 
 SGLang 的 PyPI 包会引入 CUDA 13 依赖。下面从指定标签读取 NPU 专用的依赖声明，并在一次解析中安装原生 wheels。
 
@@ -61,7 +61,7 @@ chmod go-w "$agert_site/attentions/plugin/libPTAExtensionOPS.so"
 python -m pip install --no-deps --no-build-isolation -e code
 ```
 
-在 `x86_64` 上先装 `triton==3.2.0`，再装 `triton-ascend==3.2.1`。后者依赖前者，并向同一个 `triton` 模块写入昇腾编译器和运行时代码。`attentions` 加载扩展时会检查权限，要求组和其他用户均无写权限。使用 `--no-deps` 以可编辑模式安装 `code` 可注册 `agert` 命令且不改动 SGLang 锁定的 `openai==2.6.1`。如需 AgeRT 的 MCP 客户端或测试工具，在安装 `runtime.txt` 的命令中追加 `-r "$agert_stack/extras.txt"` 或 `-r "$agert_stack/test.txt"`。
+在 `x86_64` 上先装 `triton==3.2.0`，再装 `triton-ascend==3.2.1`。后者依赖前者，并向同一个 `triton` 模块写入昇腾编译器和运行时代码。`attentions` 加载扩展时会检查权限，要求组和其他用户均无写权限。使用 `--no-deps` 以可编辑模式安装 `code` 可注册 `agert` 命令且不改动 SGLang 锁定的 `openai==2.6.1`。如需可选的 Claude、MCP、Web 界面、媒体与文档解析依赖或测试工具，在安装 `runtime.txt` 的 `uv pip install` 命令中追加 `-r "$agert_stack/extras.txt"` 或 `-r "$agert_stack/test.txt"`。
 
 部分 DeepEP wheels 将扩展放在包内，但加载时使用顶层模块名 `deep_ep_cpp`。若当前解释器找不到该模块，按上游说明在此环境的 site-packages 内补上链接。[DeepEP 安装说明](https://github.com/sgl-project/sgl-kernel-npu/blob/2026.05.01.post3/python/deep_ep/README.md)
 

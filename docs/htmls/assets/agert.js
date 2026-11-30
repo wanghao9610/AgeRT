@@ -1081,7 +1081,7 @@
       cli: {
         cfg: { type: 'cli', mode: 'ask', allow: ['read_file'] },
         tools: [],
-        hooks: ['ApprovalHook', 'EnvPrompt', 'Slash /commands'],
+        hooks: ['TerminalHook', 'environment()', 'Slash /commands'],
         regs: ['COMMANDS']
       },
       subagent: {
@@ -1102,13 +1102,13 @@
       skill: {
         cfg: { type: 'skill', paths: ['.agents/skills'] },
         tools: ['skill'],
-        hooks: ['SkillIndexPrompt'],
+        hooks: ['DirectoryLoader'],
         regs: ['SKILLS']
       },
       memory: {
         cfg: { type: 'memory', store: { type: 'dict' }, k: 5 },
         tools: ['remember', 'recall'],
-        hooks: ['MemoryRecallPrompt'],
+        hooks: ['resources["memory"]'],
         regs: ['MEMORIES']
       },
       search: {
@@ -1126,13 +1126,13 @@
       parser: {
         cfg: { type: 'parser', parser: { type: 'qwen' } },
         tools: [],
-        hooks: ['TextToolCallParser'],
+        hooks: ['Parser (<tool_call>)'],
         regs: ['PARSERS']
       },
       replay: {
         cfg: { type: 'replay', path: 'wkdrs/trace.jsonl', turn: 2 },
         tools: [],
-        hooks: ['TraceHistoryRestore'],
+        hooks: ['Tape.load() -> restore()'],
         regs: []
       }
     };
@@ -1401,8 +1401,8 @@
       },
       minimax: {
         cfg: { type: 'minimax', model: 'MiniMax-M3.1-Flash', effort: 'high' },
-        en: 'Reads reasoning_content · env: MINIMAX_API_KEY · base_url: https://api.minimax.io/v1',
-        zh: '读取 reasoning_content · 密钥：MINIMAX_API_KEY · 默认端点：https://api.minimax.io/v1'
+        en: 'Reads reasoning_content · image + native video · env: MINIMAX_API_KEY · base_url: https://api.minimax.io/v1',
+        zh: '读取 reasoning_content · 支持 image 与原生 video · 密钥：MINIMAX_API_KEY · 默认端点：https://api.minimax.io/v1'
       },
       mistral: {
         cfg: { type: 'mistral', model: 'mistral-large-4', effort: 'high' },
@@ -1475,8 +1475,8 @@
         build: 'build_from_cfg',
         locations: 'agert.core.context',
         keys: 'full, window, compact (3)',
-        en: 'Context compilation and compaction policies (Context subclasses) that never split tool-call/result pairs. Built via build_from_cfg.',
-        zh: '上下文视图编译与压缩策略（Context 子类），裁剪或摘要时绝不拆开成对工具调用。采用默认 build_from_cfg。'
+        en: 'Context compilation and compaction policies (Context subclasses) that keep tool-call/result pairs intact and estimate media tokens by modality. Built via build_from_cfg.',
+        zh: '上下文视图编译与压缩策略（Context 子类），裁剪或摘要时不拆开成对工具调用，并按模态估算媒体 token。采用默认 build_from_cfg。'
       },
       HOOKS: {
         build: 'build_from_cfg',

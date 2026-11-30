@@ -35,7 +35,7 @@ class BashTool(Tool):
     """
 
     name: str = "bash"
-    description: str = "Run a bash command and return its stdout, stderr and exit code."
+    description: str = "Run a bash command and return its stdout, stderr, and exit code."
 
     def __init__(self, timeout: float = 60.0, max_chars: int = 30000) -> None:
         """Configure default timeout and output truncation limits.

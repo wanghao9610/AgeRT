@@ -49,14 +49,15 @@
 | `"grok"` | `GrokModelConfig` | `https://api.x.ai/v1` | `XAI_API_KEY` | Responses API |
 | `"hunyuan"` | `HunyuanModelConfig` | `https://api.hunyuan.cloud.tencent.com/v1` | `HUNYUAN_API_KEY` | — |
 | `"kimi"` | `KimiModelConfig` | `https://api.moonshot.ai/v1` | `MOONSHOT_API_KEY` | `reasoning_content` |
-| `"minimax"` | `MiniMaxModelConfig` | `https://api.minimax.io/v1` | `MINIMAX_API_KEY` | `reasoning_content` |
-| `"mistral"` | `MistralModelConfig` | `https://api.mistral.ai/v1` | `MISTRAL_API_KEY` | — |
+| `"minimax"` | `MiniMaxModelConfig` | `https://api.minimax.io/v1` | `MINIMAX_API_KEY` | `reasoning_content`；支持 `image` 与 `video` |
+| `"mistral"` | `MistralModelConfig` | `https://api.mistral.ai/v1` | `MISTRAL_API_KEY` | 结构化 `"thinking"` 块（保留 `mistral_signature`） |
 | `"qwen"` | `QwenModelConfig` | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `DASHSCOPE_API_KEY` | `reasoning_content` |
 | `"mock"` | `MockModelConfig` | — | — | 离线，不访问网络 |
 
 说明：
 
 - **推理字段**：服务商返回推理文本的消息字段，AgeRT 会把它读成 `ThinkBlock`。
+- **多模态输入**：全部 13 个云端 API 后端均支持 `image` 输入，其中 `"minimax"` 同时支持原生 `video`。启用 `media` 插件后，发往仅图像后端（或超出 `max_video_bytes` / `inline_video_seconds` 阈值）的视频会自动抽取为带时间戳的 JPEG 帧。
 - **端点与密钥覆盖**：除 `mock` 外，所有后端都接受 `base_url` 和 `api_key_env`（例如中国大陆使用 GLM 时把 `base_url` 设为 `https://open.bigmodel.cn/api/paas/v4`）。
 - **Claude**：`ClaudeModel` 使用 `anthropic` SDK（`pip install -e 'code[claude]'`），在多轮对话中保留思考块及其签名。
 - **离线测试**：`MockModel` 按顺序返回 `replies=(...)`，用完后回显最近一条用户消息。

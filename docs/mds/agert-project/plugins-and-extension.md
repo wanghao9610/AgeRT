@@ -49,7 +49,7 @@ Built-in plugins are grouped below by role. Full field lists are in [Configurati
 | `type` | Config class | Backends | What it does |
 | --- | --- | --- | --- |
 | `"cli"` | `CLIPluginConfig` | `COMMANDS`: built-in slash commands | Applies the tool approval policy (`ask`, `edits`, `auto`), adds working directory, OS, and date to the system prompt, and enables slash commands. |
-| `"subagent"` | `SubagentPluginConfig` | — | Adds `task(prompt)` to run a prompt in a separate child session, up to `max_depth` levels deep. |
+| `"subagent"` | `SubagentPluginConfig` | — | Adds `task(prompt)` to run a prompt in a separate child session (sharing the parent's `MediaStore` and rolling token usage back to the parent), up to `max_depth` levels deep. |
 | `"mcp"` | `MCPPluginConfig` | `MCPServer`: stdio or streamable HTTP | Connects to external MCP servers and exposes their tools as `<server>__<tool>`. Requires `pip install -e 'code[mcp]'`. |
 
 ### Knowledge & Retrieval

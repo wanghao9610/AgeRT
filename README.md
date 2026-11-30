@@ -16,7 +16,6 @@
 
 ## Contents
 
-- [Contents](#contents)
 - [Core Design \& Features](#core-design--features)
 - [Architecture](#architecture)
 - [Quick Start](#quick-start)
@@ -30,11 +29,11 @@
 
 ## Core Design & Features
 
-- **Everything is a plugin**: built-in plugins (`tool`, `sandbox`, `cli`, `subagent`, `mcp`, `skill`, `memory`, `search`, `media`, `parser`, `replay`) attach tools, hooks, system-prompt contributors, and runtime resources during `session.setup()` and close in reverse order on exit. Lifecycle hook points (`BudgetHook`, `TraceHook`, `MediaHook`) intercept turns and tool calls. See [Plugins & Extension Guide](docs/mds/agert-project/plugins-and-extension.md).
+- **Everything is a plugin**: built-in plugins (`tool`, `sandbox`, `cli`, `subagent`, `mcp`, `skill`, `memory`, `search`, `media`, `parser`, `replay`) attach tools (including shell, Python, file, and multimodal `read_document` / `read_image` / `read_video` tools), hooks, system-prompt contributors, and runtime resources during `session.setup()` and close in reverse order on exit. Built-in lifecycle hooks (`BudgetHook`, `TraceHook`, `MediaHook`) enforce budgets, record traces, and stage `media://` attachments before model calls. See [Plugins & Extension Guide](docs/mds/agert-project/plugins-and-extension.md).
 - **Minimal, stateless core**: an `Agent` holds an immutable `Spec`, so one instance serves concurrent sessions. Each `Session` works on shallow copies of the plugins with isolated conversation state, driven by pluggable `Loop` (`react`, `plan`) and `Context` (`full`, `window`, `compact`) policies.
-- **Lazy registry mechanism**: registries in `agert.core.registry` resolve components by `{"type": ...}` key or dotted Python path (`"pkg.mod.Cls"`). Modules import on first lookup, optional SDKs (`anthropic`, `mcp`, `aiohttp`) load only on the code paths that use them, and deferred import failures are reported in lookup errors.
-- **One config, multiple front ends**: the same agent configuration runs in an interactive terminal (`agert.app.cli`), in a browser (`agert.app.web`), as an MCP stdio server (`agert.app.mcp`), or from Python code (`agert.app.sdk`). See [Applications & Recipes](docs/mds/agert-project/apps-and-recipes.md).
-- **Cloud APIs and local serving**: built-in API backends (including offline `mock`) plus HTTP clients for **SGLang** and **vLLM** servers with model-family variants, `image` / `video` / `audio` input, and serving stacks for NVIDIA CUDA 12.9 and Ascend CANN 9.0.1. See [Models & Local Serving](docs/mds/agert-project/models-and-serving.md).
+- **Lazy registry mechanism**: registries in `agert.core.registry` resolve components by `{"type": ...}` key or dotted Python path (`"pkg.mod.Cls"`). Modules import on first lookup, optional packages (`anthropic`, `mcp`, `aiohttp`, `Pillow`, `av`, `pypdf`) load only on the code paths that use them, and deferred import failures are reported in lookup errors.
+- **One config, multiple front ends**: the same agent configuration runs in an interactive terminal (`agert.app.cli`), in a browser (`agert.app.web`), as an MCP stdio server (`agert.app.mcp`), or from Python code (`agert.app.sdk`), with unified image, video, and PDF/Office document attachments across all four front ends. See [Applications & Recipes](docs/mds/agert-project/apps-and-recipes.md).
+- **Cloud APIs and local serving**: built-in cloud API backends (with image input and automatic video frame-sampling fallback, plus offline `mock`) alongside HTTP clients for **SGLang** and **vLLM** servers with model-family variants, `image` / `video` / `audio` input, and serving stacks for NVIDIA CUDA 12.9 and Ascend CANN 9.0.1. See [Models & Local Serving](docs/mds/agert-project/models-and-serving.md).
 
 ## Architecture
 
@@ -48,7 +47,7 @@ For turn execution order, core primitives, and registry details, see [Architectu
 
 ## Quick Start
 
-AgeRT requires **Python 3.11+**. For optional extras (`[web,mcp]`, `[claude]`), all front ends, local inference serving, and writing a plugin config from scratch, see [Getting Started](docs/mds/agert-project/getting-started.md).
+AgeRT requires **Python 3.11+**. For optional extras (`[web,mcp]`, `[media,docs]`, `[claude]`), all front ends, local inference serving, and writing a plugin config from scratch, see [Getting Started](docs/mds/agert-project/getting-started.md).
 
 ### 1. Install and Configure
 
@@ -107,8 +106,8 @@ Listed in recommended reading order:
 | --- | --- | --- | --- |
 | Getting Started | Installing extras, configuring `.env`, running all front ends, and writing a minimal plugin config | [getting-started.md](docs/mds/agert-project/getting-started.md) | [getting-started.zh-CN.md](docs/mds/agert-project/getting-started.zh-CN.md) |
 | Architecture & Core Runtime | Minimal-core design, single-turn flow, execution primitives, and lazy registries | [architecture.md](docs/mds/agert-project/architecture.md) | [architecture.zh-CN.md](docs/mds/agert-project/architecture.zh-CN.md) |
-| Plugins & Extension Guide | Plugin lifecycle, built-in plugins by category, slash commands, and custom extensions | [plugins-and-extension.md](docs/mds/agert-project/plugins-and-extension.md) | [plugins-and-extension.zh-CN.md](docs/mds/agert-project/plugins-and-extension.zh-CN.md) |
-| Applications & Recipes | Comparing CLI, Web UI, MCP, and SDK, shortcuts, and `run.sh` recipes | [apps-and-recipes.md](docs/mds/agert-project/apps-and-recipes.md) | [apps-and-recipes.zh-CN.md](docs/mds/agert-project/apps-and-recipes.zh-CN.md) |
+| Plugins & Extension Guide | Plugin lifecycle, built-in plugins & multimodal tools, slash commands, and custom extensions | [plugins-and-extension.md](docs/mds/agert-project/plugins-and-extension.md) | [plugins-and-extension.zh-CN.md](docs/mds/agert-project/plugins-and-extension.zh-CN.md) |
+| Applications & Recipes | Comparing CLI, Web UI, MCP, and SDK, file/image/video attachments, shortcuts, and `run.sh` recipes | [apps-and-recipes.md](docs/mds/agert-project/apps-and-recipes.md) | [apps-and-recipes.zh-CN.md](docs/mds/agert-project/apps-and-recipes.zh-CN.md) |
 | Models & Local Serving | Switching model backends, cloud APIs, and SGLang / vLLM on CUDA & Ascend NPU | [models-and-serving.md](docs/mds/agert-project/models-and-serving.md) | [models-and-serving.zh-CN.md](docs/mds/agert-project/models-and-serving.zh-CN.md) |
 | Configuration Reference | Matching JSON / Python config examples, `${VAR}` rules, and full field reference | [configuration.md](docs/mds/agert-project/configuration.md) | [configuration.zh-CN.md](docs/mds/agert-project/configuration.zh-CN.md) |
 | Runtime Dependencies | Local serving dependency manifests for CUDA 12.9 and Ascend CANN 9.0.1 | [README.md](code/requirements/README.md) | [README.zh-CN.md](code/requirements/README.zh-CN.md) |
@@ -129,10 +128,11 @@ Listed in recommended reading order:
 │   │   ├── configs/             # Typed configuration dataclasses
 │   │   ├── core/                # Minimal core: Agent, Session, Registry, loop, context, hook, message, model
 │   │   ├── plugins/             # Built-in plugins and slash commands
-│   │   └── utils/               # Async subprocess, JSONL & atomic I/O, schema and conversion helpers
+│   │   └── utils/               # Async subprocess, JSONL & atomic I/O, media/document processing, schema & conversion helpers
 │   ├── recipes/                 # run.sh launcher and API / SGLang / vLLM recipes
 │   └── requirements/            # CUDA 12.9 and Ascend CANN 9.0.1 dependency manifests
 ├── docs/
+│   ├── htmls/                   # Interactive project overview (agert.html / agert_zh.html)
 │   ├── mds/agert-project/       # Project guides (EN / ZH)
 │   └── srcs/                    # Project icon and architecture diagrams (SVG)
 └── inits/                       # Local model weights; `run.sh serve` checks here first

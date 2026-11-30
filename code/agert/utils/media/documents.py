@@ -220,7 +220,7 @@ def _extract_pdf(data: bytes, name: str) -> ParsedDocument:
         return _extract_pdf_pypdfium2(data, name)
     except ImportError as error:
         raise RuntimeError(
-            f"PDF text extraction requires 'pypdf'. {_DOCS_HINT}"
+            f"PDF text extraction requires 'pypdf' or 'pypdfium2'. {_DOCS_HINT}"
         ) from error
 
 

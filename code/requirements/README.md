@@ -27,9 +27,16 @@ if [[ -x "$agert_prefix" && ! -d "$agert_prefix" ]]; then agert_python="$agert_p
 "$agert_python" -m pip install -e code
 ```
 
-Add `claude` for the Anthropic API client, `mcp` for the MCP client and server,
-`web` for the web interface, or `dev` for test tooling (`pytest`). To install
-the dev and MCP extras together, run `"$agert_python" -m pip install -e 'code[dev,mcp]'`.
+Add `claude` for the Anthropic API client, `docs` for PDF and Office document
+parsing (`pypdf`, `pypdfium2`, `python-docx`, `python-pptx`, `openpyxl`), `mcp`
+for the MCP client and server (`mcp`, `pydantic`), `media` for image and video
+processing (`Pillow`, `av`), `web` for the browser interface (`aiohttp`,
+`Pygments`), or `dev` for test tooling (`pytest`). For example, to install
+multimodal media, document parsing, and MCP support together:
+
+```bash
+"$agert_python" -m pip install -e 'code[docs,mcp,media]'
+```
 
 ## Local vLLM stacks
 
@@ -43,7 +50,7 @@ supplied by the site wheelhouse.
 | --- | --- |
 | `runtime.txt` | AgeRT and the accelerator-specific framework stack |
 | `test.txt` | Offline test tools |
-| `extras.txt` | Optional service clients |
+| `extras.txt` | Optional Claude, MCP, Web UI, media, and document dependencies |
 | `overrides.txt` / `conda-linux-64.txt` | Stack-specific overrides (CUDA SGLang) or Conda sysroot headers (Ascend vLLM on `x86_64`) |
 
 For vLLM, choose the GPU or NPU stack and install it from the repository root:
@@ -64,8 +71,10 @@ environment providing `CC`:
 conda install --file code/requirements/torch210_ca901_vllm023/conda-linux-64.txt
 ```
 
-The vLLM `extras.txt` manifests install the Claude and MCP clients. Docker
-sandbox integration needs the Docker CLI and a running daemon.
+The vLLM `extras.txt` manifests install `code[claude,docs,mcp,media,web]` (plus
+`opencv-python-headless` on CUDA; on Ascend hosts the NPU stack supplies OpenCV,
+kept `<4.12` for `numpy<2` if installed manually). Docker sandbox integration
+needs the Docker CLI and a running daemon.
 
 ## SGLang on CUDA 12.9
 
@@ -85,7 +94,7 @@ python -m pip install --no-deps --no-build-isolation -e code
 agert --help
 ```
 
-The editable `--no-deps` install registers the `agert` command in this environment without altering the overridden SGLang or OpenAI versions. Pass a recipe or `--config` (and optional `-C DIR` to work in another project directory) to start a session. To include the MCP client or test tools,
+The editable `--no-deps` install registers the `agert` command in this environment without altering the overridden SGLang or OpenAI versions. Pass a recipe or `--config` (and optional `-C DIR` to work in another project directory) to start a session. To include optional Claude, MCP, Web UI, media, and document dependencies or test tools,
 add `-r "$agert_stack/extras.txt"` or `-r "$agert_stack/test.txt"` to the
 same installation command.
 

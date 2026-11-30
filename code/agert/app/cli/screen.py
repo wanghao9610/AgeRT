@@ -58,7 +58,7 @@ if TYPE_CHECKING:
 
 # Maximum rows displayed in the completion menu.
 MENU_ROWS: int = 8
-PLACEHOLDER: str = "Ask anything, or / for commands"
+PLACEHOLDER: str = "Ask anything, / for commands, or @ for files"
 MODE_LABELS: dict[str, str] = {"edits": "⏵⏵ accept edits on", "auto": "⏵⏵ approve all on"}
 
 

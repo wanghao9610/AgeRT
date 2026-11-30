@@ -16,7 +16,6 @@
 
 ## 目录
 
-- [目录](#目录)
 - [核心设计与特性](#核心设计与特性)
 - [架构](#架构)
 - [快速开始](#快速开始)
@@ -30,11 +29,11 @@
 
 ## 核心设计与特性
 
-- **一切皆插件**：内置插件（`tool`、`sandbox`、`cli`、`subagent`、`mcp`、`skill`、`memory`、`search`、`media`、`parser`、`replay`）在 `session.setup()` 时向会话注册工具、钩子、系统提示词片段与运行时资源，退出时按逆序关闭。生命周期钩子点（内置 `BudgetHook`、`TraceHook`、`MediaHook`）负责拦截轮次与工具调用。详见[插件与扩展指南](docs/mds/agert-project/plugins-and-extension.zh-CN.md)。
+- **一切皆插件**：内置插件（`tool`、`sandbox`、`cli`、`subagent`、`mcp`、`skill`、`memory`、`search`、`media`、`parser`、`replay`）在 `session.setup()` 时向会话注册工具（含命令行、Python、文件与多模态 `read_document` / `read_image` / `read_video` 工具）、钩子、系统提示词片段与运行时资源，退出时按逆序关闭。内置生命周期钩子（`BudgetHook`、`TraceHook`、`MediaHook`）负责预算限制、追踪记录与模型调用前的 `media://` 附件展开。详见[插件与扩展指南](docs/mds/agert-project/plugins-and-extension.zh-CN.md)。
 - **极简无状态内核**：`Agent` 只持有不可变的 `Spec`，一个实例可并发服务多个会话。每个 `Session` 操作各自的插件浅拷贝并独立维护对话状态，由可插拔的 `Loop`（`react`、`plan`）和 `Context`（`full`、`window`、`compact`）策略驱动。
-- **延迟注册表机制**：`agert.core.registry` 中的延迟注册表按 `{"type": ...}` 键或点分 Python 路径（`"pkg.mod.Cls"`）解析组件。模块在首次查找时导入，可选依赖（`anthropic`、`mcp`、`aiohttp`）只在用到的代码路径上加载，延迟导入失败时会在查找报错中一并列出。
-- **一套配置，多个前端**：同一份智能体配置可在交互式终端（`agert.app.cli`）、浏览器（`agert.app.web`）、MCP stdio 服务端（`agert.app.mcp`）或 Python 代码（`agert.app.sdk`）中运行。详见[前端与配方](docs/mds/agert-project/apps-and-recipes.zh-CN.md)。
-- **云端 API 与本地推理**：内置多种云端 API 后端（含离线 `mock`），以及对接 **SGLang**、**vLLM** 的 HTTP 客户端与模型家族变体，支持 `image`、`video`、`audio` 输入，并提供 NVIDIA CUDA 12.9 与 Ascend CANN 9.0.1 的推理环境清单与启动配方。详见[模型与本地推理](docs/mds/agert-project/models-and-serving.zh-CN.md)。
+- **延迟注册表机制**：`agert.core.registry` 中的延迟注册表按 `{"type": ...}` 键或点分 Python 路径（`"pkg.mod.Cls"`）解析组件。模块在首次查找时导入，可选依赖包（`anthropic`、`mcp`、`aiohttp`、`Pillow`、`av`、`pypdf`）只在用到的代码路径上加载，延迟导入失败时会在查找报错中一并列出。
+- **一套配置，多个前端**：同一份智能体配置可在交互式终端（`agert.app.cli`）、浏览器（`agert.app.web`）、MCP stdio 服务端（`agert.app.mcp`）或 Python 代码（`agert.app.sdk`）中运行，并在全部四个前端统一支持图像、视频及 PDF/Office 文档附件。详见[前端与配方](docs/mds/agert-project/apps-and-recipes.zh-CN.md)。
+- **云端 API 与本地推理**：内置多种云端 API 后端（支持图像输入与视频自动抽帧降级，以及离线 `mock`），同时提供对接 **SGLang**、**vLLM** 的 HTTP 客户端与模型家族变体，支持 `image`、`video`、`audio` 输入，并附带 NVIDIA CUDA 12.9 与 Ascend CANN 9.0.1 的推理环境清单与启动配方。详见[模型与本地推理](docs/mds/agert-project/models-and-serving.zh-CN.md)。
 
 ## 架构
 
@@ -48,7 +47,7 @@
 
 ## 快速开始
 
-AgeRT 需要 **Python 3.11+**。如需安装可选依赖（`[web,mcp]`、`[claude]`）、启动其余前端、部署本地推理服务或手写插件配置，请见[快速上手](docs/mds/agert-project/getting-started.zh-CN.md)。
+AgeRT 需要 **Python 3.11+**。如需安装可选依赖（`[web,mcp]`、`[media,docs]`、`[claude]`）、启动其余前端、部署本地推理服务或手写插件配置，请见[快速上手](docs/mds/agert-project/getting-started.zh-CN.md)。
 
 ### 1. 安装与配置
 
@@ -107,8 +106,8 @@ asyncio.run(main())
 | --- | --- | --- | --- |
 | 快速上手 | 安装可选依赖、配置 `.env`、运行各前端、手写最小插件配置 | [getting-started.md](docs/mds/agert-project/getting-started.md) | [getting-started.zh-CN.md](docs/mds/agert-project/getting-started.zh-CN.md) |
 | 架构与核心运行时 | 微内核结构、单轮执行流转、核心原语与延迟注册表机制 | [architecture.md](docs/mds/agert-project/architecture.md) | [architecture.zh-CN.md](docs/mds/agert-project/architecture.zh-CN.md) |
-| 插件与扩展指南 | 插件生命周期、按能力分组的内置插件、斜杠命令与自定义扩展 | [plugins-and-extension.md](docs/mds/agert-project/plugins-and-extension.md) | [plugins-and-extension.zh-CN.md](docs/mds/agert-project/plugins-and-extension.zh-CN.md) |
-| 前端与配方 | CLI / Web / MCP / SDK 对比与用法、快捷键、`run.sh` 配方启动器 | [apps-and-recipes.md](docs/mds/agert-project/apps-and-recipes.md) | [apps-and-recipes.zh-CN.md](docs/mds/agert-project/apps-and-recipes.zh-CN.md) |
+| 插件与扩展指南 | 插件生命周期、内置插件与多模态工具、斜杠命令与自定义扩展 | [plugins-and-extension.md](docs/mds/agert-project/plugins-and-extension.md) | [plugins-and-extension.zh-CN.md](docs/mds/agert-project/plugins-and-extension.zh-CN.md) |
+| 前端与配方 | CLI / Web / MCP / SDK 对比、文件/图像/视频附件、快捷键与 `run.sh` 配方 | [apps-and-recipes.md](docs/mds/agert-project/apps-and-recipes.md) | [apps-and-recipes.zh-CN.md](docs/mds/agert-project/apps-and-recipes.zh-CN.md) |
 | 模型与本地推理 | 切换模型后端、云端 API、CUDA 与昇腾 NPU 上的 SGLang / vLLM | [models-and-serving.md](docs/mds/agert-project/models-and-serving.md) | [models-and-serving.zh-CN.md](docs/mds/agert-project/models-and-serving.zh-CN.md) |
 | 配置参考 | 一一对应的 JSON / Python 示例、`${VAR}` 规则与全量字段表 | [configuration.md](docs/mds/agert-project/configuration.md) | [configuration.zh-CN.md](docs/mds/agert-project/configuration.zh-CN.md) |
 | 运行时依赖说明 | CUDA 12.9 与 Ascend CANN 9.0.1 本地推理环境依赖清单 | [README.md](code/requirements/README.md) | [README.zh-CN.md](code/requirements/README.zh-CN.md) |
@@ -129,10 +128,11 @@ asyncio.run(main())
 │   │   ├── configs/             # 带类型的配置 dataclass
 │   │   ├── core/                # 极简内核：Agent、Session、Registry、loop、context、hook、message、model
 │   │   ├── plugins/             # 内置插件与斜杠命令
-│   │   └── utils/               # 异步子进程、JSONL 与原子写入、schema 与转换工具
+│   │   └── utils/               # 异步子进程、JSONL 与原子写入、媒体/文档处理、schema 与转换工具
 │   ├── recipes/                 # 启动脚本 run.sh 与 API / SGLang / vLLM 配方
 │   └── requirements/            # CUDA 12.9 与 Ascend CANN 9.0.1 依赖清单
 ├── docs/
+│   ├── htmls/                   # 交互式项目概览页（agert.html / agert_zh.html）
 │   ├── mds/agert-project/       # 项目指南（英 / 中）
 │   └── srcs/                    # 项目图标与矢量架构图（SVG）
 └── inits/                       # 本地模型权重；`run.sh serve` 优先从这里读取

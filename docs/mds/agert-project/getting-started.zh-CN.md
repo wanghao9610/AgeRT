@@ -29,7 +29,7 @@ ln -sf "$(dirname "$(which python)")/agert" ~/.local/bin/agert
 延迟注册表只在用到可选 SDK 的代码路径上才导入它们，按需安装对应扩展即可：
 
 ```bash
-# 浏览器 Web UI（aiohttp）与 MCP 客户端/服务端（mcp）
+# 浏览器 Web UI（aiohttp、Pygments）与 MCP 客户端/服务端（mcp、pydantic）
 python -m pip install -e 'code[web,mcp]'
 
 # 图像/视频处理（Pillow、PyAV）与 PDF/Office 文档解析（pypdf、pypdfium2、python-docx、python-pptx、openpyxl）
@@ -186,7 +186,7 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-需要记忆、技能、子智能体或外部 MCP 服务端时，往 `plugins` 中追加对应条目即可。
+需要记忆、技能、子智能体、媒体附件处理或外部 MCP 服务端时，往 `plugins` 中追加对应条目即可。
 
 ## 5. 不通过 `run.sh` 直接运行（`agert --config` / `python -m`）
 
