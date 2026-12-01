@@ -14,7 +14,7 @@ from .tape import Tape
 if TYPE_CHECKING:
     import os
 
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
 
 @PLUGINS.register("replay")

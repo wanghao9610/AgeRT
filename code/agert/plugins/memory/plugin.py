@@ -12,7 +12,7 @@ from agert.plugins.tool import tool
 from .schema import MemoryEntry
 
 if TYPE_CHECKING:
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
     from .base import Memory
 

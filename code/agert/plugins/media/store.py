@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import Path
 import re
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from agert.core.registry import MEDIAS
 from agert.utils.files.persistence import write_atomic
-from agert.utils.media.mime import detect_file_mime
+from agert.utils.media import detect_file_mime
 
 from .base import Media
 from .schema import MediaRef

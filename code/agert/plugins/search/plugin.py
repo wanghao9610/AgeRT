@@ -9,7 +9,7 @@ from agert.core.registry import PLUGINS, SEARCHES
 from agert.plugins.tool import tool
 
 if TYPE_CHECKING:
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
     from .base import Search
 

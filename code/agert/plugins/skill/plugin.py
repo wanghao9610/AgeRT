@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
 
 @PLUGINS.register("skill")

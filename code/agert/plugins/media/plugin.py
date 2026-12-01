@@ -3,17 +3,16 @@
 from __future__ import annotations
 
 import asyncio
+import tempfile
 from collections import OrderedDict
 from dataclasses import replace
-import tempfile
 from typing import TYPE_CHECKING, Any
 
 from agert.core.hook import Hook, HookPoint
 from agert.core.message import MediaBlock, Message, TextBlock, ToolResultBlock
 from agert.core.plugin import Plugin
 from agert.core.registry import HOOKS, PLUGINS
-from agert.utils.media.images import prepare_image_for_model
-from agert.utils.media.videos import extract_video_frames
+from agert.utils.media import extract_video_frames, prepare_image_for_model
 from agert.utils.network.urls import data_url
 
 from .schema import MediaPolicy
@@ -23,9 +22,9 @@ if TYPE_CHECKING:
     import os
     from collections.abc import Sequence
 
-    from agert.core.message.base import Block
-    from agert.core.model.schema import ModelRequest
-    from agert.core.session.base import Session
+    from agert.core.message import Block
+    from agert.core.model import ModelRequest
+    from agert.core.session import Session
 
     from .base import Media
 

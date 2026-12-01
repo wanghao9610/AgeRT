@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from agert.plugins.tool.schema import ToolCall
+from agert.plugins.tool import ToolCall
 
 
 @dataclass(frozen=True)

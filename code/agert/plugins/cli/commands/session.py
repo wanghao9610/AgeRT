@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from agert.core.message import MediaBlock, TextBlock, ThinkBlock, ToolCallBlock, ToolResultBlock
 from agert.core.registry import COMMANDS
 from agert.plugins.cli.base import Command
-from agert.utils.network.urls import url_origin as mcp_origin
+from agert.utils.network.urls import url_origin
 from agert.utils.text.markdown import code_fence
 
 if TYPE_CHECKING:
@@ -129,7 +129,7 @@ def _hide(value: Any, *, mcp_server: bool = False) -> Any:
 
     Returns:
         JSON-safe copy with secret fields replaced by ``"***"`` and MCP URLs
-        stripped to scheme and host via ``mcp_origin``.
+        stripped to scheme and host via ``url_origin``.
     """
     if isinstance(value, dict):
         shown: dict[Any, Any] = {}
@@ -137,7 +137,7 @@ def _hide(value: Any, *, mcp_server: bool = False) -> Any:
             if item and (key in _HIDDEN or (mcp_server and key == "args")):
                 shown[key] = "***"
             elif item and mcp_server and key == "url":
-                shown[key] = mcp_origin(item)
+                shown[key] = url_origin(item)
             else:
                 # Only entries directly under "servers" carry MCP server fields.
                 shown[key] = _hide(item, mcp_server=key == "servers")

@@ -14,13 +14,13 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from .schema import Answer, Approval, Share
 
 if TYPE_CHECKING:
-    from agert.configs.cli import CLIConfig
-    from agert.configs.web import WebConfig
-    from agert.core.loop.base import Loop
+    from agert.configs import CLIConfig, WebConfig
+    from agert.core.loop import Loop
     from agert.core.message import ToolCallBlock, ToolResultBlock
-    from agert.core.model.schema import ModelResponse
-    from agert.core.session.base import Session
-    from agert.plugins.cli.plugin import CLIPlugin
+    from agert.core.model import ModelResponse
+    from agert.core.session import Session
+
+    from .plugin import CLIPlugin
 
 _T = TypeVar("_T")
 

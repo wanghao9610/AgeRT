@@ -10,7 +10,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
     from .schema import ToolResult
 

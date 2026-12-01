@@ -9,12 +9,12 @@ from typing import TYPE_CHECKING, Any
 from agert.core.message import MediaBlock, TextBlock
 from agert.plugins.media.store import store_put
 from agert.plugins.tool import Tool, ToolResult
-from agert.utils.media.mime import detect_mime
+from agert.utils.media import detect_mime
 from agert.utils.network.urls import data_url
 
 if TYPE_CHECKING:
-    from agert.core.message.base import Block
-    from agert.core.session.base import Session
+    from agert.core.message import Block
+    from agert.core.session import Session
 
     from .base import Client
 

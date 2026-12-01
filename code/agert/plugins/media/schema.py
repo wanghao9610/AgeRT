@@ -5,18 +5,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from agert.utils.media.documents import (
-    DocumentUnit as DocumentUnit,
-    ParsedDocument as ParsedDocument,
-)
-from agert.utils.media.images import ImageInfo as ImageInfo
-from agert.utils.media.videos import (
-    VideoFrame as VideoFrame,
-    VideoMeta as VideoMeta,
+from agert.utils.media import (
+    DocumentUnit,
+    ImageInfo,
+    ParsedDocument,
+    VideoFrame,
+    VideoMeta,
 )
 
 if TYPE_CHECKING:
-    from agert.core.message.base import Block
+    from agert.core.message import Block
 
 
 @dataclass(frozen=True)

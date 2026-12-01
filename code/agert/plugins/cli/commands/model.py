@@ -10,7 +10,7 @@ from agert.core.registry import COMMANDS
 from agert.plugins.cli.base import Command
 
 if TYPE_CHECKING:
-    from agert.core.session.base import Session
+    from agert.core.session import Session
     from agert.plugins.cli.base import Terminal
     from agert.plugins.cli.plugin import CLIPlugin
 

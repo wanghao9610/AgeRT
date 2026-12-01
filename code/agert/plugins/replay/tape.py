@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from agert.core.hook import HookPoint
 from agert.core.message import Message
-from agert.core.model.schema import Usage
+from agert.core.model import Usage
 from agert.core.session import Event
 from agert.utils.files.persistence import read_jsonl
 
@@ -14,8 +14,8 @@ from .base import Replay
 from .schema import Checkpoint
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
     import os
+    from collections.abc import Iterable
 
 
 class Tape(Replay):

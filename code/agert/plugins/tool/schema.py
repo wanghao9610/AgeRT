@@ -10,8 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from agert.core.message import TextBlock
-from agert.core.message.base import Block
+from agert.core.message import Block, TextBlock
 
 
 @dataclass(frozen=True)

@@ -15,7 +15,7 @@ from agert.core.session import RunResult
 from .schema import SubagentTask
 
 if TYPE_CHECKING:
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
 
 class Subagent(ABC):

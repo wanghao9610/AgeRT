@@ -11,9 +11,10 @@ from agert.plugins.subagent import DEPTH
 from .guard import GuardedTool
 
 if TYPE_CHECKING:
-    from agert.core.model.schema import ModelRequest
-    from agert.core.session.base import Session
-    from agert.plugins.cli.plugin import CLIPlugin
+    from agert.core.model import ModelRequest
+    from agert.core.session import Session
+
+    from .plugin import CLIPlugin
 
 
 class TerminalHook(Hook):

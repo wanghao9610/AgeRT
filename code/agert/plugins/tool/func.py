@@ -20,7 +20,7 @@ from .schema import ToolResult
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
 
 class FuncTool(Tool):

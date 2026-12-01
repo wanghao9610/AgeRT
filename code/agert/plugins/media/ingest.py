@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import asyncio
 import os
-from pathlib import Path
 import stat
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from agert.core.message import Block, MediaBlock, Message, TextBlock
@@ -21,10 +21,17 @@ from agert.utils.files.paths import (
     extract_at_mentions,
     resolve_workspace_path,
 )
-from agert.utils.media.documents import extract_document, render_pdf_pages
-from agert.utils.media.images import inspect_image, prepare_image_for_model
-from agert.utils.media.mime import classify_media, detect_mime, is_rich_attachment
-from agert.utils.media.videos import extract_video_frames, inspect_video
+from agert.utils.media import (
+    classify_media,
+    detect_mime,
+    extract_document,
+    extract_video_frames,
+    inspect_image,
+    inspect_video,
+    is_rich_attachment,
+    prepare_image_for_model,
+    render_pdf_pages,
+)
 from agert.utils.network.urls import data_url, is_remote_url
 from agert.utils.text.formatting import format_bytes
 
@@ -34,7 +41,7 @@ from .store import SCHEME, MediaStore, parse_media_uri, store_put
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
     from .base import Media
 

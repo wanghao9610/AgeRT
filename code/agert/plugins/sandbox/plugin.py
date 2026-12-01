@@ -8,7 +8,7 @@ from agert.core.plugin import Plugin
 from agert.core.registry import PLUGINS, SANDBOXES
 
 if TYPE_CHECKING:
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
     from .base import Sandbox
 

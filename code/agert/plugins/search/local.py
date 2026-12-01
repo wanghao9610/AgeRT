@@ -6,17 +6,16 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from agert.core.registry import SEARCHES
-from agert.utils.media.documents import extract_document_text
-from agert.utils.media.mime import is_document_suffix
+from agert.utils.media import extract_document_text, is_document_suffix
 from agert.utils.text.keywords import terms
 
 from .base import Search
 from .schema import SearchHit
 
 if TYPE_CHECKING:
+    import os
     from collections import Counter
     from collections.abc import Collection, Iterable
-    import os
 
 
 @SEARCHES.register("local")

@@ -8,9 +8,10 @@ from typing import TYPE_CHECKING, Any
 from .schema import Answer, Approval
 
 if TYPE_CHECKING:
-    from agert.core.plugin.schema import SessionTool, ToolOutput
-    from agert.core.session.base import Session
-    from agert.plugins.cli.plugin import CLIPlugin
+    from agert.core.plugin import SessionTool, ToolOutput
+    from agert.core.session import Session
+
+    from .plugin import CLIPlugin
 
 
 class GuardedTool:

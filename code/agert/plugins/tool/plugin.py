@@ -17,8 +17,8 @@ from .base import Tool
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from agert.core.config import Config
-    from agert.core.session.base import Session
+    from agert.core import Config
+    from agert.core.session import Session
 
 
 @PLUGINS.register("tool")

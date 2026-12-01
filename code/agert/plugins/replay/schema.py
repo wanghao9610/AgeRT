@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from agert.core.message import Message
-from agert.core.model.schema import Usage
+from agert.core.model import Usage
 
 
 @dataclass(frozen=True)

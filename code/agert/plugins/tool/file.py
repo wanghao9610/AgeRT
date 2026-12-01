@@ -9,8 +9,8 @@ through the sandbox; otherwise they operate directly on the local filesystem.
 from __future__ import annotations
 
 import asyncio
-from pathlib import Path
 import stat
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from agert.core.registry import TOOLS
@@ -19,7 +19,7 @@ from .base import Tool
 from .schema import ToolResult
 
 if TYPE_CHECKING:
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
 
 async def read_text(session: Session, path: str, encoding: str) -> str:

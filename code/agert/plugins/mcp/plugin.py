@@ -15,7 +15,7 @@ from .schema import MCPServer
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
 
 @PLUGINS.register("mcp")

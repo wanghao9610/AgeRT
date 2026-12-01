@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import math
-from pathlib import Path
 import stat
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from agert.core.registry import SANDBOXES
@@ -15,8 +15,8 @@ from .base import Sandbox
 from .schema import CommandResult
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
     import os
+    from collections.abc import Mapping
 
 
 @SANDBOXES.register("local")

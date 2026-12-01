@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import platform
 from datetime import date
 from pathlib import Path
-import platform
 from typing import TYPE_CHECKING
 
 from agert.core.plugin import Plugin
@@ -17,9 +17,10 @@ from .permission import Permission
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from agert.core.session.base import Session
-    from agert.plugins.cli.base import Command, Follower, Terminal
-    from agert.plugins.cli.schema import Mode
+    from agert.core.session import Session
+
+    from .base import Command, Follower, Terminal
+    from .schema import Mode
 
 
 @PLUGINS.register("cli")

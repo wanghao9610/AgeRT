@@ -13,7 +13,7 @@ import sys
 from typing import TYPE_CHECKING, Any
 
 from agert.core.registry import TOOLS
-from agert.plugins.sandbox.local import LocalSandbox
+from agert.plugins.sandbox import LocalSandbox
 from agert.utils.process.execution import run_process
 from agert.utils.serialization.schema import command_parameters
 
@@ -22,7 +22,7 @@ from .bash import command_result
 from .schema import ToolResult
 
 if TYPE_CHECKING:
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
 
 @TOOLS.register("python")

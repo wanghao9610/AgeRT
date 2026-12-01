@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from enum import Enum, StrEnum
 from typing import Any
 
-from agert.core.session.base import Session
+from agert.core.session import Session
 
 
 class Mode(StrEnum):

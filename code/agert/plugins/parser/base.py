@@ -15,9 +15,9 @@ from agert.utils.serialization.json import tagged_json
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sequence
 
-    from agert.core.message.base import Block
-    from agert.core.model.schema import ModelRequest, ModelResponse
-    from agert.core.session.base import Session
+    from agert.core.message import Block
+    from agert.core.model import ModelRequest, ModelResponse
+    from agert.core.session import Session
 
     from .schema import ParseResult
 

@@ -18,7 +18,7 @@ from .base import Tool
 from .schema import ToolResult
 
 if TYPE_CHECKING:
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
 
 @TOOLS.register("bash")
