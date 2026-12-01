@@ -1,15 +1,16 @@
 .env
-.star/memory
+.env.*
+!.env.example
+
+.star/
+.vscode/
 
 inits/*
 !inits/.gitkeep
 datas/*
 !datas/.gitkeep
 
-wkdrs/**
-!wkdrs/*/
-!wkdrs/*/*/
-!wkdrs/**/*.md
+wkdrs/*
 !wkdrs/.gitkeep
 
 # Agent harness directories; comment out to track them in Git.
@@ -29,10 +30,18 @@ wkdrs/**
 .pi/git/
 .pi/sessions/
 
+# Python build, virtual environments, and tool caches
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.mypy_cache/
 .ruff_cache/
 .pytest_cache/
 **/__pycache__/
 **/.cache/
-code/agert.egg-info/
+*.pyc
+*.pyo
 
 .DS_Store
