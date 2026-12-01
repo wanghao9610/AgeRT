@@ -89,6 +89,9 @@
 
   /* ---------- Theme & Architecture SVG Sync ---------- */
 
+  const inHtmls = /\/htmls\/[^/]*$/i.test(window.location.pathname);
+  const srcsBase = inHtmls ? '../srcs' : './srcs';
+
   function currentTheme() {
     return root.dataset.theme === 'light' ? 'light' : 'dark';
   }
@@ -96,8 +99,8 @@
   function syncThemeAssets() {
     const theme = currentTheme();
     const src = theme === 'dark'
-      ? './srcs/agert-architecture-dark.svg'
-      : './srcs/agert-architecture-light.svg';
+      ? `${srcsBase}/agert-architecture-dark.svg`
+      : `${srcsBase}/agert-architecture-light.svg`;
     document.querySelectorAll('.arch-img').forEach((img) => {
       if (img.getAttribute('src') !== src) img.setAttribute('src', src);
     });
@@ -131,12 +134,11 @@
   /* ---------- Smart Language Link Resolution ---------- */
 
   function initLangLinks() {
-    const inHtmls = /\/htmls\/[^/]*$/i.test(window.location.pathname);
     document.querySelectorAll('[data-lang-link]').forEach((a) => {
       const baseHref = inHtmls
         ? (a.dataset.langLink === 'zh' ? './agert_zh.html' : './agert.html')
-        : (a.getAttribute('href') || '');
-      if (inHtmls) a.setAttribute('href', baseHref);
+        : (a.dataset.langLink === 'zh' ? './index_zh.html' : './index.html');
+      a.setAttribute('href', baseHref);
       a.addEventListener('click', () => {
         if (baseHref) {
           a.setAttribute('href', window.location.hash ? `${baseHref}${window.location.hash}` : baseHref);

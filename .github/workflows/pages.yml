@@ -1,0 +1,62 @@
+name: Deploy Docs Site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/htmls/**'
+      - 'docs/srcs/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Assemble static site
+        run: |
+          rm -rf _site
+          mkdir -p _site
+          cp docs/htmls/agert.html _site/index.html
+          cp docs/htmls/agert_zh.html _site/index_zh.html
+          cp -r docs/htmls/assets _site/assets
+          cp -r docs/srcs _site/srcs
+          touch _site/.nojekyll
+          python3 - <<'PY'
+          from pathlib import Path
+
+          for name in ("index.html", "index_zh.html"):
+              path = Path("_site") / name
+              text = path.read_text(encoding="utf-8")
+              text = (
+                  text.replace("../srcs/", "./srcs/")
+                  .replace('href="./agert_zh.html"', 'href="./index_zh.html"')
+                  .replace('href="./agert.html"', 'href="./index.html"')
+              )
+              path.write_text(text, encoding="utf-8")
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
