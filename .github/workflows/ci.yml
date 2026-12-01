@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e code
+      - name: Compile Python sources
+        run: python -m compileall -q code/agert
+      - name: Check shell script syntax
+        run: |
+          bash -n code/recipes/run.sh
+          bash -n execs/run.sh
+      - name: Verify public exports and recipe schemas
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          import agert
+          from agert.configs.cli import CLIConfig
+          from agert.configs.mcp import MCPConfig
+          from agert.configs.web import WebConfig
+          from agert.core import AgentConfig
+          from agert.utils.files.persistence import read_config
+
+          for name in agert.__all__:
+              assert getattr(agert, name) is not None
+
+          os.environ.update(
+              {
+                  "ROOT_DIR": str(Path.cwd()),
+                  "SGLANG_BASE_URL": "http://127.0.0.1:30000/v1",
+                  "SGLANG_MODEL": "ci-sglang-model",
+                  "VLLM_BASE_URL": "http://127.0.0.1:8000/v1",
+                  "VLLM_MODEL": "ci-vllm-model",
+              }
+          )
+          schemas = {
+              "cli.json": CLIConfig,
+              "web.json": WebConfig,
+              "mcp.json": MCPConfig,
+              "sdk.json": AgentConfig,
+          }
+          recipes = sorted(Path("code/recipes").rglob("*.json"))
+          assert recipes, "No recipe JSON files found"
+          for path in recipes:
+              schema = schemas[path.name]
+              assert isinstance(schema.from_dict(read_config(path)), schema)
+          print(f"Verified {len(agert.__all__)} exports and {len(recipes)} recipes")
+          PY
