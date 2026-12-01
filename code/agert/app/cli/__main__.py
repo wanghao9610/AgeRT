@@ -20,10 +20,10 @@ from agert.utils.files.persistence import read_config
 from .app import CLI
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
     import os
+    from collections.abc import Sequence
 
-    from agert.core.config import Config
+    from agert.core import Config
 
 _C = TypeVar("_C", bound="Config")
 

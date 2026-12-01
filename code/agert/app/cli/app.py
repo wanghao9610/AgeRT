@@ -19,7 +19,7 @@ from rich.table import Table
 from rich.text import Text
 
 from agert.app.base import Interface, settle
-from agert.core.model.schema import Usage
+from agert.core.model import Usage
 from agert.plugins.cli import Answer
 
 from . import render, theme
@@ -36,8 +36,8 @@ if TYPE_CHECKING:
     from agert.configs import CLIConfig
     from agert.core.message import ToolCallBlock, ToolResultBlock
     from agert.plugins.cli import Share
-    from agert.plugins.media.schema import IngestedAttachment
-    from agert.plugins.tool.schema import ToolResult
+    from agert.plugins.media import IngestedAttachment
+    from agert.plugins.tool import ToolResult
 
     from .schema import Change
 

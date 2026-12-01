@@ -8,18 +8,18 @@ calls after interruption (``settle``).
 
 from __future__ import annotations
 
-from abc import abstractmethod
 import asyncio
 import time
+from abc import abstractmethod
 from typing import TYPE_CHECKING, Any, TypeVar
 
 from agert.core import Agent
 from agert.core.hook import Stop
 from agert.core.message import Message, TextBlock, ThinkBlock, ToolResultBlock
-from agert.core.model.schema import Usage
+from agert.core.model import Usage
 from agert.core.registry import MODELS
 from agert.plugins.cli import EDITS, Answer, CLIPlugin, Terminal
-from agert.plugins.media.ingest import ingest_attachment, resolve_at_attachments
+from agert.plugins.media import ingest_attachment, resolve_at_attachments
 from agert.plugins.tool.bash import command_result
 from agert.plugins.tool.file import read_text
 from agert.utils.process.execution import run_process
@@ -30,17 +30,16 @@ from .schema import SHELL, Change, Live
 if TYPE_CHECKING:
     from collections.abc import Coroutine, Sequence
 
-    from agert.app.schema import Pending
-    from agert.configs.cli import CLIConfig
-    from agert.configs.web import WebConfig
-    from agert.core.loop.base import Loop
+    from agert.configs import CLIConfig, WebConfig
+    from agert.core.loop import Loop
     from agert.core.message import ToolCallBlock
-    from agert.core.model.schema import ModelResponse
-    from agert.core.session.base import Session
-    from agert.plugins.cli.base import Command
-    from agert.plugins.cli.schema import Approval
-    from agert.plugins.media.schema import IngestedAttachment
-    from agert.plugins.tool.schema import ToolResult
+    from agert.core.model import ModelResponse
+    from agert.core.session import Session
+    from agert.plugins.cli import Approval, Command
+    from agert.plugins.media import IngestedAttachment
+    from agert.plugins.tool import ToolResult
+
+    from .schema import Pending
 
 _T = TypeVar("_T")
 

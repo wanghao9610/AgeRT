@@ -22,7 +22,7 @@ from rich.text import Text
 from agert.app.base import Interface
 from agert.app.cli import theme
 from agert.app.cli.render import model_name, new_console, title, tokens
-from agert.core.model.schema import Usage
+from agert.core.model import Usage
 from agert.plugins.cli import Answer
 from agert.utils.files.paths import short_path
 
@@ -36,13 +36,12 @@ if TYPE_CHECKING:
     from rich.console import Console
 
     from agert.app.schema import Change
-    from agert.configs.web import WebConfig
+    from agert.configs import WebConfig
     from agert.core.message import ToolCallBlock, ToolResultBlock
-    from agert.core.model.base import Model
-    from agert.plugins.cli.base import Command
-    from agert.plugins.cli.schema import Mode, Share
-    from agert.plugins.media.schema import IngestedAttachment
-    from agert.plugins.tool.schema import ToolResult
+    from agert.core.model import Model
+    from agert.plugins.cli import Command, Mode, Share
+    from agert.plugins.media import IngestedAttachment
+    from agert.plugins.tool import ToolResult
 
     from .server import Page
 

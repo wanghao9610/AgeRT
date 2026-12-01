@@ -8,11 +8,11 @@ permissions require interactive approval.
 from __future__ import annotations
 
 import asyncio
-from contextlib import asynccontextmanager
 import inspect
 import os
 import signal
 import sys
+from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any
 
 from mcp.server.mcpserver import Context, MCPServer
@@ -21,7 +21,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from agert.app.sdk import Client, EventKind, RunError
 from agert.core import Agent
 from agert.plugins.cli import CLIPlugin
-from agert.plugins.media.ingest import build_user_message
+from agert.plugins.media import build_user_message
 
 from .schema import Chat, Reply
 

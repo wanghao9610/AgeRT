@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import io
 import json
-from pathlib import Path
 import time
 from html import escape
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from markdown_it import MarkdownIt
@@ -34,8 +34,8 @@ from agert.app.cli.render import (
 )
 from agert.core.message import MediaBlock
 from agert.plugins.cli import EDITS
-from agert.plugins.media.store import parse_media_uri
-from agert.utils.media.mime import SAFE_INLINE_IMAGE_MIMES
+from agert.plugins.media import parse_media_uri
+from agert.utils.media import SAFE_INLINE_IMAGE_MIMES
 from agert.utils.process.output import COMMAND_RESULT, clip_output
 from agert.utils.text.diff import diff_lines
 from agert.utils.text.formatting import count, duration, visible_controls as visible
@@ -50,10 +50,10 @@ if TYPE_CHECKING:
 
     from agert.app.schema import Change, Live
     from agert.core.message import ToolResultBlock
-    from agert.core.model.schema import Usage
-    from agert.plugins.cli.schema import Share
-    from agert.plugins.media.schema import IngestedAttachment
-    from agert.plugins.tool.schema import ToolResult
+    from agert.core.model import Usage
+    from agert.plugins.cli import Share
+    from agert.plugins.media import IngestedAttachment
+    from agert.plugins.tool import ToolResult
 
 # Character limits for truncated tool results, Pygments highlighting, and live thought previews.
 RESULT_CHARS: int = 50000

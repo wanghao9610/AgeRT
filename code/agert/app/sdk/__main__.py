@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from datetime import datetime
 import json
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from agert.app.launch import add_cwd, prepare_config
@@ -14,8 +14,8 @@ from .client import Client, load_config
 from .schema import EventKind, RunError
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
     import os
+    from collections.abc import Sequence
 
     from agert.core.session import Event
     from agert.plugins.cli import Approval

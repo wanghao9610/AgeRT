@@ -25,11 +25,10 @@ from rich.text import Text
 from agert.core.message import MediaBlock, ThinkBlock, ToolResultBlock
 from agert.plugins.cli import EDITS
 from agert.utils.files.paths import short_path
-from agert.utils.process.output import COMMAND_RESULT as _COMMAND_RESULT
+from agert.utils.process.output import COMMAND_RESULT
 from agert.utils.serialization.json import display_json
 from agert.utils.text.diff import diff_lines
-from agert.utils.text.formatting import count as count, duration as duration
-from agert.utils.text.formatting import visible_controls as _visible_controls
+from agert.utils.text.formatting import count, duration, visible_controls
 from agert.utils.text.terminal import strip_padding
 
 from . import theme
@@ -42,9 +41,9 @@ if TYPE_CHECKING:
 
     from agert.app.schema import Change, Live
     from agert.core.message import Message, ToolCallBlock
-    from agert.core.model.schema import Usage
-    from agert.plugins.cli.schema import Share
-    from agert.plugins.tool.schema import ToolResult
+    from agert.core.model import Usage
+    from agert.plugins.cli import Share
+    from agert.plugins.tool import ToolResult
 
 # Default line caps for inline tool output, diff previews, and live thinking tails.
 OUTPUT_LINES: int = 5
@@ -430,7 +429,7 @@ def tool_result(
         Branch-indented ``Hang`` renderable representing the formatted result.
     """
     text = "".join(getattr(block, "text", f"[{block.kind}]") for block in result.blocks)
-    command = _COMMAND_RESULT.fullmatch(text)
+    command = COMMAND_RESULT.fullmatch(text)
     if command:
         stdout, stderr, status = command.groups()
         parts: list[RenderableType] = (
@@ -501,7 +500,7 @@ def diff(change: Change, limit: int | None = DIFF_LINES) -> Group:
         if number is not None:
             if not line.endswith("\n"):
                 line += " [no newline]"
-            line = _visible_controls(line.removesuffix("\n"))
+            line = visible_controls(line.removesuffix("\n"))
         # Trailing space keeps background-highlighted diff rows visually padded.
         line = f"{number or '':>{width}} {sign} {line.expandtabs(4)} "
         parts.append(Text(line, styles[sign], overflow="fold"))
@@ -530,10 +529,10 @@ def request(
     """
     label, _ = title(name, args)
     if change is not None:
-        path = _visible_controls(str(args.get("path", "")))
+        path = visible_controls(str(args.get("path", "")))
         body: RenderableType = Group(Text(path, "bold"), diff(change, limit))
     elif name in ("bash", "python"):
-        command = _visible_controls(str(args.get(TOOLS[name][1], "")))
+        command = visible_controls(str(args.get(TOOLS[name][1], "")))
         body = _clip_code(command, name, limit)
     else:
         body = _clip_code(json.dumps(args, indent=2), "json", limit)
@@ -654,7 +653,7 @@ def live(state: Live) -> Group:
     # Hide the live thinking preview once visible text starts streaming, while
     # keeping state.thought intact so Interface.model_wrote can flush it on spill.
     if state.first is None and (thought := state.thought.strip()):
-        parts.append(Hang(theme.SPARK, Text(_visible_controls(thought), "thought"), tail=THOUGHT_LINES))
+        parts.append(Hang(theme.SPARK, Text(visible_controls(thought), "thought"), tail=THOUGHT_LINES))
     if state.call is not None:
         parts += ["", tool_call(state.call.name, state.call.args)]
         for name, args in state.children[-3:]:

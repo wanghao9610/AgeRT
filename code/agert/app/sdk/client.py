@@ -14,15 +14,14 @@ import copy
 from typing import TYPE_CHECKING, Any, TypeVar
 
 from agert.app.base import settle
-from agert.core import Agent
+from agert.core import Agent, AgentConfig
 from agert.core.agent.base import _prompt_message
-from agert.core.config import AgentConfig
 from agert.core.hook import Stop
 from agert.core.message import Block, Message, ThinkBlock
-from agert.core.model.schema import Usage
+from agert.core.model import Usage
 from agert.core.session import Event, RunResult
 from agert.plugins.cli import Answer, CLIPlugin, Follower, Permission, TerminalHook
-from agert.plugins.media.ingest import build_user_message
+from agert.plugins.media import build_user_message
 from agert.plugins.replay import ReplayPlugin, Tape
 from agert.plugins.subagent import DEPTH
 from agert.plugins.tool import Tool, ToolPlugin, tool
@@ -32,6 +31,7 @@ from agert.utils.process.callbacks import resolve
 from .schema import EventKind, RunError
 
 if TYPE_CHECKING:
+    import os
     from collections.abc import (
         AsyncIterator,
         Awaitable,
@@ -41,16 +41,15 @@ if TYPE_CHECKING:
         Iterable,
         Sequence,
     )
-    import os
     from types import TracebackType
 
     from agert.core.hook import Hook
     from agert.core.message import ToolCallBlock, ToolResultBlock
-    from agert.core.model.schema import ModelResponse
+    from agert.core.model import ModelResponse
     from agert.core.plugin import Plugin
     from agert.core.session import Session
     from agert.plugins.cli import Approval, Mode
-    from agert.plugins.media.ingest import AttachmentInput
+    from agert.plugins.media import AttachmentInput
 
 _T = TypeVar("_T")
 

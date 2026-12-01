@@ -8,8 +8,8 @@ an agent turn is streaming or executing tools.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass, field
 import time
+from dataclasses import dataclass, field
 from typing import Any
 
 from agert.core.message import ToolCallBlock

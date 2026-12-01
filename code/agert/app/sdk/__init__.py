@@ -8,7 +8,7 @@ and ``RunError`` for event/error handling.
 
 from __future__ import annotations
 
-from agert.plugins.media.schema import Attachment
+from agert.plugins.media import Attachment
 
 from .client import Client, Run, load_config, run, stream
 from .schema import EventKind, RunError
