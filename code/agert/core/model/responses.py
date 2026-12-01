@@ -18,9 +18,10 @@ from agert.core.message import (
     ToolCallBlock,
     ToolResultBlock,
 )
-from agert.core.model.compat import CompatModel
-from agert.core.model.schema import ModelResponse, Usage
 from agert.core.registry import MODELS
+
+from .compat import CompatModel
+from .schema import ModelResponse, Usage
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -28,7 +29,8 @@ if TYPE_CHECKING:
     from openai import AsyncOpenAI
 
     from agert.core.message import Block
-    from agert.core.model.schema import ModelRequest
+
+    from .schema import ModelRequest
 
 
 @MODELS.register("responses")

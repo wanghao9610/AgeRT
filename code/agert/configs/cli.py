@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from agert.core.config import AgentConfig, Config
+from agert.core import AgentConfig, Config
 
 
 @dataclass(kw_only=True)

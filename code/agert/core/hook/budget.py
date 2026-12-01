@@ -10,7 +10,7 @@ from .base import Hook
 from .schema import HookPoint, Stop
 
 if TYPE_CHECKING:
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
 
 @HOOKS.register("budget")

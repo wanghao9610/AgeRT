@@ -14,7 +14,7 @@ from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from agert.core.config import Config
+from agert.core import Config
 
 
 @dataclass(kw_only=True)

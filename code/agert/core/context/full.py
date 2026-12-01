@@ -9,7 +9,7 @@ from agert.core.registry import CONTEXTS
 from .base import Context
 
 if TYPE_CHECKING:
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
     from .schema import ContextView
 

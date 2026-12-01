@@ -8,6 +8,8 @@ importing this package never requires unused third-party client libraries to be
 installed.
 """
 
+from agert.core.model.responses import ResponsesModel
+
 from .claude import ClaudeModel
 from .deepseek import DeepSeekModel
 from .doubao import DoubaoModel
@@ -21,7 +23,6 @@ from .mistral import MistralModel
 from .mock import MockModel
 from .openai import OpenAIModel
 from .qwen import QwenModel
-from ..responses import ResponsesModel
 
 # Explicit public API surface exposed by ``agert.core.model.api``.
 __all__ = [

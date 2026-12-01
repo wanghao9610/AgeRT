@@ -13,7 +13,7 @@ from typing import Any
 
 from agert.core.message import Block, Message
 from agert.core.message.block import to_dict
-from agert.core.model.schema import ModelRequest, Usage
+from agert.core.model import ModelRequest, Usage
 
 
 @dataclass(frozen=True)

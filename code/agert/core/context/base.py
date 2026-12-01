@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from agert.core.message import Message
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
 
 class Context(ABC):

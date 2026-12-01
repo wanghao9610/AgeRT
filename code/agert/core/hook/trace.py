@@ -14,7 +14,7 @@ from .schema import HookPoint
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
 
 @HOOKS.register("trace")

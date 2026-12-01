@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from agert.core.config import AgentConfig, Config
+from agert.core import AgentConfig, Config
 # Keep MCPServer at runtime because agert.utils.serialization.convert.from_dict evaluates
 # dataclass field hints via typing.get_type_hints(cls).
 from agert.plugins.mcp import MCPServer

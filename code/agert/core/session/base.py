@@ -16,17 +16,17 @@ from uuid import uuid4
 
 from agert.core.hook.base import Hooks
 from agert.core.hook.schema import HookPoint, Stop
-from agert.core.loop.schema import StepResult
+from agert.core.loop import StepResult
 from agert.core.message import Message, TextBlock, ToolCallBlock, ToolResultBlock
-from agert.core.model.schema import ModelRequest, Usage
-from agert.core.plugin.schema import Contributor, SessionTool
+from agert.core.model import ModelRequest, Usage
+from agert.core.plugin import Contributor, SessionTool
 
 if TYPE_CHECKING:
     from types import TracebackType
 
-    from agert.core.agent.base import Agent
-    from agert.core.context.base import Context
-    from agert.core.model.base import Model
+    from agert.core.agent import Agent
+    from agert.core.context import Context
+    from agert.core.model import Model
 
 
 class Session:

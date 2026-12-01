@@ -12,7 +12,7 @@ from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING, Any
 
 from agert.core.config import AgentConfig
-from agert.core.hook.schema import Stop
+from agert.core.hook import Stop
 from agert.core.message import Block, Message, TextBlock
 from agert.core.registry import CONTEXTS, HOOKS, LOOPS, MODELS, PLUGINS
 from agert.core.session import RunResult, Session
@@ -20,11 +20,11 @@ from agert.core.session import RunResult, Session
 from .schema import Spec
 
 if TYPE_CHECKING:
-    from agert.core.context.base import Context
-    from agert.core.hook.base import Hook
-    from agert.core.loop.base import Loop
-    from agert.core.model.base import Model
-    from agert.core.plugin.base import Plugin
+    from agert.core.context import Context
+    from agert.core.hook import Hook
+    from agert.core.loop import Loop
+    from agert.core.model import Model
+    from agert.core.plugin import Plugin
 
 
 class Agent:
@@ -154,7 +154,7 @@ class Agent:
             async with session:
                 if attachments:
                     # Lazy import keeps agert.core decoupled from agert.plugins.
-                    from agert.plugins.media.ingest import build_user_message
+                    from agert.plugins.media import build_user_message
 
                     user = await build_user_message(prompt, session, attachments)
                 else:

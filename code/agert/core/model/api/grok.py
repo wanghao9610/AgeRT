@@ -9,9 +9,8 @@ from __future__ import annotations
 
 from typing import Any, ClassVar
 
+from agert.core.model.responses import ResponsesModel
 from agert.core.registry import MODELS
-
-from ..responses import ResponsesModel
 
 
 @MODELS.register("grok")

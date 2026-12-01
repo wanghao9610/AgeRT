@@ -12,7 +12,7 @@ from dataclasses import dataclass
 # field hints via typing.get_type_hints(cls).
 from typing import Any
 
-from agert.core.config import Config
+from agert.core import Config
 
 
 @dataclass(kw_only=True)

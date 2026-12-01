@@ -7,7 +7,7 @@ dependency). Re-exporting it here keeps top-level configuration imports uniform
 for callers.
 """
 
-from agert.core.config import AgentConfig
+from agert.core import AgentConfig
 
 # Explicit public export surface for wildcard and static analysis consumers.
 __all__ = ["AgentConfig"]

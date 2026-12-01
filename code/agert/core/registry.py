@@ -24,10 +24,10 @@ explicitly in this module so the order is visible.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Hashable, Iterable, Iterator, KeysView, Sequence
-from dataclasses import fields, is_dataclass
 import importlib
 import inspect
+from collections.abc import Callable, Hashable, Iterable, Iterator, KeysView, Sequence
+from dataclasses import fields, is_dataclass
 from typing import Any
 
 

@@ -9,11 +9,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from agert.core.context.base import Context
-from agert.core.hook.base import Hook
-from agert.core.loop.base import Loop
-from agert.core.model.base import Model
-from agert.core.plugin.base import Plugin
+from agert.core.context import Context
+from agert.core.hook import Hook
+from agert.core.loop import Loop
+from agert.core.model import Model
+from agert.core.plugin import Plugin
 
 
 @dataclass(frozen=True)

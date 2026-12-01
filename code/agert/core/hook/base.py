@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 from .schema import REPLACEABLE, HookPoint
 
 if TYPE_CHECKING:
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
 
 class Hook:

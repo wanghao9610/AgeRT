@@ -12,8 +12,8 @@ from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Any, Protocol
 
 if TYPE_CHECKING:
-    from agert.core.message.base import Block
-    from agert.core.session.base import Session
+    from agert.core.message import Block
+    from agert.core.session import Session
 
 
 class ToolOutput(Protocol):

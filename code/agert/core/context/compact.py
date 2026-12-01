@@ -6,10 +6,10 @@ import json
 import math
 from typing import TYPE_CHECKING, Any
 
-from agert.core.hook.schema import HookPoint
+from agert.core.hook import HookPoint
 from agert.core.message import MediaBlock, Message, TextBlock, ToolResultBlock
 from agert.core.message.block import to_dict as block_to_dict
-from agert.core.model.schema import ModelRequest
+from agert.core.model import ModelRequest
 from agert.core.registry import CONTEXTS
 
 from .base import Context
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from agert.core.message import Block
-    from agert.core.session.base import Session
+    from agert.core.session import Session
 
     from .schema import ContextView
 
