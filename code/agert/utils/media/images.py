@@ -7,11 +7,11 @@ preserving EXIF-upright visual coordinates consistently across ``inspect_image``
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass
 import io
 import math
 import struct
+from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from .mime import SAFE_INLINE_IMAGE_MIMES, detect_mime
@@ -20,7 +20,9 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
 # User-facing installation guidance raised when Pillow is absent.
-_INSTALL_HINT = "Image processing requires 'Pillow'. Install with: pip install 'agert[media]'"
+_INSTALL_HINT = (
+    "Image processing requires 'Pillow'. Install with: pip install 'agert[media]'"
+)
 
 
 @dataclass(frozen=True)
@@ -71,7 +73,11 @@ def _sniff_dimensions(data: bytes, mime: str) -> tuple[int, int]:
         unsupported.
     """
     # PNG IHDR chunk starts at byte 16 with big-endian (width, height).
-    if mime == "image/png" and len(data) >= 24 and data.startswith(b"\x89PNG\r\n\x1a\n"):
+    if (
+        mime == "image/png"
+        and len(data) >= 24
+        and data.startswith(b"\x89PNG\r\n\x1a\n")
+    ):
         w, h = struct.unpack(">II", data[16:24])
         return int(w), int(h)
     # GIF logical screen descriptor stores little-endian (width, height) at bytes 6..10.
@@ -99,10 +105,25 @@ def _sniff_dimensions(data: bytes, mime: str) -> tuple[int, int]:
             seg_len = struct.unpack(">H", data[pos : pos + 2])[0]
             if seg_len < 2 or pos + seg_len > n:
                 break
-            if marker in (
-                0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
-                0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF,
-            ) and seg_len >= 7:
+            if (
+                marker
+                in (
+                    0xC0,
+                    0xC1,
+                    0xC2,
+                    0xC3,
+                    0xC5,
+                    0xC6,
+                    0xC7,
+                    0xC9,
+                    0xCA,
+                    0xCB,
+                    0xCD,
+                    0xCE,
+                    0xCF,
+                )
+                and seg_len >= 7
+            ):
                 h, w = struct.unpack(">HH", data[pos + 3 : pos + 7])
                 return int(w), int(h)
             pos += seg_len
@@ -157,7 +178,9 @@ def _encode_pil(img: Any, preferred_mime: str = "image/jpeg") -> tuple[bytes, st
     elif img.mode == "I":
         lo, hi = img.getextrema()
         span = (hi - lo) if hi > lo else 1
-        img = img.point(lambda p, lo=lo, span=span: (p - lo) * (255.0 / span)).convert("L")
+        img = img.point(lambda p, lo=lo, span=span: (p - lo) * (255.0 / span)).convert(
+            "L"
+        )
     has_alpha = img.mode in ("RGBA", "LA", "PA") or "transparency" in img.info
     if has_alpha or preferred_mime == "image/png":
         if has_alpha:
@@ -263,7 +286,11 @@ def prepare_image_for_model(
         width, height = img.size
 
     # Keep PNG for small/transparent graphics, JPEG for large opaque photos.
-    preferred = "image/png" if detected == "image/png" and width * height <= 1_000_000 else "image/jpeg"
+    preferred = (
+        "image/png"
+        if detected == "image/png" and width * height <= 1_000_000
+        else "image/jpeg"
+    )
     out_bytes, out_mime = _encode_pil(img, preferred_mime=preferred)
     return out_bytes, out_mime, (width, height)
 
@@ -297,11 +324,19 @@ def crop_image(
         raise ValueError(f"max_edge must be >= 1, got {max_edge!r}")
     if unit not in ("normalized", "pixels"):
         raise ValueError(f"unit must be 'normalized' or 'pixels', got {unit!r}")
-    if isinstance(box, (str, bytes, bytearray, Mapping)) or not hasattr(box, "__len__") or len(box) != 4:
+    if (
+        isinstance(box, (str, bytes, bytearray, Mapping))
+        or not hasattr(box, "__len__")
+        or len(box) != 4
+    ):
         raise ValueError("crop must be a 4-element list [x1, y1, x2, y2]")
     coords = []
     for v in box:
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        if (
+            isinstance(v, bool)
+            or not isinstance(v, (int, float))
+            or not math.isfinite(v)
+        ):
             raise ValueError(f"crop coordinates must be finite numbers, got {box!r}")
         coords.append(float(v))
     x1, y1, x2, y2 = coords
@@ -313,7 +348,12 @@ def crop_image(
     orig_w, orig_h = img.size
 
     if unit == "normalized":
-        if not (0.0 <= x1 <= 1.0 and 0.0 <= y1 <= 1.0 and 0.0 <= x2 <= 1.0 and 0.0 <= y2 <= 1.0):
+        if not (
+            0.0 <= x1 <= 1.0
+            and 0.0 <= y1 <= 1.0
+            and 0.0 <= x2 <= 1.0
+            and 0.0 <= y2 <= 1.0
+        ):
             raise ValueError(
                 "normalized crop coordinates must be within [0, 1]; pass unit='pixels' for pixel coordinates"
             )
@@ -342,6 +382,10 @@ def crop_image(
         width, height = cropped.size
 
     detected = detect_mime(data)
-    preferred = "image/png" if detected == "image/png" and width * height <= 1_000_000 else "image/jpeg"
+    preferred = (
+        "image/png"
+        if detected == "image/png" and width * height <= 1_000_000
+        else "image/jpeg"
+    )
     out_bytes, out_mime = _encode_pil(cropped, preferred_mime=preferred)
     return out_bytes, out_mime, (px1, py1, px2, py2), (width, height)

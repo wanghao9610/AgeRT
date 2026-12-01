@@ -7,8 +7,8 @@ local memory lookup (``agert.plugins.memory.dict``) and local paragraph search
 
 from __future__ import annotations
 
-from collections import Counter
 import re
+from collections import Counter
 
 
 def terms(text: str) -> Counter[str]:

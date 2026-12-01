@@ -11,10 +11,10 @@ from __future__ import annotations
 
 import asyncio
 import codecs
-from collections.abc import Awaitable, Callable, Mapping, Sequence
 import operator
 import os
 import signal
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from typing import Any
 
 from .output import _truncated

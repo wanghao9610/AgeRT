@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable
 import inspect
+from collections.abc import Awaitable
 from typing import TypeVar
 
 _T = TypeVar("_T")

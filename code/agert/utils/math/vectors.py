@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 import math
+from collections.abc import Sequence
 
 
 def cosine_similarity(a: Sequence[float], b: Sequence[float]) -> float:

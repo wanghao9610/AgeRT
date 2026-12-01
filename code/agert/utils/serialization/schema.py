@@ -7,9 +7,9 @@ declarations (used by ``agert.plugins.tool.func.FuncTool``).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
 import functools
 import inspect
+from collections.abc import Callable, Iterable, Sequence
 from types import NoneType, UnionType
 from typing import Any, Literal, Union, get_args, get_origin
 
@@ -66,7 +66,11 @@ def annotation_schema(annotation: Any) -> dict[str, Any]:
             "maxItems": len(args),
         }
     if origin in (list, Sequence):
-        return {"type": "array", "items": annotation_schema(args[0])} if args else {"type": "array"}
+        return (
+            {"type": "array", "items": annotation_schema(args[0])}
+            if args
+            else {"type": "array"}
+        )
     if origin is dict:
         return (
             {"type": "object", "additionalProperties": annotation_schema(args[1])}
@@ -130,10 +134,15 @@ def function_schema(
     for name, param in inspect.signature(fn).parameters.items():
         if name in excluded:
             continue
-        if param.kind in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD):
+        if param.kind in (
+            inspect.Parameter.VAR_POSITIONAL,
+            inspect.Parameter.VAR_KEYWORD,
+        ):
             continue
         if param.kind is inspect.Parameter.POSITIONAL_ONLY:
-            raise ValueError(f"positional-only parameter {name!r} cannot be passed by keyword")
+            raise ValueError(
+                f"positional-only parameter {name!r} cannot be passed by keyword"
+            )
         annotation = _eval_annotation(param.annotation, fn)
         properties[name] = annotation_schema(annotation)
         if param.default is inspect.Parameter.empty:
@@ -157,7 +166,10 @@ def command_parameters(name: str, timeout: float) -> dict[str, Any]:
         "type": "object",
         "properties": {
             name: {"type": "string"},
-            "timeout": {"type": "number", "description": f"Seconds; default {timeout:g}."},
+            "timeout": {
+                "type": "number",
+                "description": f"Seconds; default {timeout:g}.",
+            },
         },
         "required": [name],
     }

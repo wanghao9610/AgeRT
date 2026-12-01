@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import io
 import mimetypes
-from pathlib import Path
 import zipfile
+from pathlib import Path
 
 # Supported rich-attachment extensions grouped by modality.
 IMAGE_EXTS: frozenset[str] = frozenset(

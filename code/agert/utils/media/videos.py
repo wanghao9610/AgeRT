@@ -7,12 +7,12 @@ longer clips seek per target timestamp to avoid decoding entire videos.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import io
 import math
 import os
-from pathlib import Path
 import tempfile
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 # User-facing installation guidance raised when neither PyAV nor OpenCV is present.
