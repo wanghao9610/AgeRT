@@ -12,6 +12,12 @@
 
 **语言：** [English](README.md) | 简体中文
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/srcs/agert-showcase-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/srcs/agert-showcase-light.svg">
+  <img alt="AgeRT 动态概览：极简无状态内核、内置插件经延迟注册表挂载、同一份配置驱动 CLI / Web UI / MCP / SDK、模型后端在云端 API 与本地 SGLang / vLLM 服务之间切换" src="docs/srcs/agert-showcase-light.svg">
+</picture>
+
 **AgeRT**（`agert`）是一个极简内核的 Python 智能体运行时，执行循环之外的所有能力都以插件实现。内核只负责无状态的智能体规格、相互隔离的会话，以及可替换的执行原语（`Loop`、`Context`、`Hooks`）；工具、沙箱、权限审批与斜杠命令、子智能体、MCP 客户端、技能、记忆、检索、媒体、工具调用解析与会话回放全部作为 `Plugin` 写入配置。各类组件统一通过延迟注册表按需加载，同一份配置可运行在多个前端（**CLI**、**Web UI**、**MCP**、**SDK**）背后，后端支持多种云端 API，以及部署在 NVIDIA CUDA 或昇腾（Ascend）NPU 主机上的 **SGLang** / **vLLM** 推理服务。
 
 ## 目录
@@ -135,7 +141,7 @@ asyncio.run(main())
 ├── docs/
 │   ├── htmls/                   # 交互式项目概览页（agert.html / agert_zh.html）
 │   ├── mds/agert-project/       # 项目指南（英 / 中）
-│   └── srcs/                    # 项目图标与矢量架构图（SVG）
+│   └── srcs/                    # 项目图标、矢量架构图与动态概览图（SVG）
 └── inits/                       # 本地模型权重；`run.sh serve` 优先从这里读取
 ```
 

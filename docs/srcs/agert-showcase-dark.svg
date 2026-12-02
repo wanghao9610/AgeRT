@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" aria-labelledby="t d">
+  <title id="t">AgeRT — minimal core, everything is a plugin, one config for every front end and model</title>
+  <desc id="d">Animated overview: a minimal stateless core (Agent, Session, Loop, Context, Hooks); eleven built-in plugins attach from lazy registries; one config drives the CLI, Web UI, MCP server, and Python SDK; model backends switch between cloud APIs and local SGLang or vLLM servers on NVIDIA CUDA or Ascend NPU.</desc>
+  <defs>
+    <linearGradient id="blend" x1="0" y1="0" x2="12" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2bb3a3"/><stop offset="1" stop-color="#8b83f0"/>
+    </linearGradient>
+    <path id="logo" fill="url(#blend)" d="M5 0h2v2H5zM4 2h4v2H4zM3 4h2v2H3zM7 4h2v2H7zM2 6h2v2H2zM8 6h2v2H8zM1 8h10v2H1zM0 10h3v2H0zM9 10h3v2H9z"/>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+      .mono, .core-title, .prim-text, .chip-text, .card-cmd, .bus-text, .note, .step, .item-tag,
+      .hw-text, .cfg-text, .ico-text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
+      .frame { fill: #0d1117; stroke: #30363d; stroke-width: 1.5; }
+      .headline { font-size: 24px; font-weight: 700; fill: #f0f6fc; letter-spacing: -0.01em; }
+      .subline { font-size: 13px; fill: #8b949e; }
+      .cap { opacity: 0; }
+      .track { fill: #30363d; }
+      .bar { fill: #35c2b1; transform-box: fill-box; transform-origin: 0 50%; }
+      .step { font-size: 10.5px; fill: #8b949e; }
+      .step-on { fill: #f0f6fc; }
+      .core-box { fill: #35c2b1; fill-opacity: 0.12; stroke: #35c2b1; stroke-width: 1.6; }
+      .tile-accent { fill: #0d1117; stroke: #35c2b1; stroke-opacity: 0.55; stroke-width: 1.2; }
+      .core-title { font-size: 15px; font-weight: 700; fill: #f0f6fc; }
+      .core-sub { font-size: 11.5px; fill: #8b949e; }
+      .prim { fill: #0d1117; stroke: #35c2b1; stroke-opacity: 0.7; stroke-width: 1.2; }
+      .prim-ghost { fill: #0d1117; stroke: #35c2b1; stroke-opacity: 0.3; stroke-width: 1; }
+      .prim-text { font-size: 12.5px; font-weight: 600; fill: #f0f6fc; text-anchor: middle; }
+      .bus-line { stroke: #30363d; stroke-width: 1.4; stroke-dasharray: 5 4; fill: none; }
+      .bus-pill { fill: #0d1117; stroke: #30363d; stroke-width: 1.2; }
+      .bus-text { font-size: 10.5px; fill: #8b949e; text-anchor: middle; }
+      .panel { fill: #161b22; stroke: #30363d; stroke-width: 1.3; }
+      .sec-label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; }
+      .sec-good { fill: #4cc07d; }
+      .sec-warn { fill: #dfa94c; }
+      .note { font-size: 10.5px; fill: #8b949e; text-anchor: end; }
+      #slots { opacity: 0; }
+      .slot { fill: none; stroke: #3d4654; stroke-width: 1.1; stroke-dasharray: 4 3; }
+      .chip { fill: #4cc07d; fill-opacity: 0.12; stroke: #4cc07d; stroke-opacity: 0.75; stroke-width: 1.2; }
+      .chip-dot { fill: #4cc07d; }
+      .chip-text { font-size: 12.5px; font-weight: 600; fill: #f0f6fc; }
+      .own { fill: #0d1117; stroke: #4cc07d; stroke-opacity: 0.7; stroke-width: 1.2; stroke-dasharray: 4 3; }
+      .own-text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12px; font-weight: 600; fill: #4cc07d; text-anchor: middle; }
+      .ring { fill: none; stroke-width: 2; opacity: 0; }
+      .ring-good { stroke: #4cc07d; }
+      .link { transform-box: fill-box; }
+      .link-up { transform-origin: 50% 100%; }
+      .link-down { transform-origin: 50% 0%; }
+      .link-iris { fill: #9d96f5; }
+      .link-good { fill: #4cc07d; }
+      .link-warn { fill: #dfa94c; }
+      .card { fill: #161b22; stroke: #9d96f5; stroke-opacity: 0.6; stroke-width: 1.3; }
+      .tile-iris { fill: #9d96f5; fill-opacity: 0.12; stroke: #9d96f5; stroke-opacity: 0.5; stroke-width: 1; }
+      .ico-iris { fill: none; stroke: #9d96f5; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+      .ico-text { font-size: 12px; font-weight: 700; fill: #9d96f5; text-anchor: middle; }
+      .card-title { font-size: 13.5px; font-weight: 700; fill: #f0f6fc; }
+      .card-cmd { font-size: 11px; fill: #8b949e; }
+      .cfg-pill { fill: #0d1117; stroke: #9d96f5; stroke-width: 1.3; }
+      .cfg-text { font-size: 10.5px; font-weight: 600; fill: #9d96f5; text-anchor: middle; }
+      .item { fill: #0d1117; stroke: #30363d; stroke-width: 1.2; }
+      .item-title { font-size: 13px; font-weight: 700; fill: #f0f6fc; }
+      .item-tag { font-size: 10.5px; fill: #8b949e; text-anchor: end; }
+      .sel { fill: #dfa94c; fill-opacity: 0.12; stroke: #dfa94c; stroke-width: 1.8; opacity: 0; }
+      .hw { fill: none; stroke: #30363d; stroke-width: 1.1; }
+      .hw-on { fill: #dfa94c; fill-opacity: 0.12; stroke: #dfa94c; stroke-width: 1.4; opacity: 0; }
+      .hw-text { font-size: 10px; font-weight: 600; fill: #c9d1d9; text-anchor: middle; }
+      .pulse { opacity: 0; }
+      .dot-iris { fill: #9d96f5; } .glow-iris { fill: #9d96f5; opacity: 0.25; }
+      .dot-good { fill: #4cc07d; } .glow-good { fill: #4cc07d; opacity: 0.25; }
+      .dot-warn { fill: #dfa94c; } .glow-warn { fill: #dfa94c; opacity: 0.25; }
+
+      /* One shared 18s loop; each element's keyframes are percentages of it. */
+      @keyframes cap0{0.000%{opacity:0;transform:translate(0px,6px)}1.667%{opacity:0;transform:translate(0px,6px)}3.611%{opacity:1;transform:none}16.667%{opacity:1;transform:none}18.611%{opacity:0;transform:translate(0px,-6px)}100.000%{opacity:0;transform:translate(0px,-6px)}}
+      #cap0{animation:cap0 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes cap1{0.000%{opacity:0;transform:translate(0px,6px)}18.333%{opacity:0;transform:translate(0px,6px)}20.278%{opacity:1;transform:none}38.889%{opacity:1;transform:none}40.833%{opacity:0;transform:translate(0px,-6px)}100.000%{opacity:0;transform:translate(0px,-6px)}}
+      #cap1{animation:cap1 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes cap2{0.000%{opacity:0;transform:translate(0px,6px)}40.556%{opacity:0;transform:translate(0px,6px)}42.500%{opacity:1;transform:none}57.778%{opacity:1;transform:none}59.722%{opacity:0;transform:translate(0px,-6px)}100.000%{opacity:0;transform:translate(0px,-6px)}}
+      #cap2{animation:cap2 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes cap3{0.000%{opacity:0;transform:translate(0px,6px)}59.444%{opacity:0;transform:translate(0px,6px)}61.389%{opacity:1;transform:none}83.333%{opacity:1;transform:none}85.278%{opacity:0;transform:translate(0px,-6px)}100.000%{opacity:0;transform:translate(0px,-6px)}}
+      #cap3{animation:cap3 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes capf{0.000%{opacity:0;transform:translate(0px,6px)}85.000%{opacity:0;transform:translate(0px,6px)}87.222%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #capf{animation:capf 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes bar0{0.000%{transform:scaleX(0)}1.667%{transform:scaleX(0)}17.778%{transform:scaleX(1)}100.000%{transform:scaleX(1)}}
+      #bar0{animation:bar0 18s linear infinite}
+      @keyframes stp0{0.000%{opacity:0}1.667%{opacity:0}3.333%{opacity:1}100.000%{opacity:1}}
+      #stp0{animation:stp0 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes bar1{0.000%{transform:scaleX(0)}17.778%{transform:scaleX(0)}40.000%{transform:scaleX(1)}100.000%{transform:scaleX(1)}}
+      #bar1{animation:bar1 18s linear infinite}
+      @keyframes stp1{0.000%{opacity:0}17.778%{opacity:0}19.444%{opacity:1}100.000%{opacity:1}}
+      #stp1{animation:stp1 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes bar2{0.000%{transform:scaleX(0)}40.000%{transform:scaleX(0)}58.889%{transform:scaleX(1)}100.000%{transform:scaleX(1)}}
+      #bar2{animation:bar2 18s linear infinite}
+      @keyframes stp2{0.000%{opacity:0}40.000%{opacity:0}41.667%{opacity:1}100.000%{opacity:1}}
+      #stp2{animation:stp2 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes bar3{0.000%{transform:scaleX(0)}58.889%{transform:scaleX(0)}84.444%{transform:scaleX(1)}100.000%{transform:scaleX(1)}}
+      #bar3{animation:bar3 18s linear infinite}
+      @keyframes stp3{0.000%{opacity:0}58.889%{opacity:0}60.556%{opacity:1}100.000%{opacity:1}}
+      #stp3{animation:stp3 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes core{0.000%{opacity:0;transform:translate(0px,12px)}2.222%{opacity:0;transform:translate(0px,12px)}5.278%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #core{animation:core 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes prim0{0.000%{opacity:0;transform:translate(0px,8px)}5.556%{opacity:0;transform:translate(0px,8px)}8.056%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #prim0{animation:prim0 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes prim1{0.000%{opacity:0;transform:translate(0px,8px)}6.944%{opacity:0;transform:translate(0px,8px)}9.444%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #prim1{animation:prim1 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes prim2{0.000%{opacity:0;transform:translate(0px,8px)}8.333%{opacity:0;transform:translate(0px,8px)}10.833%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #prim2{animation:prim2 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes prim3{0.000%{opacity:0;transform:translate(0px,8px)}9.722%{opacity:0;transform:translate(0px,8px)}12.222%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #prim3{animation:prim3 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes prim4{0.000%{opacity:0;transform:translate(0px,8px)}11.111%{opacity:0;transform:translate(0px,8px)}13.611%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #prim4{animation:prim4 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes bus{0.000%{opacity:0;transform:translate(0px,0px)}18.333%{opacity:0;transform:translate(0px,0px)}20.556%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #bus{animation:bus 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes lnkp{0.000%{opacity:0;transform:scaleY(0)}18.333%{opacity:1;transform:scaleY(0)}21.111%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #lnkp{animation:lnkp 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes plgp{0.000%{opacity:0;transform:translate(0px,10px)}18.889%{opacity:0;transform:translate(0px,10px)}21.389%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #plgp{animation:plgp 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes chip0{0.000%{opacity:0;transform:translate(0px,16px)}21.667%{opacity:0;transform:translate(0px,16px)}23.889%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #chip0{animation:chip0 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes ring0{0.000%{opacity:0}23.444%{opacity:0}23.889%{opacity:0.9}26.500%{opacity:0}100.000%{opacity:0}}
+      #ring0{animation:ring0 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes chip1{0.000%{opacity:0;transform:translate(0px,16px)}23.167%{opacity:0;transform:translate(0px,16px)}25.389%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #chip1{animation:chip1 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes ring1{0.000%{opacity:0}24.944%{opacity:0}25.389%{opacity:0.9}28.000%{opacity:0}100.000%{opacity:0}}
+      #ring1{animation:ring1 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes chip2{0.000%{opacity:0;transform:translate(0px,16px)}24.667%{opacity:0;transform:translate(0px,16px)}26.889%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #chip2{animation:chip2 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes ring2{0.000%{opacity:0}26.444%{opacity:0}26.889%{opacity:0.9}29.500%{opacity:0}100.000%{opacity:0}}
+      #ring2{animation:ring2 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes chip3{0.000%{opacity:0;transform:translate(0px,16px)}26.167%{opacity:0;transform:translate(0px,16px)}28.389%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #chip3{animation:chip3 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes ring3{0.000%{opacity:0}27.944%{opacity:0}28.389%{opacity:0.9}31.000%{opacity:0}100.000%{opacity:0}}
+      #ring3{animation:ring3 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes chip4{0.000%{opacity:0;transform:translate(0px,16px)}27.667%{opacity:0;transform:translate(0px,16px)}29.889%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #chip4{animation:chip4 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes ring4{0.000%{opacity:0}29.444%{opacity:0}29.889%{opacity:0.9}32.500%{opacity:0}100.000%{opacity:0}}
+      #ring4{animation:ring4 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes chip5{0.000%{opacity:0;transform:translate(0px,16px)}29.167%{opacity:0;transform:translate(0px,16px)}31.389%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #chip5{animation:chip5 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes ring5{0.000%{opacity:0}30.944%{opacity:0}31.389%{opacity:0.9}34.000%{opacity:0}100.000%{opacity:0}}
+      #ring5{animation:ring5 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes chip6{0.000%{opacity:0;transform:translate(0px,16px)}30.667%{opacity:0;transform:translate(0px,16px)}32.889%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #chip6{animation:chip6 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes ring6{0.000%{opacity:0}32.444%{opacity:0}32.889%{opacity:0.9}35.500%{opacity:0}100.000%{opacity:0}}
+      #ring6{animation:ring6 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes chip7{0.000%{opacity:0;transform:translate(0px,16px)}32.167%{opacity:0;transform:translate(0px,16px)}34.389%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #chip7{animation:chip7 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes ring7{0.000%{opacity:0}33.944%{opacity:0}34.389%{opacity:0.9}37.000%{opacity:0}100.000%{opacity:0}}
+      #ring7{animation:ring7 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes chip8{0.000%{opacity:0;transform:translate(0px,16px)}33.667%{opacity:0;transform:translate(0px,16px)}35.889%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #chip8{animation:chip8 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes ring8{0.000%{opacity:0}35.444%{opacity:0}35.889%{opacity:0.9}38.500%{opacity:0}100.000%{opacity:0}}
+      #ring8{animation:ring8 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes chip9{0.000%{opacity:0;transform:translate(0px,16px)}35.167%{opacity:0;transform:translate(0px,16px)}37.389%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #chip9{animation:chip9 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes ring9{0.000%{opacity:0}36.944%{opacity:0}37.389%{opacity:0.9}40.000%{opacity:0}100.000%{opacity:0}}
+      #ring9{animation:ring9 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes chip10{0.000%{opacity:0;transform:translate(0px,16px)}36.667%{opacity:0;transform:translate(0px,16px)}38.889%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #chip10{animation:chip10 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes ring10{0.000%{opacity:0}38.444%{opacity:0}38.889%{opacity:0.9}41.500%{opacity:0}100.000%{opacity:0}}
+      #ring10{animation:ring10 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes slots{0.000%{opacity:0;transform:translate(0px,0px)}20.000%{opacity:0;transform:translate(0px,0px)}21.944%{opacity:1;transform:none}39.167%{opacity:1;transform:none}41.111%{opacity:0;transform:translate(0px,0px)}100.000%{opacity:0;transform:translate(0px,0px)}}
+      #slots{animation:slots 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes own{0.000%{opacity:0;transform:translate(0px,0px)}38.722%{opacity:0;transform:translate(0px,0px)}40.944%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #own{animation:own 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes cfg{0.000%{opacity:0;transform:translate(0px,4px)}40.833%{opacity:0;transform:translate(0px,4px)}43.056%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #cfg{animation:cfg 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes lnkf0{0.000%{opacity:0;transform:scaleY(0)}41.111%{opacity:1;transform:scaleY(0)}43.611%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #lnkf0{animation:lnkf0 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes fe0{0.000%{opacity:0;transform:translate(0px,12px)}41.944%{opacity:0;transform:translate(0px,12px)}44.444%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #fe0{animation:fe0 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes pf0{0.000%{opacity:0;transform:translate(0px,0px)}46.667%{opacity:0;transform:translate(0px,0px)}47.333%{opacity:1;transform:translate(0px,-9.2px)}49.333%{opacity:1;transform:translate(0px,-36.8px)}50.000%{opacity:0;transform:translate(0px,-46px)}50.056%{opacity:0;transform:translate(0px,0px)}51.667%{opacity:0;transform:translate(0px,0px)}52.333%{opacity:1;transform:translate(0px,-9.2px)}54.333%{opacity:1;transform:translate(0px,-36.8px)}55.000%{opacity:0;transform:translate(0px,-46px)}55.056%{opacity:0;transform:translate(0px,0px)}86.667%{opacity:0;transform:translate(0px,0px)}87.333%{opacity:1;transform:translate(0px,-9.2px)}89.333%{opacity:1;transform:translate(0px,-36.8px)}90.000%{opacity:0;transform:translate(0px,-46px)}90.056%{opacity:0;transform:translate(0px,0px)}100.000%{opacity:0;transform:translate(0px,0px)}}
+      #pf0{animation:pf0 18s linear infinite}
+      @keyframes lnkf1{0.000%{opacity:0;transform:scaleY(0)}41.111%{opacity:1;transform:scaleY(0)}43.611%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #lnkf1{animation:lnkf1 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes fe1{0.000%{opacity:0;transform:translate(0px,12px)}43.056%{opacity:0;transform:translate(0px,12px)}45.556%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #fe1{animation:fe1 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes pf1{0.000%{opacity:0;transform:translate(0px,0px)}46.667%{opacity:0;transform:translate(0px,0px)}47.333%{opacity:1;transform:translate(0px,-9.2px)}49.333%{opacity:1;transform:translate(0px,-36.8px)}50.000%{opacity:0;transform:translate(0px,-46px)}50.056%{opacity:0;transform:translate(0px,0px)}51.667%{opacity:0;transform:translate(0px,0px)}52.333%{opacity:1;transform:translate(0px,-9.2px)}54.333%{opacity:1;transform:translate(0px,-36.8px)}55.000%{opacity:0;transform:translate(0px,-46px)}55.056%{opacity:0;transform:translate(0px,0px)}86.667%{opacity:0;transform:translate(0px,0px)}87.333%{opacity:1;transform:translate(0px,-9.2px)}89.333%{opacity:1;transform:translate(0px,-36.8px)}90.000%{opacity:0;transform:translate(0px,-46px)}90.056%{opacity:0;transform:translate(0px,0px)}100.000%{opacity:0;transform:translate(0px,0px)}}
+      #pf1{animation:pf1 18s linear infinite}
+      @keyframes lnkf2{0.000%{opacity:0;transform:scaleY(0)}41.111%{opacity:1;transform:scaleY(0)}43.611%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #lnkf2{animation:lnkf2 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes fe2{0.000%{opacity:0;transform:translate(0px,12px)}44.167%{opacity:0;transform:translate(0px,12px)}46.667%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #fe2{animation:fe2 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes pf2{0.000%{opacity:0;transform:translate(0px,0px)}46.667%{opacity:0;transform:translate(0px,0px)}47.333%{opacity:1;transform:translate(0px,-9.2px)}49.333%{opacity:1;transform:translate(0px,-36.8px)}50.000%{opacity:0;transform:translate(0px,-46px)}50.056%{opacity:0;transform:translate(0px,0px)}51.667%{opacity:0;transform:translate(0px,0px)}52.333%{opacity:1;transform:translate(0px,-9.2px)}54.333%{opacity:1;transform:translate(0px,-36.8px)}55.000%{opacity:0;transform:translate(0px,-46px)}55.056%{opacity:0;transform:translate(0px,0px)}86.667%{opacity:0;transform:translate(0px,0px)}87.333%{opacity:1;transform:translate(0px,-9.2px)}89.333%{opacity:1;transform:translate(0px,-36.8px)}90.000%{opacity:0;transform:translate(0px,-46px)}90.056%{opacity:0;transform:translate(0px,0px)}100.000%{opacity:0;transform:translate(0px,0px)}}
+      #pf2{animation:pf2 18s linear infinite}
+      @keyframes lnkf3{0.000%{opacity:0;transform:scaleY(0)}41.111%{opacity:1;transform:scaleY(0)}43.611%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #lnkf3{animation:lnkf3 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes fe3{0.000%{opacity:0;transform:translate(0px,12px)}45.278%{opacity:0;transform:translate(0px,12px)}47.778%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #fe3{animation:fe3 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes pf3{0.000%{opacity:0;transform:translate(0px,0px)}46.667%{opacity:0;transform:translate(0px,0px)}47.333%{opacity:1;transform:translate(0px,-9.2px)}49.333%{opacity:1;transform:translate(0px,-36.8px)}50.000%{opacity:0;transform:translate(0px,-46px)}50.056%{opacity:0;transform:translate(0px,0px)}51.667%{opacity:0;transform:translate(0px,0px)}52.333%{opacity:1;transform:translate(0px,-9.2px)}54.333%{opacity:1;transform:translate(0px,-36.8px)}55.000%{opacity:0;transform:translate(0px,-46px)}55.056%{opacity:0;transform:translate(0px,0px)}86.667%{opacity:0;transform:translate(0px,0px)}87.333%{opacity:1;transform:translate(0px,-9.2px)}89.333%{opacity:1;transform:translate(0px,-36.8px)}90.000%{opacity:0;transform:translate(0px,-46px)}90.056%{opacity:0;transform:translate(0px,0px)}100.000%{opacity:0;transform:translate(0px,0px)}}
+      #pf3{animation:pf3 18s linear infinite}
+      @keyframes lnkm{0.000%{opacity:0;transform:scaleY(0)}59.722%{opacity:1;transform:scaleY(0)}62.500%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #lnkm{animation:lnkm 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes mdlp{0.000%{opacity:0;transform:translate(0px,10px)}60.278%{opacity:0;transform:translate(0px,10px)}62.778%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #mdlp{animation:mdlp 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes sel{0.000%{opacity:0;transform:translate(0px,0px)}65.278%{opacity:0;transform:translate(0px,0px)}66.389%{opacity:1;transform:translate(0px,0px)}71.389%{opacity:1;transform:translate(0px,0px)}72.778%{opacity:1;transform:translate(0px,34px)}77.500%{opacity:1;transform:translate(0px,34px)}78.889%{opacity:1;transform:translate(0px,68px)}83.611%{opacity:1;transform:translate(0px,68px)}85.278%{opacity:0;transform:translate(0px,68px)}100.000%{opacity:0;transform:translate(0px,68px)}}
+      #sel{animation:sel 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes mdl0{0.000%{opacity:0;transform:translate(0px,8px)}61.389%{opacity:0;transform:translate(0px,8px)}63.889%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #mdl0{animation:mdl0 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes mdl1{0.000%{opacity:0;transform:translate(0px,8px)}62.500%{opacity:0;transform:translate(0px,8px)}65.000%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #mdl1{animation:mdl1 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes mdl2{0.000%{opacity:0;transform:translate(0px,8px)}63.611%{opacity:0;transform:translate(0px,8px)}66.111%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #mdl2{animation:mdl2 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes hw{0.000%{opacity:0;transform:translate(0px,6px)}64.722%{opacity:0;transform:translate(0px,6px)}67.222%{opacity:1;transform:none}100.000%{opacity:1;transform:none}}
+      #hw{animation:hw 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes hwon0{0.000%{opacity:0}72.778%{opacity:0}73.222%{opacity:1}74.694%{opacity:1}75.139%{opacity:0}78.889%{opacity:0}79.333%{opacity:1}80.806%{opacity:1}81.250%{opacity:0}100.000%{opacity:0}}
+      #hwon0{animation:hwon0 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes hwon1{0.000%{opacity:0}75.139%{opacity:0}75.583%{opacity:1}77.500%{opacity:1}77.944%{opacity:0}81.250%{opacity:0}81.694%{opacity:1}83.611%{opacity:1}84.056%{opacity:0}100.000%{opacity:0}}
+      #hwon1{animation:hwon1 18s cubic-bezier(.2,.8,.2,1) infinite}
+      @keyframes pm{0.000%{opacity:0;transform:translate(0px,0px)}65.278%{opacity:0;transform:translate(0px,0px)}65.944%{opacity:1;transform:translate(0px,5.6px)}67.389%{opacity:1;transform:translate(0px,22.4px)}68.056%{opacity:0;transform:translate(0px,28px)}68.111%{opacity:0;transform:translate(0px,0px)}71.389%{opacity:0;transform:translate(0px,0px)}72.056%{opacity:1;transform:translate(0px,5.6px)}73.500%{opacity:1;transform:translate(0px,22.4px)}74.167%{opacity:0;transform:translate(0px,28px)}74.222%{opacity:0;transform:translate(0px,0px)}77.500%{opacity:0;transform:translate(0px,0px)}78.167%{opacity:1;transform:translate(0px,5.6px)}79.611%{opacity:1;transform:translate(0px,22.4px)}80.278%{opacity:0;transform:translate(0px,28px)}80.333%{opacity:0;transform:translate(0px,0px)}86.667%{opacity:0;transform:translate(0px,0px)}87.333%{opacity:1;transform:translate(0px,5.6px)}88.778%{opacity:1;transform:translate(0px,22.4px)}89.444%{opacity:0;transform:translate(0px,28px)}89.500%{opacity:0;transform:translate(0px,0px)}100.000%{opacity:0;transform:translate(0px,0px)}}
+      #pm{animation:pm 18s linear infinite}
+      @keyframes pp{0.000%{opacity:0;transform:translate(0px,0px)}22.222%{opacity:0;transform:translate(0px,0px)}22.889%{opacity:1;transform:translate(0px,5.6px)}24.333%{opacity:1;transform:translate(0px,22.4px)}25.000%{opacity:0;transform:translate(0px,28px)}25.056%{opacity:0;transform:translate(0px,0px)}27.778%{opacity:0;transform:translate(0px,0px)}28.444%{opacity:1;transform:translate(0px,5.6px)}29.889%{opacity:1;transform:translate(0px,22.4px)}30.556%{opacity:0;transform:translate(0px,28px)}30.611%{opacity:0;transform:translate(0px,0px)}33.333%{opacity:0;transform:translate(0px,0px)}34.000%{opacity:1;transform:translate(0px,5.6px)}35.444%{opacity:1;transform:translate(0px,22.4px)}36.111%{opacity:0;transform:translate(0px,28px)}36.167%{opacity:0;transform:translate(0px,0px)}86.667%{opacity:0;transform:translate(0px,0px)}87.333%{opacity:1;transform:translate(0px,5.6px)}88.778%{opacity:1;transform:translate(0px,22.4px)}89.444%{opacity:0;transform:translate(0px,28px)}89.500%{opacity:0;transform:translate(0px,0px)}100.000%{opacity:0;transform:translate(0px,0px)}}
+      #pp{animation:pp 18s linear infinite}
+      @keyframes stage{0.000%{opacity:0}1.944%{opacity:1}96.944%{opacity:1}100.000%{opacity:0}}
+      #stage{animation:stage 18s linear infinite}
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+    </style>
+  </defs>
+  <rect class="frame" x="0.75" y="0.75" width="958.5" height="498.5" rx="14"/>
+  <g id="stage">
+    <g id="cap0" class="cap"><text class="headline" x="32" y="50">A minimal, stateless core</text><text class="subline" x="32" y="76">Agent holds an immutable Spec; each Session runs isolated on pluggable Loop, Context, and Hooks.</text></g>
+    <g id="cap1" class="cap"><text class="headline" x="32" y="50">Everything is a plugin</text><text class="subline" x="32" y="76">Tools, sandbox, MCP, skills, memory, media, and more attach from lazy registries.</text></g>
+    <g id="cap2" class="cap"><text class="headline" x="32" y="50">One config, every front end</text><text class="subline" x="32" y="76">The same recipe runs as a terminal CLI, a Web UI, an MCP server, or from the Python SDK.</text></g>
+    <g id="cap3" class="cap"><text class="headline" x="32" y="50">Any model, cloud or local</text><text class="subline" x="32" y="76">Swap cloud APIs for SGLang or vLLM servers on NVIDIA CUDA or Ascend NPU with one config change.</text></g>
+    <g id="capf"><text class="headline" x="32" y="50">Minimal core. Everything is a plugin.</text><text class="subline" x="32" y="76">One config for CLI, Web UI, MCP, and SDK, on cloud APIs or local SGLang / vLLM servers.</text></g>
+    <rect class="track" x="620" y="32" width="70" height="4" rx="2"/>
+    <rect id="bar0" class="bar" x="620" y="32" width="70" height="4" rx="2"/>
+    <text class="step" x="620" y="54">core</text>
+    <text id="stp0" class="step step-on" x="620" y="54">core</text>
+    <rect class="track" x="698" y="32" width="70" height="4" rx="2"/>
+    <rect id="bar1" class="bar" x="698" y="32" width="70" height="4" rx="2"/>
+    <text class="step" x="698" y="54">plugins</text>
+    <text id="stp1" class="step step-on" x="698" y="54">plugins</text>
+    <rect class="track" x="776" y="32" width="70" height="4" rx="2"/>
+    <rect id="bar2" class="bar" x="776" y="32" width="70" height="4" rx="2"/>
+    <text class="step" x="776" y="54">front ends</text>
+    <text id="stp2" class="step step-on" x="776" y="54">front ends</text>
+    <rect class="track" x="854" y="32" width="70" height="4" rx="2"/>
+    <rect id="bar3" class="bar" x="854" y="32" width="70" height="4" rx="2"/>
+    <text class="step" x="854" y="54">models</text>
+    <text id="stp3" class="step step-on" x="854" y="54">models</text>
+    <g id="core">
+    <rect class="core-box" x="64" y="196" width="832" height="86" rx="12"/>
+    <rect class="tile-accent" x="84" y="221" width="36" height="36" rx="9"/>
+    <g transform="translate(91 228) scale(1.8333)"><use href="#logo"/></g>
+    <text class="core-title" x="134" y="236">agert.core</text>
+    <text class="core-sub" x="134" y="256">minimal · stateless</text>
+    </g>
+    <g id="prim0"><rect class="prim" x="366" y="222" width="94" height="34" rx="8"/><text class="prim-text" x="413.0" y="243.5">Agent</text></g>
+    <g id="prim1"><rect class="prim-ghost" x="478" y="214" width="94" height="34" rx="8"/><rect class="prim-ghost" x="474" y="218" width="94" height="34" rx="8"/><rect class="prim" x="470" y="222" width="94" height="34" rx="8"/><text class="prim-text" x="517.0" y="243.5">Session</text></g>
+    <g id="prim2"><rect class="prim" x="574" y="222" width="94" height="34" rx="8"/><text class="prim-text" x="621.0" y="243.5">Loop</text></g>
+    <g id="prim3"><rect class="prim" x="678" y="222" width="94" height="34" rx="8"/><text class="prim-text" x="725.0" y="243.5">Context</text></g>
+    <g id="prim4"><rect class="prim" x="782" y="222" width="94" height="34" rx="8"/><text class="prim-text" x="829.0" y="243.5">Hooks</text></g>
+    <g id="bus"><path class="bus-line" d="M64 296 H896"/><rect class="bus-pill" x="372" y="287" width="216" height="18" rx="9"/><text class="bus-text" x="480" y="299.5">lazy registry · {"type": …}</text></g>
+    <rect id="lnkp" class="link link-down link-good" x="325.2" y="282" width="1.6" height="28"/>
+    <g id="plgp"><rect class="panel" x="64" y="310" width="524" height="168" rx="12"/><text class="sec-label sec-good" x="82" y="333">PLUGINS</text><text class="note" x="570" y="333">attach on session.setup()</text></g>
+    <g id="slots"><rect class="slot" x="83.0" y="346" width="114" height="30" rx="7"/><rect class="slot" x="207.0" y="346" width="114" height="30" rx="7"/><rect class="slot" x="331.0" y="346" width="114" height="30" rx="7"/><rect class="slot" x="455.0" y="346" width="114" height="30" rx="7"/><rect class="slot" x="83.0" y="384" width="114" height="30" rx="7"/><rect class="slot" x="207.0" y="384" width="114" height="30" rx="7"/><rect class="slot" x="331.0" y="384" width="114" height="30" rx="7"/><rect class="slot" x="455.0" y="384" width="114" height="30" rx="7"/><rect class="slot" x="83.0" y="422" width="114" height="30" rx="7"/><rect class="slot" x="207.0" y="422" width="114" height="30" rx="7"/><rect class="slot" x="331.0" y="422" width="114" height="30" rx="7"/></g>
+    <g id="chip0"><rect class="chip" x="83.0" y="346" width="114" height="30" rx="7"/><circle class="chip-dot" cx="98.0" cy="361" r="3"/><text class="chip-text" x="110.0" y="365.5">tool</text></g><rect id="ring0" class="ring ring-good" x="80.0" y="343" width="120" height="36" rx="9"/>
+    <g id="chip1"><rect class="chip" x="207.0" y="346" width="114" height="30" rx="7"/><circle class="chip-dot" cx="222.0" cy="361" r="3"/><text class="chip-text" x="234.0" y="365.5">sandbox</text></g><rect id="ring1" class="ring ring-good" x="204.0" y="343" width="120" height="36" rx="9"/>
+    <g id="chip2"><rect class="chip" x="331.0" y="346" width="114" height="30" rx="7"/><circle class="chip-dot" cx="346.0" cy="361" r="3"/><text class="chip-text" x="358.0" y="365.5">cli</text></g><rect id="ring2" class="ring ring-good" x="328.0" y="343" width="120" height="36" rx="9"/>
+    <g id="chip3"><rect class="chip" x="455.0" y="346" width="114" height="30" rx="7"/><circle class="chip-dot" cx="470.0" cy="361" r="3"/><text class="chip-text" x="482.0" y="365.5">subagent</text></g><rect id="ring3" class="ring ring-good" x="452.0" y="343" width="120" height="36" rx="9"/>
+    <g id="chip4"><rect class="chip" x="83.0" y="384" width="114" height="30" rx="7"/><circle class="chip-dot" cx="98.0" cy="399" r="3"/><text class="chip-text" x="110.0" y="403.5">mcp</text></g><rect id="ring4" class="ring ring-good" x="80.0" y="381" width="120" height="36" rx="9"/>
+    <g id="chip5"><rect class="chip" x="207.0" y="384" width="114" height="30" rx="7"/><circle class="chip-dot" cx="222.0" cy="399" r="3"/><text class="chip-text" x="234.0" y="403.5">skill</text></g><rect id="ring5" class="ring ring-good" x="204.0" y="381" width="120" height="36" rx="9"/>
+    <g id="chip6"><rect class="chip" x="331.0" y="384" width="114" height="30" rx="7"/><circle class="chip-dot" cx="346.0" cy="399" r="3"/><text class="chip-text" x="358.0" y="403.5">memory</text></g><rect id="ring6" class="ring ring-good" x="328.0" y="381" width="120" height="36" rx="9"/>
+    <g id="chip7"><rect class="chip" x="455.0" y="384" width="114" height="30" rx="7"/><circle class="chip-dot" cx="470.0" cy="399" r="3"/><text class="chip-text" x="482.0" y="403.5">search</text></g><rect id="ring7" class="ring ring-good" x="452.0" y="381" width="120" height="36" rx="9"/>
+    <g id="chip8"><rect class="chip" x="83.0" y="422" width="114" height="30" rx="7"/><circle class="chip-dot" cx="98.0" cy="437" r="3"/><text class="chip-text" x="110.0" y="441.5">media</text></g><rect id="ring8" class="ring ring-good" x="80.0" y="419" width="120" height="36" rx="9"/>
+    <g id="chip9"><rect class="chip" x="207.0" y="422" width="114" height="30" rx="7"/><circle class="chip-dot" cx="222.0" cy="437" r="3"/><text class="chip-text" x="234.0" y="441.5">parser</text></g><rect id="ring9" class="ring ring-good" x="204.0" y="419" width="120" height="36" rx="9"/>
+    <g id="chip10"><rect class="chip" x="331.0" y="422" width="114" height="30" rx="7"/><circle class="chip-dot" cx="346.0" cy="437" r="3"/><text class="chip-text" x="358.0" y="441.5">replay</text></g><rect id="ring10" class="ring ring-good" x="328.0" y="419" width="120" height="36" rx="9"/>
+    <g id="own"><rect class="own" x="455.0" y="422" width="114" height="30" rx="7"/><text class="own-text" x="512.0" y="441.5">+ your own</text></g>
+    <rect id="lnkf0" class="link link-up link-iris" x="158.2" y="150" width="1.6" height="46"/>
+    <g id="fe0"><rect class="card" x="64" y="100" width="190" height="50" rx="10"/><rect class="tile-iris" x="76" y="110" width="30" height="30" rx="7"/><path class="ico-iris" d="M85 120 l5 5 -5 5"/><path class="ico-iris" d="M92 131 h6"/><text class="card-title" x="118" y="122">CLI</text><text class="card-cmd" x="118" y="139">agert</text></g>
+    <g id="pf0" class="pulse"><circle class="glow-iris" cx="159.0" cy="196" r="7"/><circle class="dot-iris" cx="159.0" cy="196" r="3.5"/></g>
+    <rect id="lnkf1" class="link link-up link-iris" x="372.2" y="150" width="1.6" height="46"/>
+    <g id="fe1"><rect class="card" x="278" y="100" width="190" height="50" rx="10"/><rect class="tile-iris" x="290" y="110" width="30" height="30" rx="7"/><rect class="ico-iris" x="297" y="118" width="16" height="14" rx="2"/><path class="ico-iris" d="M297 122.5 h16"/><text class="card-title" x="332" y="122">Web UI</text><text class="card-cmd" x="332" y="139">agert web</text></g>
+    <g id="pf1" class="pulse"><circle class="glow-iris" cx="373.0" cy="196" r="7"/><circle class="dot-iris" cx="373.0" cy="196" r="3.5"/></g>
+    <rect id="lnkf2" class="link link-up link-iris" x="586.2" y="150" width="1.6" height="46"/>
+    <g id="fe2"><rect class="card" x="492" y="100" width="190" height="50" rx="10"/><rect class="tile-iris" x="504" y="110" width="30" height="30" rx="7"/><path class="ico-iris" d="M512 122 h13 m-3 -3 l3 3 -3 3"/><path class="ico-iris" d="M526 129 h-13 m3 -3 l-3 3 3 3"/><text class="card-title" x="546" y="122">MCP server</text><text class="card-cmd" x="546" y="139">agert mcp</text></g>
+    <g id="pf2" class="pulse"><circle class="glow-iris" cx="587.0" cy="196" r="7"/><circle class="dot-iris" cx="587.0" cy="196" r="3.5"/></g>
+    <rect id="lnkf3" class="link link-up link-iris" x="800.2" y="150" width="1.6" height="46"/>
+    <g id="fe3"><rect class="card" x="706" y="100" width="190" height="50" rx="10"/><rect class="tile-iris" x="718" y="110" width="30" height="30" rx="7"/><text class="ico-text" x="733" y="129.5">{ }</text><text class="card-title" x="760" y="122">Python SDK</text><text class="card-cmd" x="760" y="139">import agert</text></g>
+    <g id="pf3" class="pulse"><circle class="glow-iris" cx="801.0" cy="196" r="7"/><circle class="dot-iris" cx="801.0" cy="196" r="3.5"/></g>
+    <g id="cfg"><rect class="cfg-pill" x="428" y="186" width="104" height="20" rx="10"/><text class="cfg-text" x="480" y="199.5">one config</text></g>
+    <rect id="lnkm" class="link link-down link-warn" x="749.2" y="282" width="1.6" height="28"/>
+    <g id="mdlp"><rect class="panel" x="604" y="310" width="292" height="168" rx="12"/><text class="sec-label sec-warn" x="622" y="333">MODEL BACKENDS</text><text class="note" x="878" y="333">one config change</text></g>
+    <g id="mdl0"><rect class="item" x="620" y="344" width="260" height="28" rx="7"/><text class="item-title" x="632" y="362.5">Cloud APIs</text><text class="item-tag" x="868" y="362.5">DeepSeek · GPT · …</text></g>
+    <g id="mdl1"><rect class="item" x="620" y="378" width="260" height="28" rx="7"/><text class="item-title" x="632" y="396.5">SGLang</text><text class="item-tag" x="868" y="396.5">local server</text></g>
+    <g id="mdl2"><rect class="item" x="620" y="412" width="260" height="28" rx="7"/><text class="item-title" x="632" y="430.5">vLLM</text><text class="item-tag" x="868" y="430.5">local server</text></g>
+    <rect id="sel" class="sel" x="620" y="344" width="260" height="28" rx="7"/>
+    <g id="hw"><rect class="hw" x="620.0" y="449" width="126.0" height="18" rx="9"/><rect id="hwon0" class="hw-on" x="620.0" y="449" width="126.0" height="18" rx="9"/><text class="hw-text" x="683.0" y="461.5">NVIDIA CUDA</text><rect class="hw" x="754.0" y="449" width="126.0" height="18" rx="9"/><rect id="hwon1" class="hw-on" x="754.0" y="449" width="126.0" height="18" rx="9"/><text class="hw-text" x="817.0" y="461.5">Ascend NPU</text></g>
+    <g id="pm" class="pulse"><circle class="glow-warn" cx="750.0" cy="282" r="7"/><circle class="dot-warn" cx="750.0" cy="282" r="3.5"/></g>
+    <g id="pp" class="pulse"><circle class="glow-good" cx="326.0" cy="282" r="7"/><circle class="dot-good" cx="326.0" cy="282" r="3.5"/></g>
+  </g>
+</svg>

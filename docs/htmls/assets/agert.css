@@ -1655,6 +1655,15 @@ section.band.alt {
   border-radius: 8px;
 }
 
+/* Animated overview band: same frame as the architecture diagram, without zoom */
+.showcase-frame {
+  margin-top: 0;
+}
+
+.showcase-stage {
+  cursor: default;
+}
+
 /* Lightbox modal for architecture SVG */
 .lightbox {
   position: fixed;

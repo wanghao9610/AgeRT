@@ -104,6 +104,10 @@
     document.querySelectorAll('.arch-img').forEach((img) => {
       if (img.getAttribute('src') !== src) img.setAttribute('src', src);
     });
+    document.querySelectorAll('img[data-theme-src]').forEach((img) => {
+      const themed = `${srcsBase}/${img.dataset.themeSrc}-${theme}.svg`;
+      if (img.getAttribute('src') !== themed) img.setAttribute('src', themed);
+    });
     const toggle = document.getElementById('theme-toggle');
     if (toggle) {
       const nextLabel = theme === 'dark'

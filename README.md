@@ -12,6 +12,12 @@
 
 **Language:** English | [简体中文](README.zh-CN.md)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/srcs/agert-showcase-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/srcs/agert-showcase-light.svg">
+  <img alt="Animated AgeRT overview: a minimal stateless core, built-in plugins attaching from lazy registries, one config driving CLI, Web UI, MCP, and SDK, and model backends switching between cloud APIs and local SGLang / vLLM servers" src="docs/srcs/agert-showcase-light.svg">
+</picture>
+
 **AgeRT** (`agert`) is a minimal-core Python agent runtime where everything is a plugin. The core handles stateless agent specs, isolated sessions, and pluggable execution primitives (`Loop`, `Context`, `Hooks`). Agent capabilities (tools, sandboxes, permissions and slash commands, subagents, MCP clients, skills, memory, search, media, tool-call parsing, and replay) attach as `Plugin` entries in configuration. All components resolve through lazy registries, so one configuration runs behind multiple front ends (**CLI**, **Web UI**, **MCP**, **SDK**) and targets cloud APIs or local **SGLang** / **vLLM** servers on NVIDIA CUDA or Ascend NPU hosts.
 
 ## Contents
@@ -135,7 +141,7 @@ Listed in recommended reading order:
 ├── docs/
 │   ├── htmls/                   # Interactive project overview (agert.html / agert_zh.html)
 │   ├── mds/agert-project/       # Project guides (EN / ZH)
-│   └── srcs/                    # Project icon and architecture diagrams (SVG)
+│   └── srcs/                    # Project icon, architecture diagrams, and animated overview (SVG)
 └── inits/                       # Local model weights; `run.sh serve` checks here first
 ```
 
