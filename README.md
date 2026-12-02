@@ -12,10 +12,11 @@
 
 **Language:** English | [简体中文](README.zh-CN.md)
 
-**AgeRT** (`agert`) is a minimal-core Python agent runtime where everything is a plugin. The core handles stateless agent specs, isolated sessions, and pluggable execution primitives (`Loop`, `Context`, `Hooks`). Agent capabilities (tools, sandboxes, permissions and slash commands, subagents, MCP clients, skills, memory, search, media, tool-call parsing, and replay) attach as `Plugin` entries in configuration. All components resolve through lazy registries (`{"type": ...}`), so one configuration runs behind multiple front ends (**CLI**, **Web UI**, **MCP**, **SDK**) and targets cloud APIs or local **SGLang** / **vLLM** servers on NVIDIA CUDA or Ascend NPU hosts.
+**AgeRT** (`agert`) is a minimal-core Python agent runtime where everything is a plugin. The core handles stateless agent specs, isolated sessions, and pluggable execution primitives (`Loop`, `Context`, `Hooks`). Agent capabilities (tools, sandboxes, permissions and slash commands, subagents, MCP clients, skills, memory, search, media, tool-call parsing, and replay) attach as `Plugin` entries in configuration. All components resolve through lazy registries, so one configuration runs behind multiple front ends (**CLI**, **Web UI**, **MCP**, **SDK**) and targets cloud APIs or local **SGLang** / **vLLM** servers on NVIDIA CUDA or Ascend NPU hosts.
 
 ## Contents
 
+- [Contents](#contents)
 - [Core Design \& Features](#core-design--features)
 - [Architecture](#architecture)
 - [Quick Start](#quick-start)
