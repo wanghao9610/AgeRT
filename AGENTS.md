@@ -41,10 +41,10 @@ The test: Every changed line should trace directly to the user's request.
 
 - Plans live in `metds/plans/`; each leaf's execution record is under `wkdrs/<run>/` (`EXEC_PLAN.md`, `EXEC_LOG.md`).
 - Run the status skill when resuming research or choosing the next research task and the state is unknown. A scoped code or documentation task reads only the context it needs.
-- The rules every workflow skill follows are in `docs/mds/star-workflow/research-workflow-conventions.md`.
+- The rules every workflow skill follows — and the roster of what each skill does — are in `docs/mds/star-workflow/research-workflow-conventions.md`.
 - When the user requests a skill whose procedure includes delegation, treat that delegation as part of the requested workflow, subject to the active host's delegation policy and available tools. Give each delegate the task's existing scope and write limits. Where delegation is not permitted or available, perform the work locally and disclose any missing independent review.
 - `.env` `STAR_PLAN_MODEL`, `STAR_EXEC_MODEL` and `STAR_READ_MODEL` name the model a skill run, and each delegate it dispatches, belongs on — research judgment, production, read-only work. Each key holds one model name, or comma-separated `<harness>:<model>` entries, each optionally ending in `@<depth>` (the thinking depth); a run takes its own tree's entry and reads the key as empty where none is. A directly invoked run stays on the session's model: when the key for its manifest's `Tier:` is set, the first line of its final reply names that model and depth and the two ways to get them — switch the session's model, or start the run through `star-auto` — unless it carries `tier=` or its harness forked it onto its tier. An empty key changes nothing. The full rule is `docs/mds/star-workflow/research-workflow-conventions.md` §10.8; each host's mechanics are §13 (harness adapters).
-- Do not hand-edit generated reports under `wkdrs/`. In downstream projects, `docs/mds/star-workflow/` is replaced by `execs/update.sh`; maintain shared rules in the STAR upstream repository, then sync them.
+- Do not hand-edit generated reports under `wkdrs/`. In downstream projects, `docs/mds/star-workflow/research-workflow-conventions.md` is replaced by `execs/update.sh`; maintain shared rules in the STAR upstream through `.github/CONTRIBUTING.md`, then sync them.
 
 ## 6. Reply Language
 
@@ -74,7 +74,7 @@ The test: Every changed line should trace directly to the user's request.
 - A plan's own tool scripts and its execution intermediate files belong in `tasks/<plan-name>/`; the scripts are durable, the rest is disposable scratch.
 - A dropped plan's files move aside, names unchanged, to `metds/plans/dropped/`, `wkdrs/dropped/<run>/`, `tasks/dropped/<plan-name>/`, and `execs/scpts/dropped/` — the plan-revision skill's drop does the move, a revival reverses it.
 - `execs/` holds launcher scripts only: `run.sh`, `update.sh` and `configure.sh` at its root, per-run scripts in `execs/scpts/<run>.sh`. Anything that is not a launcher does not go there at all.
-- `docs/` holds project documentation: Markdown in `docs/mds/<topic>/`, HTML pages in `docs/htmls/`, images and static assets in `docs/srcs/`. Shared workflow guides are maintained upstream as described above.
+- `docs/` holds project documentation: Markdown in `docs/mds/<topic>/`, HTML pages in `docs/htmls/`, images and static assets in `docs/srcs/`. Shared workflow conventions are maintained upstream as described above.
 - Output names must distinguish tasks, experiments, or runs.
 
 ## 9. Project Runtime

@@ -302,10 +302,12 @@ missing_hooks() { # $1 = registration config path
         [[ "$1" == *"/${entry}" ]] && is_hook_config=true
     done
     [[ "${is_hook_config}" == true ]] || return 0
-    # Devin's registrations drift in matcher and timeout as well as in presence,
-    # which a filename grep cannot see; note_devin_hooks compares them
-    # structurally instead.
-    [[ "$1" != */.devin/hooks.v1.json ]] || return 0
+    # Antigravity's and Devin's registrations drift in matcher and timeout as well
+    # as in presence, which a filename grep cannot see; note_agy_hooks and
+    # note_devin_hooks compare them structurally instead.
+    case "$1" in
+        */.agents/hooks.json|*/.devin/hooks.v1.json) return 0 ;;
+    esac
 
     local out=""
     grep -q 'star_model_id\.sh' "$1" 2>/dev/null || out="model-id provenance"
@@ -314,11 +316,11 @@ missing_hooks() { # $1 = registration config path
     # whose harness lets a hook decide one — Cursor has no event that gates a
     # file edit, and Kimi's only observes the prompt it fires beside.
     case "$1" in
-        */.agents/hooks.json|*/.claude/settings.json|*/.codex/hooks.json|*/.qwen/settings.json)
+        */.claude/settings.json|*/.codex/hooks.json|*/.qwen/settings.json)
             grep -q 'star_involve_gate\.sh' "$1" 2>/dev/null || out="${out:+${out}, }involve gate" ;;
     esac
     # The commit guard declines a shell command before it runs, which every
-    # harness can express — Claude, Codex and Kimi on PreToolUse, Cursor on
+    # harness can express — Claude, Codex, Kimi and Qwen on PreToolUse, Cursor on
     # beforeShellExecution — so every config carries it.
     grep -q 'star_commit_guard\.sh' "$1" 2>/dev/null || out="${out:+${out}, }commit guard"
     # A delegate starts with none of the session context the two SessionStart
@@ -330,6 +332,8 @@ missing_hooks() { # $1 = registration config path
     # the project's memory index.
     case "$1" in
         */.claude/settings.json)
+            grep -q 'star_bash_gate\.sh' "$1" 2>/dev/null || \
+                out="${out:+${out}, }shell gate"
             grep -q 'SubagentStart' "$1" 2>/dev/null || \
                 out="${out:+${out}, }SubagentStart delegate context" ;;
     esac
@@ -873,15 +877,13 @@ elif [[ -n "${SKILL_NAME}" ]]; then
             SYNC_PATHS+=(".agents/skills/star-code-reviewer/scripts") ;;
     esac
     case "${SKILL_NAME}" in
-        star-flow-status|star-plan-executor|star-expt-analyst|star-expt-digest|star-metd-summarize|star-env-builder|star-code-release)
+        star-plan-executor|star-expt-analyst|star-expt-digest|star-metd-summarize|star-env-builder|star-code-release)
             SYNC_PATHS+=(".agents/skills/star-flow-status/scripts/source_state.sh" \
                 ".agents/skills/star-flow-status/references/source_state.md" \
                 ".agents/skills/star-flow-status/references/source_state_zh.md") ;;
     esac
     filter_paths "${SYNC_PATHS[@]}"
-    SYNC_PATHS=(${FILTERED[@]+"${FILTERED[@]}"})
-    (( ${#SYNC_PATHS[@]} > 0 )) || \
-        fail "--skill has no tree to act on: ${HARNESSES_SOURCE} selects no harness."
+    SYNC_PATHS=("${FILTERED[@]}")
 
     if [[ "${DIFF}" == true ]]; then
         log "Diffing skill: ${SKILL_NAME}"
@@ -998,11 +1000,12 @@ git clone \
 
 if [[ "${ADOPT}" == false ]]; then
     if [[ -n "${SKILL_NAME}" ]]; then
-        # The Codex copy of the skill comes along whichever harnesses are selected: it
-        # holds the one stored copy of every file the other trees share, and their
-        # links resolve to nothing without it. A checkout path only — SYNC_PATHS
-        # above is what gets copied out, so the Codex tree is still written to the
-        # project only when codex is selected.
+        # Both .agents/skills/<skill> and .codex/skills/<skill> come along
+        # whichever harnesses are selected: .agents/skills holds the stored copy
+        # of every shared file the other trees link to, and .codex/skills holds
+        # Codex's per-skill manifests that .agents/skills links to. SYNC_PATHS
+        # above is what gets copied out, so .codex/skills is still written to
+        # the project only when codex is selected.
         SPARSE_PATHS=()
         for path in "${SYNC_PATHS[@]}"; do
             # Cone-mode checkout takes directories; sync still copies only named files.
@@ -1018,13 +1021,12 @@ if [[ "${ADOPT}" == false ]]; then
         # directory rather than its skill root, because the configs installed when
         # missing are read from here too. The tar below still copies only
         # SYNC_PATHS: execs brings execs/scpts/ along here, and none of it is
-        # copied out — which is also why .agents/skills is listed unconditionally.
-        # It holds the one stored copy of every skill file the trees share, linked
-        # from the others, so a run selecting only claude still needs it in the
-        # checkout for those links to resolve; it is not thereby installed.
-        # .codex/skills is listed for the same reason from the other side: it
-        # holds the per-skill manifests Codex reads, which .agents/skills links
-        # to at the path Codex scans.
+        # copied out. .agents is listed unconditionally because .agents/skills
+        # is part of the shared skeleton synced on every run and holds the stored
+        # copy of every skill file the harness trees link to. .codex/skills is
+        # checked out unconditionally so links from .agents/skills to Codex's
+        # per-skill manifests resolve, and is copied out only when codex is
+        # selected.
         SPARSE_PATHS=(docs/mds/star-workflow execs .agents .codex/skills)
         for harness in ${SELECTED_HARNESSES[@]+"${SELECTED_HARNESSES[@]}"}; do
             read -ra harness_roots <<<"$(harness_dirs "${harness}")"
@@ -1046,6 +1048,19 @@ if [[ "${ADOPT}" == false ]]; then
         fi
     done
 
+    # -h stores what each symlink points at instead of the link itself, so a
+    # file the trees share arrives in the project as a real file. Under -h, GNU
+    # tar stores the second path it meets to one file as a hard link to the
+    # first — .codex/skills/*/agents/openai.yaml to its .agents twin — and
+    # extracting that calls link(2), which some filesystems refuse with EPERM.
+    # --hard-dereference makes it a full copy instead. GNU tar only: bsdtar
+    # rejects the option and already stores full copies. Shared by build_preview
+    # and the extract step below.
+    TAR_CREATE_ARGS=(-ch)
+    if tar --help 2>/dev/null | grep -q -- --hard-dereference; then
+        TAR_CREATE_ARGS+=(--hard-dereference)
+    fi
+
     # A dereferenced scratch copy of the synced upstream paths, stamped with the
     # project's tier models from its .env the way the update leaves them. Comparing
     # against it rather than the raw checkout keeps a stamped project from reading
@@ -1053,7 +1068,7 @@ if [[ "${ADOPT}" == false ]]; then
     PREVIEW_DIR="${TEMP_DIR}/preview"
     build_preview() {
         mkdir -p "${PREVIEW_DIR}"
-        (cd "${SOURCE_DIR}" && tar -chf - "${SYNCED[@]}") | (cd "${PREVIEW_DIR}" && tar -xf -) || \
+        (cd "${SOURCE_DIR}" && tar "${TAR_CREATE_ARGS[@]}" -f - "${SYNCED[@]}") | (cd "${PREVIEW_DIR}" && tar -xf -) || \
             fail "Could not stage the upstream preview."
         if [[ -f "${SOURCE_DIR}/execs/configure.sh" ]]; then
             mkdir -p "${PREVIEW_DIR}/execs"
@@ -1083,7 +1098,7 @@ if [[ "${ADOPT}" == false ]]; then
                 printf '  differs  %s\n' "${rel}"
                 changed=$(( changed + 1 ))
             fi
-        done < <(cd "${SOURCE_DIR}" && find -L "${SYNCED[@]}" -type f | sort)
+        done < <(cd "${SOURCE_DIR}" && find -L "${SYNCED[@]}" -type f | sort -u)
 
         # Project-local files under the same paths; an update keeps them. -L here
         # too, so both sides count a file the same way — a project that is itself
@@ -1093,7 +1108,7 @@ if [[ "${ADOPT}" == false ]]; then
                 printf '  extra    %s (not in upstream ref; update keeps it)\n' "${rel}"
                 kept=$(( kept + 1 ))
             fi
-        done < <(cd "${ROOT_DIR}" && find -L "${SYNCED[@]}" -type f 2>/dev/null | sort)
+        done < <(cd "${ROOT_DIR}" && find -L "${SYNCED[@]}" -type f 2>/dev/null | sort -u)
 
         # Agent instructions: installed when missing, never overwritten.
         if [[ -z "${SKILL_NAME}" ]]; then
@@ -1130,6 +1145,11 @@ if [[ "${ADOPT}" == false ]]; then
                         changed=$(( changed + 1 ))
                     else
                         printf '  config   %s (differs from upstream; update never overwrites it)\n' "${cfg}"
+                        if [[ -n "$(missing_hooks "${ROOT_DIR}/${cfg}")" ]]; then
+                            log "NOTE: ${cfg} does not register the STAR $(missing_hooks "${ROOT_DIR}/${cfg}") hook."
+                            log "      Merge the missing hook entry from upstream ${cfg} to enable it."
+                        fi
+                        note_resolver_rule "${cfg}"
                         note_agy_hooks "${cfg}"
                         note_agy_skills "${cfg}"
                         note_devin_hooks "${cfg}"
@@ -1214,20 +1234,7 @@ if [[ "${ADOPT}" == false ]]; then
     done
 
     if (( ${#TAR_PATHS[@]} > 0 )); then
-        # -h stores what each symlink points at instead of the link itself, so a
-        # file the trees share arrives in the project as a real file. Storing the
-        # link would install a path into .agents/skills, which a project that did
-        # not select codex never receives.
-        #
-        # Under -h, GNU tar stores the second path it meets to one file as a hard
-        # link to the first — .codex/skills/*/agents/openai.yaml to its .agents
-        # twin — and extracting that calls link(2), which some filesystems refuse
-        # with EPERM. --hard-dereference makes it a full copy instead. GNU tar
-        # only: bsdtar rejects the option and already stores full copies.
-        TAR_CREATE_ARGS=(-ch)
-        if tar --help 2>/dev/null | grep -q -- --hard-dereference; then
-            TAR_CREATE_ARGS+=(--hard-dereference)
-        fi
+        # Uses TAR_CREATE_ARGS prepared above (-ch, plus --hard-dereference on GNU tar).
         tar -C "${SOURCE_DIR}" "${TAR_CREATE_ARGS[@]}" -f "${ARCHIVE_FILE}" "${TAR_PATHS[@]}"
         tar -C "${ROOT_DIR}" -xf "${ARCHIVE_FILE}"
     fi
@@ -1356,15 +1363,6 @@ for dir in "${ADOPT_DIRS[@]}"; do
         installed=$(( installed + 1 ))
     fi
 done
-
-if [[ -e "${ROOT_DIR}/CLAUDE.md" || -L "${ROOT_DIR}/CLAUDE.md" ]]; then
-    printf '  kept    CLAUDE.md (already present)\n'
-    skipped=$(( skipped + 1 ))
-elif [[ -e "${ROOT_DIR}/AGENTS.md" ]]; then
-    ln -s AGENTS.md "${ROOT_DIR}/CLAUDE.md"
-    printf '  added   CLAUDE.md -> AGENTS.md\n'
-    installed=$(( installed + 1 ))
-fi
 
 # The project may have no .env yet — the last line below is what tells the user to
 # make one — in which case this reads no key and stamps nothing. Only STAR's own

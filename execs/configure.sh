@@ -424,7 +424,7 @@ stamp_models() {
 
 model_stamp_summary() {
     local harness tier key value depth any=false
-    for harness in agy claude codex cursor devin qwen kimi; do
+    for harness in agy claude codex cursor devin pi qwen kimi; do
         is_selected "${harness}" || continue
         if [[ "${harness}" == agy ]]; then
             for tier in plan exec read; do
@@ -491,6 +491,21 @@ model_stamp_summary() {
             done
             continue
         fi
+        if [[ "${harness}" == pi ]]; then
+            for tier in plan exec read; do
+                key="$(tier_model_key "${tier}")"
+                value="$(tier_model_for pi "$(env_value "${key}")")"
+                [[ -n "${value}" ]] || continue
+                depth="$(tier_depth_for pi "$(env_value "${key}")")"
+                if [[ -n "${depth}" ]]; then
+                    log "${key} in .env gives Pi at dispatch: model ${value}; @${depth} is ignored because star_subagent exposes no per-dispatch depth; no file stamp is required."
+                else
+                    log "${key} in .env gives Pi at dispatch: model ${value}; no file stamp is required."
+                fi
+                any=true
+            done
+            continue
+        fi
         if [[ "${harness}" == kimi ]]; then
             # Kimi stamps nothing: a depth reaches the dispatch as the secondary-model
             # pool alias binding it, which only the user's own config can register.
@@ -500,7 +515,11 @@ model_stamp_summary() {
                 [[ -n "${value}" ]] || continue
                 depth="$(tier_depth_for kimi "$(env_value "${key}")")"
                 if [[ -n "${depth}" ]]; then
-                    log "${key} in .env gives Kimi Code at dispatch: model alias ${value}-${depth} — a [models] variant binding ${value} at depth ${depth} that your ~/.kimi-code/config.toml registers and [secondary_model.models] lists; no file stamp is required. Register it with: bash execs/configure.sh --kimi-pool."
+                    if [[ "${KIMI_POOL}" == true ]]; then
+                        log "${key} in .env gives Kimi Code at dispatch: model alias ${value}-${depth} — a [models] variant binding ${value} at depth ${depth} in your ~/.kimi-code/config.toml; no file stamp is required."
+                    else
+                        log "${key} in .env gives Kimi Code at dispatch: model alias ${value}-${depth} — a [models] variant binding ${value} at depth ${depth} that your ~/.kimi-code/config.toml registers and [secondary_model.models] lists; no file stamp is required. Register it with: bash execs/configure.sh --kimi-pool."
+                    fi
                 else
                     log "${key} in .env gives Kimi Code at dispatch: model alias ${value}; no file stamp is required."
                 fi
@@ -520,7 +539,7 @@ model_stamp_summary() {
             fi
         done
     done
-    [[ "${any}" == true ]] || log "No selected Antigravity, Claude Code, Codex, Cursor, Devin, Qwen, or Kimi tier key names a model or a depth in .env; nothing was stamped."
+    [[ "${any}" == true ]] || log "No selected Antigravity, Claude Code, Codex, Cursor, Devin, Pi, Qwen, or Kimi tier key names a model or a depth in .env; nothing was stamped."
 }
 
 # Kimi Code keeps its subagent model pool in the user's own config, which no skill

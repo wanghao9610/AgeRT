@@ -9,11 +9,11 @@ LOG_TIME="$(date "+%Y-%m-%d-%H-%M-%S")"
 LOG_FORMAT="[${LOG_TIME}] [INFO] [$(basename "$0")]"
 
 log() {
-    echo -e "${LOG_FORMAT} $*"
+    printf '%s %s\n' "${LOG_FORMAT}" "$*"
 }
 
 fail() {
-    echo -e "${LOG_FORMAT} [ERROR] $*" >&2
+    printf '%s [ERROR] %s\n' "${LOG_FORMAT}" "$*" >&2
     exit 1
 }
 
@@ -117,13 +117,16 @@ if [[ -n "${CONDA_HOME:-}" && -d "${PYTHON_ENV}/conda-meta" ]]; then
     # otherwise dies later with a bare "conda: command not found". Do not fold
     # stderr into stdout — conda writes deprecation warnings there on success,
     # and they would be eval'd as shell code.
-    CONDA_HOOK_ERR="${TMPDIR:-/tmp}/star_conda_hook_err.$$"
+    CONDA_HOOK_ERR="$(mktemp "${TMPDIR:-/tmp}/star_conda_hook_err.XXXXXX")"
+    trap 'rm -f -- "${CONDA_HOOK_ERR}"' EXIT
     if ! CONDA_HOOK="$("${CONDA_BIN}" shell.bash hook 2>"${CONDA_HOOK_ERR}")"; then
-        CONDA_MSG="$(head -3 "${CONDA_HOOK_ERR}" 2>/dev/null)"
-        rm -f "${CONDA_HOOK_ERR}"
+        CONDA_MSG="$(head -n 3 "${CONDA_HOOK_ERR}" 2>/dev/null || true)"
+        rm -f -- "${CONDA_HOOK_ERR}"
+        trap - EXIT
         fail "conda shell hook failed for CONDA_HOME=${CONDA_HOME}: ${CONDA_MSG:-no error output}"
     fi
-    rm -f "${CONDA_HOOK_ERR}"
+    rm -f -- "${CONDA_HOOK_ERR}"
+    trap - EXIT
     eval "${CONDA_HOOK}"
     conda activate "${PYTHON_ENV}"
 else
